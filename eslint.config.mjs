@@ -5,8 +5,12 @@ import globals from 'globals';
 
 export default [
   { ignores: ['dist/**', 'node_modules/**', 'coverage/**'] },
-  { ...js.configs.recommended, files: ['scripts/**/*.cjs'], languageOptions: { globals: globals.node } },
-  ...tseslint.configs.recommended.map(config => ({ ...config, files: ['src/**/*.{ts,tsx}'] })),
+  {
+    ...js.configs.recommended,
+    files: ['scripts/**/*.cjs'],
+    languageOptions: { globals: globals.node },
+  },
+  ...tseslint.configs.recommended.map((config) => ({ ...config, files: ['src/**/*.{ts,tsx}'] })),
   {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
@@ -14,7 +18,10 @@ export default [
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
     },
   },
 ];
