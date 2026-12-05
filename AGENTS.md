@@ -17,7 +17,7 @@ MonPtiSéjour est une application de gestion de réservations d'hébergements. L
 3. Faire des changements ciblés, lisibles, sans refactorisation opportuniste. Séparer logique métier, présentation et persistance progressivement selon la roadmap. Préférer des fonctions pures et des paramètres explicites.
 4. Ajouter des tests de régression pour chaque défaut corrigé. Ne jamais désactiver une règle de lint ou un test simplement pour obtenir un résultat vert. Justifier toute exception.
 5. Vérifier le diff, exécuter les contrôles et mettre à jour ROADMAP.md, TECHNICAL_AUDIT.md et la documentation concernée. Ne déclarer un contrôle réussi que s'il a réellement été exécuté.
-6. Fournir un bilan : fichiers modifiés, constats traités, commandes et résultats, risques restants, recette manuelle. Ne pas commiter, pousser, réinitialiser ou supprimer des fichiers utilisateur sans autorisation explicite.
+6. Fournir un bilan : fichiers modifiés, constats traités, commandes et résultats, risques restants, recette manuelle. Commits et push en avance rapide sur `origin/main` autorisés après contrôles réussis (décision du propriétaire du 5 décembre 2026, conditions détaillées dans CLAUDE.md). Ne pas forcer de push, réécrire un historique publié, réinitialiser ou supprimer des fichiers utilisateur sans autorisation explicite.
 
 ## Dépendances et qualité
 Utiliser `npm ci` si le lockfile est présent et cohérent ; `npm install` uniquement pour créer ou modifier volontairement le verrouillage. Conserver `package-lock.json` dans Git. Examiner `npm audit` et `npm audit --omit=dev` avant toute correction ; pas de `npm audit fix --force` ni de mise à jour majeure aveugle. Vérifier la compatibilité des versions et des plugins.
