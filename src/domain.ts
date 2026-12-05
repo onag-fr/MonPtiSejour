@@ -74,7 +74,20 @@ export const blank = (d: string): Booking => ({
   vehicleCount: null,
   optionIds: [],
 });
+/** Version enregistrée de la réservation modifiée, absente pour une création. */
+const stored = (r: Booking, all: Booking[]) => (r.id ? all.find((s) => s.id === r.id) : undefined);
+const sameFields = (a: Booking | undefined, b: Booking, keys: (keyof Booking)[]) =>
+  !!a && keys.every((k) => a[k] === b[k]);
+/**
+ * Contrôles du formulaire. Les règles métier configurables (durée minimale, chevauchements,
+ * capacité) ne s'appliquent qu'aux éléments modifiés : une réservation existante reste
+ * modifiable (notes, référence…) même si les paramètres ont changé depuis sa création (AUD-14).
+ * Le format des dates, horaires et nombres est toujours contrôlé.
+ */
 export function checks(r: Booking, all: Booking[]) {
+  const previous = stored(r, all);
+  const datesKept = sameFields(previous, r, ['start', 'end', 'arrival', 'departure']);
+  const guestsKept = sameFields(previous, r, ['adults', 'children', 'babies']);
   const conflicts = all
     .filter((s) => s.id !== r.id && startOf(r) < endOf(s) && startOf(s) < endOf(r))
     .sort((a, b) => startOf(a).localeCompare(startOf(b)));
@@ -82,25 +95,28 @@ export function checks(r: Booking, all: Booking[]) {
     dateError:
       !validDate(r.start) || !validDate(r.end) || !validTime(r.arrival) || !validTime(r.departure)
         ? 'Renseigner des dates et horaires valides.'
-        : nights(r) < settings.minNights
-          ? settings.minNights === 2
-            ? 'Le séjour doit durer au moins deux nuits.'
-            : `Le séjour doit durer au moins ${settings.minNights} nuit(s).`
-          : conflicts.length
-            ? conflicts
-                .map(
-                  (s) =>
-                    `Chevauchement avec la réservation de ${s.name}.\nArrivée : ${fmt(s.start, true)} à ${s.arrival}\nDépart : ${fmt(s.end, true)} à ${s.departure}`,
-                )
-                .join('\n\n')
-            : '',
+        : datesKept
+          ? ''
+          : nights(r) < settings.minNights
+            ? settings.minNights === 2
+              ? 'Le séjour doit durer au moins deux nuits.'
+              : `Le séjour doit durer au moins ${settings.minNights} nuit(s).`
+            : conflicts.length
+              ? conflicts
+                  .map(
+                    (s) =>
+                      `Chevauchement avec la réservation de ${s.name}.\nArrivée : ${fmt(s.start, true)} à ${s.arrival}\nDépart : ${fmt(s.end, true)} à ${s.departure}`,
+                  )
+                  .join('\n\n')
+              : '',
     guestError:
       ![r.adults, r.children, r.babies].every((n) => Number.isInteger(n) && n >= 0) ||
-      r.adults < 1 ||
-      r.adults > settings.adults ||
-      r.children > settings.children ||
-      people(r) > settings.capacity ||
-      r.babies > settings.babies
+      (!guestsKept &&
+        (r.adults < 1 ||
+          r.adults > settings.adults ||
+          r.children > settings.children ||
+          people(r) > settings.capacity ||
+          r.babies > settings.babies))
         ? `Capacité maximale : ${settings.capacity} adultes et enfants, dont ${settings.adults} adultes maximum, ${settings.children} enfants maximum, ${settings.babies} bébé(s).`
         : '',
   };
@@ -135,7 +151,8 @@ export const canSave = (r: Booking, all: Booking[]) => {
     (r.vehicleCount == null ||
       (Number.isInteger(r.vehicleCount) &&
         r.vehicleCount >= 0 &&
-        r.vehicleCount <= settings.vehicles)) &&
+        (r.vehicleCount <= settings.vehicles ||
+          r.vehicleCount === stored(r, all)?.vehicleCount))) &&
     !c.dateError &&
     !c.guestError &&
     !!r.name.trim() &&
