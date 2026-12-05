@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.2.8.0
+# MonPtiSéjour — V0.2.8.1
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage et données fictives. Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -125,3 +125,15 @@ Suppression des accès rapides. Les badges des réservations ouvrent les URL de 
 ## V0.2.8.0 — Socle de qualité
 
 Prettier et ESLint 10 (TypeScript, React Hooks), lockfile versionné, fins de ligne LF imposées par `.gitattributes`, formatage uniforme des sources sans changement fonctionnel. Voir [QUALITE.md](QUALITE.md) pour les commandes, versions et résultats.
+
+## V0.2.8.1 — Intégrité des données
+
+- Sauvegardes et données locales validées sans plantage : erreurs techniques détaillées (refus), règles métier actuelles non respectées signalées avant confirmation (restauration possible).
+- Format des données versionné (`schemaVersion` 2) et migré automatiquement depuis les anciennes données locales et sauvegardes ; clé de stockage inchangée ; copie des données d'origine conservée avant leur première réécriture.
+- Identifiants de réservation textuels (UUID pour les nouvelles), compatibles HTTP local sur smartphone.
+- Réservations existantes modifiables après un changement de paramètres, tant que dates ou voyageurs ne changent pas.
+- Limites techniques et longueurs maximales de saisie.
+- Écran de récupération si les données locales sont illisibles : export brut, restauration, réinitialisation confirmée.
+- Les sauvegardes créées par V0.2.8.1 ne sont pas lisibles par V0.2.8.0.
+
+Recette : RECETTE.md, section V0.2.8.1.

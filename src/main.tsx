@@ -173,7 +173,7 @@ function App({ initial }: { initial: Data }) {
         )}
         <div>
           <b>{config.appName}</b>
-          <small>{config.propertyName} · V0.2.8.0</small>
+          <small>{config.propertyName} · V0.2.8.1</small>
         </div>
       </header>
       <nav aria-label="Navigation principale">

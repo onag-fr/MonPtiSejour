@@ -142,3 +142,19 @@ Suppression des accès rapides. Les badges des réservations ouvrent les URL de 
 - Vérifier les sauvegardes existantes et la version affichée.
 - Restauration : vérifier le texte de la rubrique et le message « Données restaurées. Une sauvegarde de sécurité des données précédentes a été téléchargée. » ; vérifier que le fichier téléchargé contient les données d’avant restauration et que les données restaurées s’affichent après rechargement.
 - Restaurer avec un seul onglet ouvert : un onglet ouvert avant la restauration conserve un état obsolète et peut l’écraser (AUD-02, lot 0.2.8.2).
+
+## V0.2.8.1 — Intégrité des données
+
+Avant la recette, télécharger une sauvegarde depuis V0.2.8.0 si possible. Utiliser uniquement des données fictives.
+
+- Démarrage avec les données existantes : l’application s’ouvre normalement, réservations et paramètres identiques, version affichée V0.2.8.1. Dans les outils de développement (Application > Local Storage), vérifier la présence de la copie `lcds-host-manager-v1:avant-migration-format-0`, puis, après une modification, `"schemaVersion":2` dans `lcds-host-manager-v1`.
+- Créer, modifier et supprimer une réservation ; recharger. Vérifier filtres, calendrier, détail et événements.
+- Restaurer une sauvegarde V0.2.8.0 (format 1) : restaurée sans erreur, identifiants convertis.
+- Sauvegarder puis restaurer (format 2) : données identiques.
+- Restaurer un fichier invalide (texte quelconque renommé en .json, JSON modifié avec une date impossible) : refus avec motif détaillé, « Aucune donnée n’a été modifiée ».
+- Restaurer une sauvegarde contenant un chevauchement ou un nom vide (modifier une copie du fichier) : avertissements listés avant confirmation, restauration possible.
+- Réduire le maximum d’adultes sous celui d’une réservation existante : la réservation reste modifiable (note, référence) ; augmenter ses adultes reste bloqué.
+- Champs de saisie : nom limité à 200 caractères, référence à 100, notes à 5 000.
+- Smartphone en HTTP local (adresse IP du poste) : ajouter une option et une plateforme, créer une réservation.
+- Écran de récupération : dans la console, `localStorage.setItem('lcds-host-manager-v1', '{abc')` puis recharger. Vérifier le motif, l’export brut, la restauration d’une sauvegarde (export brut téléchargé avant), puis refaire l’essai et tester la réinitialisation (double confirmation, export brut, données de démonstration).
+- Desktop et mobile : messages et listes lisibles, aucun changement visuel ailleurs.
