@@ -3,6 +3,8 @@ import {
   createLocalStorageRepository,
   preMigrationKey,
   STORAGE_KEY as key,
+  revisionOf,
+  type StorageEvents,
   type StorageLike,
 } from './localStorageRepository';
 import { SCHEMA_VERSION } from '../migrations';
@@ -38,7 +40,9 @@ describe('lecture et écriture', () => {
   });
 
   it('enregistre au format courant sous la clé historique', () => {
-    expect(repo().save({ settings: defaults, bookings: seed })).toEqual({ ok: true });
+    const r0 = repo();
+    r0.load();
+    expect(r0.save({ settings: defaults, bookings: seed })).toEqual({ ok: true });
     expect(JSON.parse(store.get(key)!)).toMatchObject({
       schemaVersion: SCHEMA_VERSION,
       settings: defaults,
@@ -55,7 +59,13 @@ describe('lecture et écriture', () => {
         throw new DOMException('quota', 'QuotaExceededError');
       },
     });
-    expect(repo(full).save({ settings: defaults, bookings: seed }).ok).toBe(false);
+    const r = repo(full);
+    r.load();
+    expect(r.save({ settings: defaults, bookings: seed })).toEqual({
+      ok: false,
+      conflict: false,
+      message: 'Stockage du navigateur inaccessible ou plein.',
+    });
   });
 
   it('refuse des données locales d’un format futur', () => {
@@ -127,5 +137,90 @@ describe('démarrage et récupération (AUD-03)', () => {
     store.set(preMigrationKey(0), 'copie');
     expect(repo().reset()).toEqual({ ok: true });
     expect([...store.keys()]).toEqual([preMigrationKey(0)]);
+  });
+});
+
+describe('concurrence entre onglets (AUD-02)', () => {
+  const data = (name: string) => ({
+    settings: defaults,
+    bookings: [{ ...seed[0], name }],
+  });
+  const tab = () => {
+    const r = repo();
+    expect(r.load().ok).toBe(true);
+    return r;
+  };
+
+  it('refuse l’écriture d’un onglet resté sur des données anciennes', () => {
+    const a = tab();
+    const b = tab();
+    expect(b.save(data('B')).ok).toBe(true);
+    expect(a.save(data('A'))).toEqual({
+      ok: false,
+      conflict: true,
+      message: expect.stringContaining('autre onglet'),
+    });
+    const r = tab().load();
+    expect(r.ok && r.data.bookings[0].name).toBe('B');
+  });
+
+  it('autorise l’écriture après rechargement', () => {
+    const a = tab();
+    tab().save(data('B'));
+    a.load();
+    expect(a.save(data('A')).ok).toBe(true);
+    expect(revisionOf(store.get(key)!)).toBe(2);
+  });
+
+  it('enchaîne les écritures d’un même onglet', () => {
+    const a = tab();
+    for (const n of ['1', '2', '3']) expect(a.save(data(n)).ok).toBe(true);
+    expect(revisionOf(store.get(key)!)).toBe(3);
+  });
+
+  it('détecte une réinitialisation ou une restauration faite ailleurs', () => {
+    const a = tab();
+    a.save(data('A'));
+    tab().reset();
+    expect(a.save(data('A2')).ok).toBe(false);
+  });
+
+  it('accepte les données antérieures sans révision', () => {
+    store.set(key, JSON.stringify({ schemaVersion: 2, settings: defaults, bookings: seed }));
+    expect(tab().save(data('A')).ok).toBe(true);
+    expect(revisionOf(store.get(key)!)).toBe(1);
+  });
+
+  it('refuse d’écrire sans lecture préalable, sauf écriture forcée', () => {
+    store.set(key, '{abc');
+    const r = repo();
+    expect(r.load().ok).toBe(false);
+    expect(r.save(data('X')).ok).toBe(false);
+    expect(r.save(data('X'), { force: true }).ok).toBe(true);
+    expect(tab().load().ok).toBe(true);
+  });
+
+  it('calcule la révision des contenus', () => {
+    expect(revisionOf(null)).toBe(0);
+    expect(revisionOf('{}')).toBe(0);
+    expect(revisionOf('{"revision":4}')).toBe(4);
+    for (const raw of ['{abc', '{"revision":-1}', '{"revision":"2"}', 'null'])
+      expect(revisionOf(raw), raw).toBe(raw === 'null' ? 0 : -1);
+  });
+
+  it('prévient des modifications faites dans un autre onglet', () => {
+    const target = new EventTarget();
+    const events = () => target as unknown as StorageEvents;
+    const r = createLocalStorageRepository(memory, events);
+    const calls: string[] = [];
+    const unsubscribe = r.subscribe(() => calls.push('changement'));
+    const fire = (k: string | null) =>
+      target.dispatchEvent(Object.assign(new Event('storage'), { key: k }));
+    fire(key);
+    fire(preMigrationKey(0));
+    fire(null);
+    unsubscribe();
+    fire(key);
+    expect(calls).toEqual(['changement', 'changement']);
   });
 });

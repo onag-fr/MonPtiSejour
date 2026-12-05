@@ -62,7 +62,8 @@ export function RecoveryScreen({
             <BackupRestore
               onConfirm={(d: Data) => {
                 exportRaw();
-                const saved = repository.save(d);
+                // Écriture forcée : aucune donnée lisible n'a pu être chargée dans cet onglet.
+                const saved = repository.save(d, { force: true });
                 if (saved.ok) location.reload();
                 else setStatus('Restauration impossible. ' + saved.message);
               }}

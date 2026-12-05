@@ -27,7 +27,7 @@ import { SettingsField } from './SettingsField';
 import { ColorPicker } from './ColorPicker';
 import { SettingsHeader, SettingsActions, SettingsMenuItem, ThemeCard } from './SettingsUI';
 import { InfoPanel } from './InfoPanel';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   defaults,
   validSettings,
@@ -40,12 +40,23 @@ import { BackupRestore } from './BackupRestore';
 import { LIMITS } from '../limits';
 import { newId } from '../ids';
 import { SectionCard } from './SectionCard';
-export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => void }) {
+export function SettingsPage({
+  data,
+  save,
+  onDirtyChange,
+}: {
+  data: Data;
+  save: (d: Data) => void;
+  /** Signale les modifications non enregistrées (mise à jour depuis un autre onglet, AUD-02). */
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const [s, setS] = useState(structuredClone(data.settings)),
     [tab, setTab] = useState(''),
     [msg, setMsg] = useState(''),
     [restoreKey, setRestoreKey] = useState(0);
   const dirty = JSON.stringify(s) !== JSON.stringify(data.settings);
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const back = () => {
     if (dirty && !confirm('Abandonner les modifications non enregistrées ?')) return;
     setS(structuredClone(data.settings));
@@ -112,8 +123,8 @@ export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => vo
     try {
       save(d);
       setMsg('Paramètres enregistrés.');
-    } catch {
-      setMsg('Enregistrement impossible : espace de stockage insuffisant ou données invalides.');
+    } catch (e) {
+      setMsg('Enregistrement impossible. ' + (e as Error).message);
     }
   };
   return (
@@ -457,8 +468,8 @@ export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => vo
                       setMsg(
                         'Données restaurées. Une sauvegarde de sécurité des données précédentes a été téléchargée.',
                       );
-                    } catch {
-                      setMsg('Restauration impossible.');
+                    } catch (e) {
+                      setMsg('Restauration impossible. ' + (e as Error).message);
                     }
                   }}
                 />

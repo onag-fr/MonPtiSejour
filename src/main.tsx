@@ -14,7 +14,7 @@ import { StatCard } from './components/StatCard';
 import { InfoPanel } from './components/InfoPanel';
 import { SectionCard } from './components/SectionCard';
 import { CalendarGrid } from './components/CalendarGrid';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { House, CalendarDays, List, Plus, Handshake, StickyNote, CheckCircle } from 'lucide-react';
 import {
@@ -51,11 +51,23 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
     [formOrigin, setFormOrigin] = useState('Réservations'),
     [draft, setDraft] = useState(blank(date)),
     [baseline, setBaseline] = useState(''),
-    [toast, setToast] = useState('');
+    [toast, setToast] = useState(''),
+    // AUD-02 : données modifiées dans un autre onglet alors que celui-ci a des saisies en cours.
+    [stale, setStale] = useState(false),
+    [settingsDirty, setSettingsDirty] = useState(false),
+    [settingsKey, setSettingsKey] = useState(0);
+  const allowUnload = useRef(false);
   const setAll = (bookings: Booking[]) => {
     const saved = repository.save({ settings: config, bookings });
     if (!saved.ok) {
-      alert('Enregistrement impossible. ' + saved.message);
+      if (saved.conflict) setStale(true);
+      alert(
+        saved.conflict
+          ? 'Enregistrement refusé. ' +
+              saved.message +
+              ' Rechargez la page pour afficher les données à jour.'
+          : 'Enregistrement impossible. ' + saved.message,
+      );
       return false;
     }
     updateAll(bookings);
@@ -63,7 +75,10 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
   };
   const saveConfig = (d: Data) => {
     const saved = repository.save(d);
-    if (!saved.ok) throw Error(saved.message);
+    if (!saved.ok) {
+      if (saved.conflict) setStale(true);
+      throw Error(saved.message);
+    }
     applySettings(d.settings);
     setConfig(d.settings);
     updateAll(d.bookings);
@@ -86,10 +101,41 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
   const now = date + 'T' + time,
     sorted = [...all].sort((a, b) => startOf(a).localeCompare(startOf(b))),
     selected = all.find((r) => r.id === id),
-    dirty = page === 'Formulaire' && JSON.stringify(draft) !== baseline;
+    dirty = page === 'Formulaire' && JSON.stringify(draft) !== baseline,
+    unsaved = dirty || settingsDirty;
+  // Modification faite dans un autre onglet : mise à jour immédiate sans saisie en cours,
+  // sinon bandeau ; l'enregistrement sera de toute façon refusé tant que l'onglet n'est pas rechargé.
+  const onExternalChange = useRef(() => {});
+  useEffect(() => {
+    onExternalChange.current = () => {
+      if (unsaved) return setStale(true);
+      const loaded = repository.load();
+      if (!loaded.ok) return setStale(true);
+      const d = loaded.data;
+      applySettings(d.settings);
+      if (JSON.stringify(d.settings.platforms) !== JSON.stringify(config.platforms)) {
+        setCf(d.settings.platforms.map((p) => p.id));
+        setLf(d.settings.platforms.map((p) => p.id));
+      }
+      setConfig(d.settings);
+      updateAll(d.bookings);
+      setSettingsKey((k) => k + 1);
+      setToast('Données mises à jour depuis un autre onglet.');
+    };
+  });
+  useEffect(() => repository.subscribe(() => onExternalChange.current()), [repository]);
+  const reloadPage = () => {
+    if (
+      unsaved &&
+      !confirm('Recharger la page ? Les modifications non enregistrées seront perdues.')
+    )
+      return;
+    allowUnload.current = true;
+    location.reload();
+  };
   useEffect(() => {
     const f = (e: BeforeUnloadEvent) => {
-      if (dirty) {
+      if (dirty && !allowUnload.current) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -125,6 +171,8 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
   };
   const save = () => {
     if (!canSave(draft, all)) return;
+    if (draft.id && !all.some((x) => x.id === draft.id))
+      return alert('Enregistrement impossible : cette réservation a été supprimée entre-temps.');
     const r = { ...draft, id: draft.id || newId() };
     if (!setAll([...all.filter((x) => x.id !== r.id), r])) return;
     setPage(formOrigin);
@@ -207,6 +255,15 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
         ))}
       </nav>
       <main>
+        {stale && (
+          <div className="notice" role="alert">
+            <p>
+              Les données ont été modifiées dans un autre onglet. Rechargez la page pour les
+              afficher ; les modifications non enregistrées de cet onglet seront perdues.
+            </p>
+            <button onClick={reloadPage}>Recharger</button>
+          </div>
+        )}
         {page === 'Accueil' && (
           <>
             <h1>Tableau de bord</h1>
@@ -413,10 +470,22 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
           </>
         )}
         {page === 'Paramètres' && (
-          <SettingsPage data={{ settings: config, bookings: all }} save={saveConfig} />
+          <SettingsPage
+            key={settingsKey}
+            data={{ settings: config, bookings: all }}
+            save={saveConfig}
+            onDirtyChange={setSettingsDirty}
+          />
         )}
         {page === 'Formulaire' && (
           <BookingForm r={draft} set={setDraft} all={all} save={save} back={() => go(formOrigin)} />
+        )}
+        {page === 'Détail' && !selected && (
+          <>
+            <h1>Réservation</h1>
+            <p>Cette réservation n’existe plus : elle a été supprimée dans un autre onglet.</p>
+            <BackButton onClick={() => go(origin)} />
+          </>
         )}
         {page === 'Détail' && selected && (
           <>
