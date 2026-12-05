@@ -146,3 +146,11 @@ Recette : RECETTE.md, section V0.2.8.1.
 - Application découpée en pages et en rubriques de paramètres, sans changement visuel.
 
 Recette : RECETTE.md, section V0.2.8.2.
+
+## V0.2.8.3 — Navigation
+
+- Chaque page a son adresse (`/calendar`, `/reservations/…`, `/settings/…`) : boutons Précédent/Suivant du navigateur, liens directs et rechargement sur la page courante.
+- Modifications non enregistrées (formulaire et paramètres) protégées au changement de page, au retour arrière, au rechargement et à la fermeture de l’onglet.
+- Hébergement : réécriture des adresses vers `index.html` nécessaire (voir DEPLOYMENT.md).
+
+Recette : RECETTE.md, section V0.2.8.3.

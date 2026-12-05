@@ -171,3 +171,17 @@ Deux onglets de l’application ouverts côte à côte (A et B) :
 - Supprimer dans A une réservation affichée en détail dans B : B indique qu’elle n’existe plus.
 - Un seul onglet : créer, modifier, supprimer plusieurs réservations de suite sans aucun refus.
 - Ajouter une plateforme dans A : les filtres de B incluent la nouvelle plateforme.
+
+## V0.2.8.3 — Navigation
+
+Adresses à vérifier (barre d’adresse du navigateur) : `/`, `/calendar`, `/reservations`, `/reservations/new`, `/reservations/<id>`, `/reservations/<id>/edit`, `/settings`, `/settings/branding`, `accommodation`, `schedule`, `platforms`, `appearance`, `backup`, `options`.
+
+- Menu principal : chaque entrée change l’adresse ; l’entrée active est mise en évidence (Réservations aussi sur détail et formulaire, Paramètres aussi dans les rubriques).
+- Bouton Précédent/Suivant du navigateur : parcourt les pages visitées sans quitter l’application.
+- Rechargement (F5) sur chaque adresse : la même page s’affiche. Copier une adresse de détail dans un nouvel onglet : le détail s’affiche ; « Retour » mène alors à la liste.
+- Calendrier : clic sur un jour libre → `/reservations/new?date=…` avec la bonne date d’arrivée ; enregistrer revient au calendrier.
+- Détail → Modifier → Enregistrer revient au détail ; Supprimer revient à la page d’origine.
+- Filtres de la liste, filtres et mois du calendrier, horloge de démonstration : conservés en changeant de page.
+- Adresse inconnue (`/inconnue`, `/settings/xyz`) : retour à l’Accueil ou au menu des paramètres. Identifiant inconnu : message « Cette réservation n’existe plus ».
+- Protection (formulaire et paramètres, modifications non enregistrées) : confirmation en cliquant sur une entrée du menu, sur « Retour », sur le bouton Précédent du navigateur ; alerte du navigateur au rechargement ou à la fermeture. Annuler conserve la saisie ; confirmer l’abandonne. Aucune confirmation après enregistrement.
+- Mobile en HTTP local : adresses directes et rechargement fonctionnent.

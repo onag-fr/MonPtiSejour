@@ -1,7 +1,7 @@
 # ROADMAP.md — Plan de stabilisation et évolution
 
 ## Situation au 5 décembre 2026
-Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). Prochain lot : V0.2.8.3, non démarré. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
+Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). V0.2.8.3 réalisée, en recette. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
 
 | Version | Lot | Constats | Statut |
 |---|---|---|---|
@@ -9,10 +9,19 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.8.0 | Socle qualité | 07, 18, 19 | Validée le 2026-12-05 |
 | 0.2.8.1 | Intégrité des données | 01, 03, 12, 13, 14, 16 | Validée le 2026-12-05 |
 | 0.2.8.2 | Architecture applicative | 02, 08, 09, 10 | Validée le 2026-12-05 |
-| 0.2.8.3 | Navigation | 11, 21 | À faire |
+| 0.2.8.3 | Navigation | 11, 21 | En validation (recette navigateur) |
 | 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | À faire |
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | À faire |
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | À faire |
+
+## Lot courant : V0.2.8.3
+- [x] Constats confirmés : React Router déclaré mais inutilisé, navigation par état (Précédent quitte l'application, pas de lien direct, rechargement vers l'Accueil) ; paramètres non protégés lors d'un changement de page ou d'une fermeture, Précédent jamais intercepté.
+- [x] Décisions du propriétaire : adresses propres (réécriture vers index.html côté hébergement), **adresses en anglais** comme proposé par la section 0.2.8.3 ci-dessous, adresse inconnue redirigée vers l'Accueil, filtres conservés en mémoire (pas dans l'adresse), version 0.2.8.3.
+- [x] 94c062e — routeur de données, adresses, retour contextuel et protection commune `useUnsavedChangesGuard` (AUD-11, AUD-21). Adresses et protection livrées ensemble pour ne jamais retirer la protection existante du formulaire.
+- [x] Rendu HTML des 15 adresses identique aux écrans précédents ; adresses profondes servies par `vite preview`.
+- [x] `npm run quality` réussi ; état final : 100 assertions historiques, 98 tests Vitest, build.
+- [ ] Recette navigateur desktop/mobile (RECETTE.md, section V0.2.8.3).
+- [ ] Validation du lot par le propriétaire avant V0.2.8.4.
 
 ## Lot terminé : V0.2.8.2
 - [x] Constats confirmés : écriture de la liste complète depuis un onglet obsolète (perte de données), `main.tsx` 535 lignes et `SettingsPage.tsx` 486 lignes, variable globale `settings` lue par 9 fichiers en parallèle de l'état React, accès au stockage sans interface.
@@ -94,5 +103,6 @@ Consolider tests unitaires dans Vitest, tests composants/intégration et E2E. Re
 | 2026-12-05 | Validation 0.2.8.1 | Recette navigateur conforme selon le propriétaire. AUD-01, 03, 12, 13, 14, 16 clos. V0.2.8.2 à démarrer sur accord |
 | 2026-12-05 | Réalisation 0.2.8.2 | Cinq commits poussés, version 0.2.8.2. 100 assertions historiques, 93 tests Vitest, build réussis. Recette navigateur et validation propriétaire en attente |
 | 2026-12-05 | Validation 0.2.8.2 | Recette navigateur et scénarios deux onglets conformes selon le propriétaire. AUD-02, 08, 09, 10 clos. V0.2.8.3 à démarrer sur accord |
+| 2026-12-05 | Réalisation 0.2.8.3 | Deux commits poussés, version 0.2.8.3. 100 assertions historiques, 98 tests Vitest, build réussis. Recette navigateur et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
