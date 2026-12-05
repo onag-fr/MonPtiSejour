@@ -1,0 +1,70 @@
+# ROADMAP.md — Plan de stabilisation et évolution
+
+## Situation au 5 décembre 2026
+Référence fonctionnelle V0.2.7.10. V0.2.8.0 en cours de validation. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
+
+| Version | Lot | Constats | Statut |
+|---|---|---|---|
+| 0.2.7.10 | Référence fonctionnelle | — | Validée fonctionnellement |
+| 0.2.8.0 | Socle qualité | 07, 18, 19 | En validation |
+| 0.2.8.1 | Intégrité des données | 01, 03, 12, 13, 14, 16 | À faire |
+| 0.2.8.2 | Architecture applicative | 02, 08, 09, 10 | À faire |
+| 0.2.8.3 | Navigation | 11, 21 | À faire |
+| 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | À faire |
+| 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | À faire |
+| 0.2.8.6 | Validation technique finale | 23, 24, 25 | À faire |
+
+## Lot courant : V0.2.8.0
+- [x] Configuration Prettier, ESLint et scripts qualité ajoutés dans l'archive.
+- [x] Versions Node/npm déclarées et documentation qualité ajoutée.
+- [x] `npm install` réussi sur le poste du propriétaire (219 paquets ajoutés).
+- [x] `package-lock.json` présent et versionné depuis le premier commit (cbefeb2) ; `npm ci` cohérent.
+- [x] `npm audit` : 7 vulnérabilités modérées, toutes en développement, via `minimatch` ← `@typescript-eslint/*` ≤ 8.72.2. `npm audit --omit=dev` : 0.
+- [x] ESLint : toute la série 9.x est non supportée. Migration testée puis appliquée : eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-react-hooks 7.1.1 ; configuration inchangée.
+- [x] Corrections ciblées : import inutilisé `renameSync` (scripts/test-domain.cjs), `.gitattributes` LF ; `npm run format` appliqué sur 32 fichiers.
+- [x] `npm ci`, `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run check`, `npm run quality` réussis ; `npm audit` : 0 vulnérabilité. Bundle comparé avant/après formatage : aucune différence de logique (voir QUALITE.md).
+- [ ] Recette visuelle et fonctionnelle navigateur (desktop/mobile, thèmes, calendrier, paramètres, sauvegarde/restauration) et compatibilité des données existantes.
+- [ ] Commits par le propriétaire (proposition : outillage puis formatage seul) et validation du lot avant V0.2.8.1.
+
+## Lots suivants et critères spécifiques
+### 0.2.8.1 — Intégrité
+Validation des sauvegardes et limites, récupération, migrations et UUID. Tester les anciennes sauvegardes, données invalides, doublons, références et réservations historiques. Aucune perte de données.
+### 0.2.8.2 — Architecture
+Découpage progressif des pages et composants, paramètres explicites, Repository local, contrôle de concurrence. Architecture cible indicative : app/, pages/, components/, features/, domain/, repositories/, infrastructure/, hooks/, utils/, styles/, tests/. Ne pas multiplier les abstractions sans besoin. Tester deux onglets et les conflits.
+### 0.2.8.3 — Navigation
+React Router et protection générique des formulaires. Routes proposées : /, /calendar, /reservations, /reservations/new, /reservations/:id, /reservations/:id/edit, /settings et sous-routes. Tester liens directs, historique, retour, filtres et modifications non enregistrées.
+### 0.2.8.4 — Interface
+CSS organisé sans refonte, nettoyage des styles inutilisés, textes génériques, contrastes et accessibilité, confidentialité des exports. Recette desktop/mobile et clavier.
+### 0.2.8.5 — Usage réel
+Horloge réelle et simulée isolées, fuseau explicite, installation vide, exigences de confidentialité. Ne pas assimiler ce lot à une autorisation de mise en production avec données réelles.
+### 0.2.8.6 — Validation
+Consolider tests unitaires dans Vitest, tests composants/intégration et E2E. React Testing Library, jsdom, Playwright, axe-core et Zod sont des propositions à évaluer, pas des dépendances obligatoires déjà approuvées. Mesurer performances avant optimisation. Objectif proposé : 90 % de couverture des modules métier/validation, pas un objectif global artificiel.
+
+## Critères de sortie de la stabilisation
+- [ ] Build TypeScript/Vite, ESLint et Prettier conformes.
+- [ ] Installation reproductible et aucune vulnérabilité critique/élevée non traitée ; documenter les autres risques.
+- [ ] Tous les tests de non-régression réussis ; conserver les 100 assertions historiques ou leurs équivalents vérifiés.
+- [ ] Sauvegardes, migrations, récupération et conflits locaux testés.
+- [ ] Règles métier indépendantes de React/LocalStorage, Repository opérationnel.
+- [ ] Navigation et formulaires protégés ; recette desktop/mobile, clavier, thèmes et calendrier validée.
+- [ ] Documentation à jour, pas de régression significative, validation propriétaire.
+
+## Après stabilisation (versions indicatives)
+| Version | Phase |
+|---|---|
+| 0.3.x | Architecture et développement backend Azure : choix services, API, identité, autorisation, persistance, isolation et confidentialité |
+| 0.4.x | Intégration frontend/backend, migration et synchronisation multi-appareils |
+| 0.9.x | Préproduction, recette, sécurité, supervision, sauvegarde/restauration |
+| 1.0.0 | Première production, déploiement manuel et validation |
+| Après 1.0 | Retour d'expérience aux Chambres des Secrets ; nouvelles fonctionnalités et commercialisation éventuelle à décider |
+
+## Journal de suivi
+| Date | Événement | Résultat / suite |
+|---|---|---|
+| 2026-12-05 | Gel fonctionnel et audit acceptés | 25 constats, sept lots de stabilisation |
+| 2026-12-05 | Livraison 0.2.8.0 et installation locale | 7 vulnérabilités modérées, ESLint obsolète ; contrôles restants |
+| 2026-12-05 | Dépôt Git créé, transfert documentaire vers Codex | Reprendre le lot courant, ne pas commencer le suivant |
+| 2026-12-05 | Finalisation technique 0.2.8.0 (non commitée) | ESLint 10, 0 vulnérabilité, Prettier appliqué, lint/typecheck/100 assertions/6 Vitest/build réussis ; recette navigateur et validation propriétaire en attente |
+| 2026-12-05 | Recette restauration | Restauration conforme ; téléchargement automatique de la sauvegarde de sécurité non expliqué : textes de la rubrique et du message de confirmation précisés (correction mineure validée par le propriétaire). Réservation obsolète constatée probablement via un second onglet (AUD-02, 0.2.8.2) |
+
+À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Aucun tag ou commit automatique sans accord du propriétaire.

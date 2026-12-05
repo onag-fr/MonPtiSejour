@@ -140,3 +140,5 @@ Suppression des accès rapides. Les badges des réservations ouvrent les URL de 
 - Exécuter la procédure QUALITE.md, conserver le lockfile.
 - Rejouer la recette V0.2.7.10 sans changement attendu de comportement ni de présentation.
 - Vérifier les sauvegardes existantes et la version affichée.
+- Restauration : vérifier le texte de la rubrique et le message « Données restaurées. Une sauvegarde de sécurité des données précédentes a été téléchargée. » ; vérifier que le fichier téléchargé contient les données d’avant restauration et que les données restaurées s’affichent après rechargement.
+- Restaurer avec un seul onglet ouvert : un onglet ouvert avant la restauration conserve un état obsolète et peut l’écraser (AUD-02, lot 0.2.8.2).

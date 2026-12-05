@@ -1,21 +1,24 @@
-# LCDS Host Manager — V0.2.5.10
+# MonPtiSéjour — V0.2.8.0
 
-Prototype React / TypeScript, données fictives en mémoire. Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3.
+Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage et données fictives. Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
-## Installation locale (Node.js 24 recommandé)
+## Installation locale (Node.js 24.9.0, npm 11.6.0)
 
-Première installation : `npm install` pour générer package-lock.json (non fourni). Conserver et versionner ce fichier, puis utiliser `npm ci` pour les installations suivantes.
+Le fichier `package-lock.json` est versionné : installer avec `npm ci`.
 
 ```sh
+npm ci
 npm audit
 npm audit --omit=dev
-npm run check
+npm run quality
 npm run dev
 ```
 
-Vitest 5.1.2 est ciblé selon le rapport npm audit fourni. Compatibilité, résolution transitive et audit à vérifier localement. Aucun pipeline CI/CD : déploiement manuel prévu, voir DEPLOYMENT.md.
+Détails de l'outillage et résultats des contrôles : [QUALITE.md](QUALITE.md). Aucun pipeline CI/CD : déploiement manuel prévu, voir DEPLOYMENT.md.
 
-## Changements
+L'historique ci-dessous conserve les notes de chaque version.
+
+## V0.2.5.10 — Changements
 - Tous les chevauchements affichés chronologiquement avec nom, dates et heures d’arrivée et de départ.
 - Contrôle dynamique et blocage de l’enregistrement conservés ; modification de sa propre réservation exclue des conflits.
 - Vitest épinglé à 5.1.2 ; suppression du pipeline GitLab.
@@ -121,4 +124,4 @@ Suppression des accès rapides. Les badges des réservations ouvrent les URL de 
 
 ## V0.2.8.0 — Socle de qualité
 
-Voir [QUALITE.md](QUALITE.md) pour l'installation initiale, les commandes de formatage, lint et validation, ainsi que les limites de cette livraison. Le fichier de verrouillage doit être généré sur un poste ayant accès au registre npm.
+Prettier et ESLint 10 (TypeScript, React Hooks), lockfile versionné, fins de ligne LF imposées par `.gitattributes`, formatage uniforme des sources sans changement fonctionnel. Voir [QUALITE.md](QUALITE.md) pour les commandes, versions et résultats.
