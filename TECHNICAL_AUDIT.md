@@ -52,13 +52,13 @@ AUD-01, AUD-03, AUD-12, AUD-13, AUD-14, AUD-16 : corrections réalisées le 5 d�
 - Tests : 80 tests Vitest (migrations, validation, sauvegarde, stockage, démarrage, AUD-14, identifiants) ; 100 assertions historiques conservées. Exception justifiée : identifiant de la réservation fictive de `scripts/test-options.cjs` passé de `1` à `'1'` (format 2), même nombre d'assertions.
 - Limites : pas de test automatisé de composant (AUD-23) ; recette navigateur manuelle uniquement. Une donnée locale réécrite au format 2 n'est plus lisible par V0.2.8.0 (copie avant migration disponible). Une note de plus de 5 000 caractères créée avant V0.2.8.1 rendrait le stockage invalide : l'écran de récupération permet alors l'export.
 
-AUD-02, AUD-08, AUD-09, AUD-10 : corrections réalisées le 5 décembre 2026 dans V0.2.8.2 (commits 4c4b420, ebc5f81, 484fdaf, dd4a167), **en attente de recette navigateur et de validation propriétaire**.
+AUD-02, AUD-08, AUD-09, AUD-10 : corrections réalisées le 5 décembre 2026 dans V0.2.8.2 (commits 4c4b420, ebc5f81, 484fdaf, dd4a167), **clos le 5 décembre 2026** après recette navigateur (dont scénarios deux onglets) conforme et validation par le propriétaire.
 - AUD-02 : révision enregistrée avec les données (métadonnée de stockage, absente des sauvegardes) ; écriture refusée si un autre onglet a enregistré depuis la lecture ; événement `storage` : mise à jour immédiate sans saisie en cours, sinon bandeau et rechargement ; réservation supprimée ailleurs non recréée. Limite : fenêtre de course de quelques millisecondes entre la lecture de la révision et l'écriture (Web Locks indisponible en HTTP) ; contrôle définitif au backend. Conflits traités sur l'ensemble des données, sans fusion.
 - AUD-08 : `main.tsx` (25 lignes) ; `app/App.tsx`, `hooks/useAppData.ts`, `pages/` (4 pages), `pages/settings/` (page et 7 rubriques sélectionnées par nom). Rendu HTML des 14 vues comparé avant/après : identique aux identifiants `useId` près.
 - AUD-09 : `SettingsContext`/`useSettings` ; fonctions métier et d'export avec paramètres obligatoires pour TypeScript ; plus d'`applySettings` dans l'application ; règle ESLint interdisant l'import de la variable globale. Le repli global subsiste pour les scripts historiques JavaScript, à retirer lors de leur migration vers Vitest (0.2.8.6).
 - AUD-10 : interface `DataRepository` (lecture, écriture, abonnement, contenu brut, réinitialisation, copie avant migration), implémentation LocalStorage à stockage et événements injectables ; `backup.ts` limité aux fichiers.
 - Tests : 93 tests Vitest (dont 20 pour le dépôt : conflits à deux onglets, révision, abonnement) ; 100 assertions historiques inchangées.
-- Limites : pas de test automatisé de composant ni de navigateur (AUD-23) ; scénarios deux onglets à vérifier manuellement.
+- Limites : pas de test automatisé de composant ni de navigateur (AUD-23) ; scénarios deux onglets vérifiés manuellement uniquement.
 
 Tous les autres constats restent ouverts ; AUD-06 sera partiellement traité avant backend puis clôturé avant production.
 
