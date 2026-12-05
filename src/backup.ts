@@ -1,16 +1,15 @@
 import { type Booking, seed } from './domain';
-import {
-  defaults,
-  validSettings,
-  migrateSettings,
-  validOptionIds,
-  type Settings,
-} from './settings';
+import { defaults, validSettings, validOptionIds, type Settings } from './settings';
+import { migrate, SCHEMA_VERSION } from './migrations';
 export type Data = {
   settings: Settings;
   bookings: Booking[];
 };
+// Clé historique conservée pour préserver les données existantes.
 export const key = 'lcds-host-manager-v1';
+export const preMigrationKey = (from: number) => `${key}:avant-migration-format-${from}`;
+export const validBookingId = (id: unknown) =>
+  typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
 export function validData(d: Data) {
   return (
     !!d &&
@@ -20,8 +19,7 @@ export function validData(d: Data) {
     d.bookings.every(
       (r) =>
         r &&
-        Number.isSafeInteger(r.id) &&
-        r.id > 0 &&
+        validBookingId(r.id) &&
         [
           'name',
           'platform',
@@ -48,27 +46,66 @@ export function validData(d: Data) {
     )
   );
 }
+export type StoredData = {
+  data: Data;
+  /** Version du format lue avant migration ; égale à SCHEMA_VERSION si aucune migration. */
+  from: number;
+  /** Contenu brut lu, null si aucune donnée locale. */
+  raw: string | null;
+};
+/** Lit et migre les données locales sans rien écrire. Lève une erreur si elles sont invalides. */
+export function readStorage(): StoredData {
+  const raw = localStorage.getItem(key);
+  if (!raw)
+    return {
+      data: { settings: structuredClone(defaults), bookings: structuredClone(seed) },
+      from: SCHEMA_VERSION,
+      raw: null,
+    };
+  const m = migrate(JSON.parse(raw));
+  if (!m.ok) throw Error(m.error);
+  const d = m.value as Data;
+  if (!validData(d)) throw Error('Données locales invalides');
+  return { data: { settings: d.settings, bookings: d.bookings }, from: m.from, raw };
+}
 export function load(): Data {
+  return readStorage().data;
+}
+/**
+ * Conserve une copie du contenu brut avant sa première réécriture au nouveau format.
+ * Ne remplace jamais une copie existante. Retourne false si la copie n'a pas pu être écrite
+ * (quota du navigateur atteint, par exemple).
+ */
+export function preserveBeforeMigration(raw: string, from: number) {
   try {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const d = JSON.parse(raw);
-      if (d?.settings) d.settings = migrateSettings(d.settings);
-      if (validData(d)) return d;
-      throw Error('Données locales invalides');
-    }
-  } catch (e) {
-    throw e;
+    if (localStorage.getItem(preMigrationKey(from)) === null)
+      localStorage.setItem(preMigrationKey(from), raw);
+    return true;
+  } catch {
+    return false;
   }
-  return { settings: structuredClone(defaults), bookings: structuredClone(seed) };
 }
 export function persist(d: Data) {
-  localStorage.setItem(key, JSON.stringify(d));
+  localStorage.setItem(
+    key,
+    JSON.stringify({ schemaVersion: SCHEMA_VERSION, settings: d.settings, bookings: d.bookings }),
+  );
 }
 export function downloadBackup(d: Data) {
   const url = URL.createObjectURL(
     new Blob(
-      [JSON.stringify({ schemaVersion: 1, createdAt: new Date().toISOString(), ...d }, null, 2)],
+      [
+        JSON.stringify(
+          {
+            schemaVersion: SCHEMA_VERSION,
+            createdAt: new Date().toISOString(),
+            settings: d.settings,
+            bookings: d.bookings,
+          },
+          null,
+          2,
+        ),
+      ],
       { type: 'application/json' },
     ),
   );
@@ -79,8 +116,8 @@ export function downloadBackup(d: Data) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function parseBackup(raw: string): Data {
-  const d = JSON.parse(raw);
-  if (d?.settings) d.settings = migrateSettings(d.settings);
-  if (d.schemaVersion !== 1 || !validData(d)) throw Error('Sauvegarde invalide ou incompatible.');
+  const m = migrate(JSON.parse(raw), { requireVersion: true });
+  if (!m.ok || !validData(m.value as Data)) throw Error('Sauvegarde invalide ou incompatible.');
+  const d = m.value as Data;
   return { settings: d.settings, bookings: d.bookings };
 }

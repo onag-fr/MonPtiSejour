@@ -2,7 +2,7 @@ import { settings, validOptionIds } from './settings';
 export const platforms = ['Airbnb', 'Booking', 'Direct'];
 export type Platform = string;
 export interface Booking {
-  id: number;
+  id: string;
   name: string;
   platform: Platform | '';
   start: string;
@@ -58,7 +58,7 @@ export const status = (r: Booking, now: string) =>
   now < startOf(r) ? 'future' : now < endOf(r) ? 'current' : 'past';
 export const labels = { future: 'À venir', current: 'En cours', past: 'Terminée' };
 export const blank = (d: string): Booking => ({
-  id: 0,
+  id: '',
   name: '',
   platform: '',
   start: d,
@@ -113,7 +113,7 @@ export const seed: Booking[] = [
   ['Thomas', 'Booking', '23', '27', '16:00', '11:00', 5, 2],
 ].map((a, i) => ({
   ...blank('2026-12-' + a[2]),
-  id: i + 1,
+  id: String(i + 1),
   name: String(a[0]),
   platform: a[1] as Platform,
   end: '2026-12-' + a[3],
@@ -200,7 +200,11 @@ export function upcomingEvents(all: Booking[], now: string): StayEvent[] {
     .sort(
       (a, b) =>
         a.at.localeCompare(b.at) ||
-        (a.kind === b.kind ? a.r.id - b.r.id : a.kind === 'departure' ? -1 : 1),
+        (a.kind === b.kind
+          ? a.r.id.localeCompare(b.r.id, undefined, { numeric: true })
+          : a.kind === 'departure'
+            ? -1
+            : 1),
     );
 }
 // Each week is divided into fourteen symbolic half-days.

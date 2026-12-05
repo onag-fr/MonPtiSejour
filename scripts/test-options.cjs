@@ -22,7 +22,15 @@ try {
   const o = { id: 'bed', name: 'Lit bébé', active: true };
   const s = { ...defaults, options: [o] };
   applySettings(s);
-  const b = { ...blank('2026-12-20'), id: 1, name: 'Test', platform: 'Direct', optionIds: ['bed'] };
+  // Identifiant textuel depuis le format 2 (AUD-12, V0.2.8.1) ; la conversion des anciens
+  // identifiants numériques est couverte par src/migrations.test.ts.
+  const b = {
+    ...blank('2026-12-20'),
+    id: '1',
+    name: 'Test',
+    platform: 'Direct',
+    optionIds: ['bed'],
+  };
   assert.ok(canSave(b, []));
   assert.ok(validData({ settings: s, bookings: [b] }));
   assert.deepEqual(

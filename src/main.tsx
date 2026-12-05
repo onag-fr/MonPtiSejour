@@ -1,6 +1,8 @@
 import { BackButton } from './components/BackButton';
 import { settings, applySettings, platformName } from './settings';
-import { load, persist, type Data } from './backup';
+import { readStorage, persist, preserveBeforeMigration, type Data } from './backup';
+import { SCHEMA_VERSION } from './migrations';
+import { newId } from './ids';
 import { SettingsPage } from './components/SettingsPage';
 import { Settings as SettingsIcon } from 'lucide-react';
 import { bookingData } from './sectionExport';
@@ -32,7 +34,10 @@ import { UpcomingEvents } from './components/UpcomingEvents';
 import { BookingForm } from './components/BookingForm';
 let initial: Data;
 try {
-  initial = load();
+  const stored = readStorage();
+  initial = stored.data;
+  // Copie de sécurité des données au format précédent avant leur première réécriture.
+  if (stored.raw && stored.from < SCHEMA_VERSION) preserveBeforeMigration(stored.raw, stored.from);
   applySettings(initial.settings);
 } catch {
   document.getElementById('root')!.textContent =
@@ -50,7 +55,7 @@ function App() {
     [lf, setLf] = useState<Platform[]>(settings.platforms.map((p) => p.id)),
     [filter, setFilter] = useState('future'),
     [query, setQuery] = useState(''),
-    [id, setId] = useState(0),
+    [id, setId] = useState(''),
     [origin, setOrigin] = useState('Réservations'),
     [formOrigin, setFormOrigin] = useState('Réservations'),
     [draft, setDraft] = useState(blank(date)),
@@ -129,7 +134,7 @@ function App() {
   };
   const save = () => {
     if (!canSave(draft, all)) return;
-    const r = { ...draft, id: draft.id || Date.now() };
+    const r = { ...draft, id: draft.id || newId() };
     if (!setAll([...all.filter((x) => x.id !== r.id), r])) return;
     setPage(formOrigin);
     window.scrollTo(0, 0);
