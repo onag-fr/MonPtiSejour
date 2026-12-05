@@ -7,7 +7,6 @@ import {
   Database,
   Trash2,
   Download,
-  Upload,
   Users,
   User,
   Smile,
@@ -28,7 +27,7 @@ import { SettingsField } from './SettingsField';
 import { ColorPicker } from './ColorPicker';
 import { SettingsHeader, SettingsActions, SettingsMenuItem, ThemeCard } from './SettingsUI';
 import { InfoPanel } from './InfoPanel';
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import {
   defaults,
   validSettings,
@@ -36,21 +35,22 @@ import {
   validManagementUrl,
   type Settings,
 } from '../settings';
-import { type Data, downloadBackup, parseBackup } from '../backup';
+import { type Data, downloadBackup } from '../backup';
+import { BackupRestore } from './BackupRestore';
+import { LIMITS } from '../limits';
 import { newId } from '../ids';
 import { SectionCard } from './SectionCard';
 export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => void }) {
   const [s, setS] = useState(structuredClone(data.settings)),
     [tab, setTab] = useState(''),
     [msg, setMsg] = useState(''),
-    [restore, setRestore] = useState<Data | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+    [restoreKey, setRestoreKey] = useState(0);
   const dirty = JSON.stringify(s) !== JSON.stringify(data.settings);
   const back = () => {
     if (dirty && !confirm('Abandonner les modifications non enregistrées ?')) return;
     setS(structuredClone(data.settings));
     setTab('');
-    setRestore(null);
+    setRestoreKey((k) => k + 1);
     setMsg('');
   };
   const change = <K extends keyof Settings>(k: K, v: Settings[K]) =>
@@ -161,6 +161,7 @@ export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => vo
               >
                 <input
                   aria-label="Nom de l’application"
+                  maxLength={LIMITS.name}
                   value={s.appName}
                   onChange={(e) => change('appName', e.target.value)}
                 />
@@ -172,6 +173,7 @@ export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => vo
               >
                 <input
                   aria-label="Nom de l’hébergement"
+                  maxLength={LIMITS.name}
                   value={s.propertyName}
                   onChange={(e) => change('propertyName', e.target.value)}
                 />
@@ -226,6 +228,7 @@ export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => vo
                   <label className="field">
                     Nom de la plateforme
                     <input
+                      maxLength={LIMITS.name}
                       value={p.name}
                       onChange={(e) =>
                         change(
@@ -296,6 +299,7 @@ export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => vo
                       URL de gestion (facultative)
                       <input
                         type="url"
+                        maxLength={LIMITS.url}
                         placeholder="https://…"
                         value={p.managementUrl ?? ''}
                         aria-invalid={!validManagementUrl(p.managementUrl)}
@@ -443,51 +447,21 @@ export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => vo
                   remplacées après confirmation ; une sauvegarde de sécurité des données actuelles
                   est téléchargée au préalable.
                 </p>
-                <button className="primary" onClick={() => fileRef.current?.click()}>
-                  <Upload size={16} /> Restaurer
-                </button>
-                <input
-                  ref={fileRef}
-                  hidden
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    setRestore(null);
+                <BackupRestore
+                  key={restoreKey}
+                  onConfirm={(restored) => {
+                    downloadBackup(data);
                     try {
-                      if (f) setRestore(parseBackup(await f.text()));
+                      save(restored);
+                      setS(restored.settings);
+                      setMsg(
+                        'Données restaurées. Une sauvegarde de sécurité des données précédentes a été téléchargée.',
+                      );
                     } catch {
-                      setMsg('Sauvegarde invalide ou incompatible.');
+                      setMsg('Restauration impossible.');
                     }
                   }}
                 />
-                {restore && (
-                  <>
-                    <p>
-                      {restore.bookings.length} réservation(s) · {restore.settings.propertyName}
-                    </p>
-                    <button
-                      onClick={() => {
-                        if (confirm('Remplacer toutes les données actuelles ?')) {
-                          downloadBackup(data);
-                          try {
-                            save(restore);
-                            setS(restore.settings);
-                            setRestore(null);
-                            setMsg(
-                              'Données restaurées. Une sauvegarde de sécurité des données précédentes a été téléchargée.',
-                            );
-                          } catch {
-                            setMsg('Restauration impossible.');
-                          }
-                        }
-                      }}
-                    >
-                      Confirmer la restauration
-                    </button>
-                  </>
-                )}
               </InfoPanel>
             </>
           ) : (

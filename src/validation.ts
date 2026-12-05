@@ -1,0 +1,194 @@
+import { type Booking, endOf, fmt, nights, people, startOf, validDate, validTime } from './domain';
+import {
+  defaults,
+  validSettings,
+  type AccommodationOption,
+  type PlatformConfig,
+  type Settings,
+} from './settings';
+import { LIMITS } from './limits';
+import { isRecord } from './migrations';
+
+export type ValidatedData = { settings: Settings; bookings: Booking[] };
+export type ValidationReport = {
+  /** Données nettoyées (champs connus uniquement), présentes seulement sans erreur. */
+  data?: ValidatedData;
+  /** Invariants techniques non respectés : les données sont refusées. */
+  errors: string[];
+  /** Règles métier non respectées (paramètres actuels) : données acceptées, à signaler. */
+  warnings: string[];
+};
+
+const MAX_LISTED = 20;
+const BOOKING_TEXT = {
+  name: LIMITS.name,
+  reference: LIMITS.reference,
+  welcome: LIMITS.welcome,
+  notes: LIMITS.notes,
+};
+const BOOKING_FIELDS = ['platform', 'start', 'end', 'arrival', 'departure'] as const;
+
+/** Limite une liste de messages pour l'affichage. */
+export function summarize(messages: string[], max = MAX_LISTED) {
+  return messages.length <= max
+    ? messages
+    : [...messages.slice(0, max), `… et ${messages.length - max} autre(s).`];
+}
+
+const validCount = (v: unknown) =>
+  Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.count;
+const label = (i: number, r: { name?: unknown; start?: unknown }) =>
+  `Réservation n° ${i + 1}` +
+  (typeof r.name === 'string' && r.name.trim()
+    ? ` (${r.name.trim().slice(0, 40)}${typeof r.start === 'string' && validDate(r.start) ? ', ' + fmt(r.start, true) : ''})`
+    : '');
+
+function pickSettings(s: Settings): Settings {
+  const out = Object.fromEntries(Object.keys(defaults).map((k) => [k, s[k as keyof Settings]]));
+  return {
+    ...(out as Settings),
+    platforms: s.platforms.map(
+      (p): PlatformConfig => ({
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        active: p.active,
+        ...('managementUrl' in p ? { managementUrl: p.managementUrl } : {}),
+      }),
+    ),
+    options: s.options.map(
+      (o): AccommodationOption => ({ id: o.id, name: o.name, active: o.active }),
+    ),
+  };
+}
+
+function pickBooking(r: Record<string, unknown>): Booking {
+  const b = Object.fromEntries(
+    [
+      'id',
+      'name',
+      'platform',
+      'start',
+      'end',
+      'arrival',
+      'departure',
+      'adults',
+      'children',
+      'babies',
+      'reference',
+      'welcome',
+      'notes',
+    ].map((k) => [k, r[k]]),
+  ) as unknown as Booking;
+  if ('vehicleCount' in r) b.vehicleCount = r.vehicleCount as number | null | undefined;
+  if ('optionIds' in r) b.optionIds = [...(r.optionIds as string[])];
+  return b;
+}
+
+function bookingErrors(r: Record<string, unknown>, s: Settings): string[] {
+  const e: string[] = [];
+  if (typeof r.id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(r.id) || r.id.length > LIMITS.id)
+    e.push('identifiant invalide');
+  for (const [k, max] of Object.entries(BOOKING_TEXT)) {
+    if (typeof r[k] !== 'string') e.push(`champ « ${k} » manquant ou invalide`);
+    else if ((r[k] as string).length > max)
+      e.push(`champ « ${k} » trop long (${max} caractères maximum)`);
+  }
+  for (const k of BOOKING_FIELDS)
+    if (typeof r[k] !== 'string') e.push(`champ « ${k} » manquant ou invalide`);
+  if (typeof r.platform === 'string' && !s.platforms.some((p) => p.id === r.platform))
+    e.push(`plateforme inconnue « ${r.platform.slice(0, 40)} »`);
+  const datesOk = [r.start, r.end].every((d) => typeof d === 'string' && validDate(d));
+  if (!datesOk) e.push('dates invalides');
+  else if ((r.end as string) <= (r.start as string)) e.push('départ antérieur ou égal à l’arrivée');
+  if (![r.arrival, r.departure].every((t) => typeof t === 'string' && validTime(t)))
+    e.push('horaires invalides');
+  for (const k of ['adults', 'children', 'babies'])
+    if (!validCount(r[k])) e.push(`nombre « ${k} » invalide (entier de 0 à ${LIMITS.count})`);
+  if (r.vehicleCount != null && !validCount(r.vehicleCount))
+    e.push(`nombre de véhicules invalide (entier de 0 à ${LIMITS.count})`);
+  if (r.optionIds !== undefined) {
+    const ids = r.optionIds;
+    if (
+      !Array.isArray(ids) ||
+      new Set(ids).size !== ids.length ||
+      !ids.every((id) => typeof id === 'string' && s.options.some((o) => o.id === id))
+    )
+      e.push('options invalides ou inconnues');
+  }
+  return e;
+}
+
+function bookingWarnings(r: Booking, s: Settings): string[] {
+  const w: string[] = [];
+  if (!r.name.trim()) w.push('nom du voyageur vide');
+  if (r.adults < 1) w.push('aucun adulte');
+  if (r.adults > s.adults) w.push(`${r.adults} adultes (maximum actuel : ${s.adults})`);
+  if (r.children > s.children) w.push(`${r.children} enfants (maximum actuel : ${s.children})`);
+  if (people(r) > s.capacity) w.push(`${people(r)} voyageurs (capacité actuelle : ${s.capacity})`);
+  if (r.babies > s.babies) w.push(`${r.babies} bébés (maximum actuel : ${s.babies})`);
+  if (r.vehicleCount != null && r.vehicleCount > s.vehicles)
+    w.push(`${r.vehicleCount} véhicules (maximum actuel : ${s.vehicles})`);
+  if (nights(r) < s.minNights)
+    w.push(`${nights(r)} nuit(s) (durée minimale actuelle : ${s.minNights})`);
+  return w;
+}
+
+/** Au-delà, la recherche s'arrête : évite un temps quadratique sur un fichier pathologique. */
+export const MAX_OVERLAP_WARNINGS = 100;
+
+function overlapWarnings(bookings: Booking[]): string[] {
+  const sorted = bookings
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => startOf(a.r).localeCompare(startOf(b.r)));
+  const w: string[] = [];
+  for (let a = 0; a < sorted.length; a++)
+    for (let b = a + 1; b < sorted.length && startOf(sorted[b].r) < endOf(sorted[a].r); b++) {
+      if (w.length === MAX_OVERLAP_WARNINGS) return [...w, 'Autres chevauchements non détaillés.'];
+      const [x, y] = [sorted[a], sorted[b]].sort((p, q) => p.i - q.i);
+      w.push(
+        `${label(x.i, x.r)} : chevauchement avec la réservation n° ${y.i + 1} (${y.r.name.trim() || 'sans nom'})`,
+      );
+    }
+  return w;
+}
+
+/**
+ * Valide des données au format courant (après migration) sans jamais lever d'exception.
+ * Les invariants techniques produisent des erreurs ; les règles métier, qui dépendent des
+ * paramètres actuels et peuvent différer de celles en vigueur lors de la création des
+ * réservations, produisent des avertissements.
+ */
+export function validateData(input: unknown): ValidationReport {
+  if (!isRecord(input)) return { errors: ['Format de données non reconnu.'], warnings: [] };
+  const s = input.settings as Settings;
+  if (!isRecord(s) || !validSettings(s))
+    return { errors: ['Paramètres absents, incomplets ou invalides.'], warnings: [] };
+  if (!Array.isArray(input.bookings))
+    return { errors: ['Liste des réservations absente.'], warnings: [] };
+  const raw: unknown[] = input.bookings;
+  if (raw.length > LIMITS.bookings)
+    return {
+      errors: [`Trop de réservations : ${raw.length} (${LIMITS.bookings} maximum).`],
+      warnings: [],
+    };
+  const errors: string[] = [];
+  const seen = new Set<unknown>();
+  raw.forEach((r, i) => {
+    if (!isRecord(r)) return errors.push(`Réservation n° ${i + 1} : élément invalide.`);
+    const e = bookingErrors(r, s);
+    if (seen.has(r.id)) e.push('identifiant en double');
+    seen.add(r.id);
+    if (e.length) errors.push(`${label(i, r)} : ${e.join(', ')}.`);
+  });
+  if (errors.length) return { errors, warnings: [] };
+  const bookings = (raw as Record<string, unknown>[]).map(pickBooking);
+  const warnings = [
+    ...bookings.flatMap((r, i) => {
+      const w = bookingWarnings(r, s);
+      return w.length ? [`${label(i, r)} : ${w.join(', ')}.`] : [];
+    }),
+    ...overlapWarnings(bookings),
+  ];
+  return { data: { settings: pickSettings(s), bookings }, errors, warnings };
+}

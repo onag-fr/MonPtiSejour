@@ -3,6 +3,7 @@ import { Trash2, Plus } from 'lucide-react';
 import type { AccommodationOption } from '../settings';
 import type { Booking } from '../domain';
 import { newId } from '../ids';
+import { LIMITS } from '../limits';
 export function OptionsEditor({
   options,
   bookings,
@@ -24,6 +25,7 @@ export function OptionsEditor({
       <div className="option-add">
         <input
           aria-label="Nom de la nouvelle option"
+          maxLength={LIMITS.name}
           placeholder="Nom de la nouvelle option"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -45,7 +47,11 @@ export function OptionsEditor({
           <div className="platform-editor option-editor" key={o.id}>
             <label className="field">
               Nom de l’option
-              <input value={o.name} onChange={(e) => update(o.id, { name: e.target.value })} />
+              <input
+                maxLength={LIMITS.name}
+                value={o.name}
+                onChange={(e) => update(o.id, { name: e.target.value })}
+              />
             </label>
             <label className="platform-active">
               <input

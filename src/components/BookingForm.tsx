@@ -13,6 +13,7 @@ import {
   changeArrivalDate,
 } from '../domain';
 import { DateField } from './DateField';
+import { LIMITS } from '../limits';
 export function BookingForm({
   r,
   set,
@@ -53,7 +54,11 @@ export function BookingForm({
   const field = (k: 'name' | 'reference', label: string) => (
     <label className="field">
       {label}
-      <input value={r[k]} onChange={(e) => change(k, e.target.value)} />
+      <input
+        maxLength={k === 'name' ? LIMITS.name : LIMITS.reference}
+        value={r[k]}
+        onChange={(e) => change(k, e.target.value)}
+      />
     </label>
   );
   return (
@@ -186,7 +191,12 @@ export function BookingForm({
           {select('welcome', 'Accueil', ['À définir', 'Personnalisé', 'Autonome'])}
           <label className="field">
             Notes
-            <textarea rows={3} value={r.notes} onChange={(e) => change('notes', e.target.value)} />
+            <textarea
+              rows={3}
+              maxLength={LIMITS.notes}
+              value={r.notes}
+              onChange={(e) => change('notes', e.target.value)}
+            />
           </label>
         </InfoPanel>
         <div className="form-summary">

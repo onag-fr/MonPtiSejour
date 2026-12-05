@@ -1,3 +1,4 @@
+import { LIMITS } from './limits';
 export type PlatformConfig = {
   id: string;
   name: string;
@@ -51,16 +52,18 @@ export function safeManagementUrl(value: unknown): string {
 export function validManagementUrl(value: unknown) {
   return (
     value === undefined ||
-    (typeof value === 'string' && (!value.trim() || !!safeManagementUrl(value)))
+    (typeof value === 'string' &&
+      value.length <= LIMITS.url &&
+      (!value.trim() || !!safeManagementUrl(value)))
   );
 }
+const validName = (v: unknown) => typeof v === 'string' && !!v.trim() && v.length <= LIMITS.name;
 export function validSettings(s: Settings) {
   return (
     !!s &&
-    typeof s.appName === 'string' &&
-    !!s.appName.trim() &&
-    typeof s.propertyName === 'string' &&
-    !!s.propertyName.trim() &&
+    typeof s === 'object' &&
+    validName(s.appName) &&
+    validName(s.propertyName) &&
     typeof s.logo === 'string' &&
     (!s.logo || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s.logo)) &&
     s.logo.length < 3000000 &&
@@ -76,12 +79,14 @@ export function validSettings(s: Settings) {
     [s.primary, s.nav].every((c) => /^#[0-9a-f]{6}$/i.test(c)) &&
     validOptions(s.options) &&
     Array.isArray(s.platforms) &&
+    s.platforms.length <= LIMITS.platforms &&
     s.platforms.every(
       (p) =>
+        !!p &&
         typeof p.id === 'string' &&
         !!p.id &&
-        typeof p.name === 'string' &&
-        !!p.name.trim() &&
+        p.id.length <= LIMITS.id &&
+        validName(p.name) &&
         typeof p.active === 'boolean' &&
         validManagementUrl(p.managementUrl) &&
         /^#[0-9a-f]{6}$/i.test(p.color),
@@ -105,13 +110,14 @@ export function migrateSettings(s: Settings): Settings {
 export function validOptions(opts: AccommodationOption[]) {
   return (
     Array.isArray(opts) &&
+    opts.length <= LIMITS.options &&
     opts.every(
       (o) =>
         o &&
         typeof o.id === 'string' &&
         !!o.id &&
-        typeof o.name === 'string' &&
-        !!o.name.trim() &&
+        o.id.length <= LIMITS.id &&
+        validName(o.name) &&
         typeof o.active === 'boolean',
     ) &&
     new Set(opts.map((o) => o.id)).size === opts.length &&

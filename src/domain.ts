@@ -155,11 +155,11 @@ export const relativeDate = (d: string, today: string) => {
         ? `Dans ${delta} jours`
         : fmt(d);
 };
-const validDate = (d: string) =>
+export const validDate = (d: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(d) &&
   Number.isFinite(Date.parse(d)) &&
   new Date(d).toISOString().slice(0, 10) === d;
-const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+export const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 export function monthMetrics(all: Booking[], y: number, m: number) {
   const days = new Date(y, m + 1, 0).getDate(),
     first = iso(new Date(y, m, 1)),

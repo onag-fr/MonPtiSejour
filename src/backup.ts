@@ -1,6 +1,8 @@
 import { type Booking, seed } from './domain';
-import { defaults, validSettings, validOptionIds, type Settings } from './settings';
+import { defaults, type Settings } from './settings';
 import { migrate, SCHEMA_VERSION } from './migrations';
+import { validateData } from './validation';
+import { LIMITS } from './limits';
 export type Data = {
   settings: Settings;
   bookings: Booking[];
@@ -8,44 +10,40 @@ export type Data = {
 // Clé historique conservée pour préserver les données existantes.
 export const key = 'lcds-host-manager-v1';
 export const preMigrationKey = (from: number) => `${key}:avant-migration-format-${from}`;
-export const validBookingId = (id: unknown) =>
-  typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
-export function validData(d: Data) {
-  return (
-    !!d &&
-    validSettings(d.settings) &&
-    Array.isArray(d.bookings) &&
-    new Set(d.bookings.map((r) => r.id)).size === d.bookings.length &&
-    d.bookings.every(
-      (r) =>
-        r &&
-        validBookingId(r.id) &&
-        [
-          'name',
-          'platform',
-          'start',
-          'end',
-          'arrival',
-          'departure',
-          'reference',
-          'welcome',
-          'notes',
-        ].every((k) => typeof r[k as keyof Booking] === 'string') &&
-        validOptionIds(r.optionIds, d.settings.options) &&
-        d.settings.platforms.some((p) => p.id === r.platform) &&
-        [r.start, r.end].every(
-          (v) =>
-            /^\d{4}-\d{2}-\d{2}$/.test(v) &&
-            Number.isFinite(Date.parse(v)) &&
-            new Date(v).toISOString().slice(0, 10) === v,
-        ) &&
-        r.end > r.start &&
-        [r.arrival, r.departure].every((v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v)) &&
-        [r.adults, r.children, r.babies].every((v) => Number.isInteger(v) && v >= 0) &&
-        (r.vehicleCount == null || (Number.isInteger(r.vehicleCount) && r.vehicleCount >= 0)),
-    )
-  );
+
+/** Erreur de lecture détaillée : sauvegarde refusée ou données locales illisibles. */
+export class DataError extends Error {
+  constructor(
+    message: string,
+    readonly details: string[] = [],
+  ) {
+    super(message);
+  }
 }
+
+/** Données au format courant respectant tous les invariants techniques. */
+export function validData(d: Data) {
+  return validateData(d).errors.length === 0;
+}
+
+/** Analyse un contenu JSON brut : JSON, migration puis validation. */
+function analyze(raw: string, requireVersion: boolean, what: 'Sauvegarde' | 'Données locales') {
+  const s = what === 'Sauvegarde' ? '' : 's';
+  if (raw.length > LIMITS.fileBytes)
+    throw new DataError(`${what} trop volumineuse${s} (10 Mo maximum).`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new DataError(`${what} illisible${s} : contenu JSON invalide.`);
+  }
+  const m = migrate(parsed, { requireVersion });
+  if (!m.ok) throw new DataError(`${what} incompatible${s} : ${m.error}`);
+  const report = validateData(m.value);
+  if (!report.data) throw new DataError(`${what} invalide${s}.`, report.errors);
+  return { data: report.data, warnings: report.warnings, from: m.from };
+}
+
 export type StoredData = {
   data: Data;
   /** Version du format lue avant migration ; égale à SCHEMA_VERSION si aucune migration. */
@@ -53,7 +51,7 @@ export type StoredData = {
   /** Contenu brut lu, null si aucune donnée locale. */
   raw: string | null;
 };
-/** Lit et migre les données locales sans rien écrire. Lève une erreur si elles sont invalides. */
+/** Lit et migre les données locales sans rien écrire. Lève une DataError si elles sont invalides. */
 export function readStorage(): StoredData {
   const raw = localStorage.getItem(key);
   if (!raw)
@@ -62,11 +60,8 @@ export function readStorage(): StoredData {
       from: SCHEMA_VERSION,
       raw: null,
     };
-  const m = migrate(JSON.parse(raw));
-  if (!m.ok) throw Error(m.error);
-  const d = m.value as Data;
-  if (!validData(d)) throw Error('Données locales invalides');
-  return { data: { settings: d.settings, bookings: d.bookings }, from: m.from, raw };
+  const { data, from } = analyze(raw, false, 'Données locales');
+  return { data, from, raw };
 }
 export function load(): Data {
   return readStorage().data;
@@ -91,33 +86,40 @@ export function persist(d: Data) {
     JSON.stringify({ schemaVersion: SCHEMA_VERSION, settings: d.settings, bookings: d.bookings }),
   );
 }
-export function downloadBackup(d: Data) {
-  const url = URL.createObjectURL(
-    new Blob(
-      [
-        JSON.stringify(
-          {
-            schemaVersion: SCHEMA_VERSION,
-            createdAt: new Date().toISOString(),
-            settings: d.settings,
-            bookings: d.bookings,
-          },
-          null,
-          2,
-        ),
-      ],
-      { type: 'application/json' },
-    ),
-  );
+function download(content: string, filename: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'MonPtiSejour-Backup-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+export function downloadBackup(d: Data) {
+  download(
+    JSON.stringify(
+      {
+        schemaVersion: SCHEMA_VERSION,
+        createdAt: new Date().toISOString(),
+        settings: d.settings,
+        bookings: d.bookings,
+      },
+      null,
+      2,
+    ),
+    'MonPtiSejour-Backup-' + stamp() + '.json',
+    'application/json',
+  );
+}
+/** Télécharge le contenu local tel quel, même illisible, pour analyse ou récupération. */
+export function downloadRaw(raw: string) {
+  download(raw, 'MonPtiSejour-Donnees-brutes-' + stamp() + '.txt', 'text/plain');
+}
+/** Analyse une sauvegarde : données nettoyées et avertissements métier, ou DataError détaillée. */
+export function inspectBackup(raw: string) {
+  const { data, warnings } = analyze(raw, true, 'Sauvegarde');
+  return { data, warnings };
+}
 export function parseBackup(raw: string): Data {
-  const m = migrate(JSON.parse(raw), { requireVersion: true });
-  if (!m.ok || !validData(m.value as Data)) throw Error('Sauvegarde invalide ou incompatible.');
-  const d = m.value as Data;
-  return { settings: d.settings, bookings: d.bookings };
+  return inspectBackup(raw).data;
 }
