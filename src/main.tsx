@@ -1,6 +1,8 @@
 import { BackButton } from './components/BackButton';
 import { settings, applySettings, platformName } from './settings';
-import { startup, persist, preserveBeforeMigration, type Data } from './backup';
+import type { Data } from './backup';
+import type { DataRepository } from './repositories/dataRepository';
+import { createLocalStorageRepository } from './repositories/localStorageRepository';
 import { RecoveryScreen } from './components/RecoveryScreen';
 import { SCHEMA_VERSION } from './migrations';
 import { newId } from './ids';
@@ -33,7 +35,7 @@ import './styles.css';
 import { Tag, ReservationRow, Filters } from './components/Reservation';
 import { UpcomingEvents } from './components/UpcomingEvents';
 import { BookingForm } from './components/BookingForm';
-function App({ initial }: { initial: Data }) {
+function App({ initial, repository }: { initial: Data; repository: DataRepository }) {
   const [config, setConfig] = useState(initial.settings),
     [all, updateAll] = useState(initial.bookings),
     [page, setPage] = useState('Accueil'),
@@ -51,17 +53,17 @@ function App({ initial }: { initial: Data }) {
     [baseline, setBaseline] = useState(''),
     [toast, setToast] = useState('');
   const setAll = (bookings: Booking[]) => {
-    try {
-      persist({ settings: config, bookings });
-      updateAll(bookings);
-      return true;
-    } catch {
-      alert('Enregistrement impossible.');
+    const saved = repository.save({ settings: config, bookings });
+    if (!saved.ok) {
+      alert('Enregistrement impossible. ' + saved.message);
       return false;
     }
+    updateAll(bookings);
+    return true;
   };
   const saveConfig = (d: Data) => {
-    persist(d);
+    const saved = repository.save(d);
+    if (!saved.ok) throw Error(saved.message);
     applySettings(d.settings);
     setConfig(d.settings);
     updateAll(d.bookings);
@@ -522,14 +524,15 @@ function App({ initial }: { initial: Data }) {
   );
 }
 const root = createRoot(document.getElementById('root')!);
-const start = startup();
+const repository = createLocalStorageRepository();
+const start = repository.load();
 if (start.ok) {
-  const { data, raw, from } = start.stored;
+  const { data, raw, from } = start;
   // Copie de sécurité des données au format précédent avant leur première réécriture.
-  if (raw && from < SCHEMA_VERSION) preserveBeforeMigration(raw, from);
+  if (raw && from < SCHEMA_VERSION) repository.preserveBeforeMigration(raw, from);
   applySettings(data.settings);
-  root.render(<App initial={data} />);
+  root.render(<App initial={data} repository={repository} />);
 } else {
   // Données illisibles : aucune écriture, accès à l'export, à la restauration et à la réinitialisation.
-  root.render(<RecoveryScreen raw={start.raw} message={start.message} details={start.details} />);
+  root.render(<RecoveryScreen failure={start} repository={repository} />);
 }

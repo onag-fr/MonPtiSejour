@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
-import { type Data, downloadRaw, persist, resetStorage } from '../backup';
+import { type Data, downloadRaw } from '../backup';
+import type { DataRepository, LoadFailure } from '../repositories/dataRepository';
 import { summarize } from '../validation';
 import { InfoPanel } from './InfoPanel';
 import { SectionCard } from './SectionCard';
@@ -11,13 +12,11 @@ import { BackupRestore } from './BackupRestore';
  * action explicite ; le contenu brut est téléchargé avant toute restauration ou réinitialisation.
  */
 export function RecoveryScreen({
-  raw,
-  message,
-  details,
+  failure: { raw, message, details },
+  repository,
 }: {
-  raw: string | null;
-  message: string;
-  details: string[];
+  failure: LoadFailure;
+  repository: DataRepository;
 }) {
   const [status, setStatus] = useState('');
   const exportRaw = () => {
@@ -63,14 +62,9 @@ export function RecoveryScreen({
             <BackupRestore
               onConfirm={(d: Data) => {
                 exportRaw();
-                try {
-                  persist(d);
-                  location.reload();
-                } catch {
-                  setStatus(
-                    'Restauration impossible : stockage du navigateur inaccessible ou plein.',
-                  );
-                }
+                const saved = repository.save(d);
+                if (saved.ok) location.reload();
+                else setStatus('Restauration impossible. ' + saved.message);
               }}
             />
           </InfoPanel>
@@ -88,12 +82,9 @@ export function RecoveryScreen({
                 )
                   return;
                 exportRaw();
-                try {
-                  resetStorage();
-                  location.reload();
-                } catch {
-                  setStatus('Réinitialisation impossible : stockage du navigateur inaccessible.');
-                }
+                const reset = repository.reset();
+                if (reset.ok) location.reload();
+                else setStatus('Réinitialisation impossible. ' + reset.message);
               }}
             >
               <Trash2 size={16} /> Réinitialiser
