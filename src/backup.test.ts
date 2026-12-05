@@ -6,6 +6,9 @@ import {
   persist,
   preMigrationKey,
   preserveBeforeMigration,
+  readRaw,
+  resetStorage,
+  startup,
 } from './backup';
 import { SCHEMA_VERSION } from './migrations';
 import { defaults } from './settings';
@@ -93,5 +96,51 @@ describe('sauvegardes', () => {
     expect(() =>
       parseBackup(JSON.stringify({ schemaVersion: 1, settings: defaults, bookings: dup })),
     ).toThrow();
+  });
+});
+
+describe('démarrage et récupération (AUD-03)', () => {
+  it('démarre sur les données de démonstration sans données locales', () => {
+    const s = startup();
+    expect(s.ok && s.stored.raw).toBeNull();
+    expect(s.ok && s.stored.data.bookings).toEqual(seed);
+  });
+
+  it('signale un JSON corrompu sans modifier le stockage', () => {
+    store.set(key, '{abc');
+    const s = startup();
+    expect(s.ok).toBe(false);
+    expect(!s.ok && s.raw).toBe('{abc');
+    expect(!s.ok && s.message).toContain('Données locales illisibles');
+    expect([...store.entries()]).toEqual([[key, '{abc']]);
+  });
+
+  it('détaille les réservations invalides', () => {
+    store.set(key, JSON.stringify({ settings: defaults, bookings: [null] }));
+    const s = startup();
+    expect(!s.ok && s.message).toBe('Données locales invalides.');
+    expect(!s.ok && s.details[0]).toContain('Réservation n° 1');
+  });
+
+  it('gère un stockage inaccessible', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new DOMException('refusé', 'SecurityError');
+      },
+    });
+    expect(startup()).toEqual({
+      ok: false,
+      raw: null,
+      message: 'Stockage du navigateur inaccessible.',
+      details: [],
+    });
+    expect(readRaw()).toBeNull();
+  });
+
+  it('réinitialise uniquement les données courantes', () => {
+    store.set(key, '{abc');
+    store.set(preMigrationKey(0), 'copie');
+    resetStorage();
+    expect([...store.keys()]).toEqual([preMigrationKey(0)]);
   });
 });

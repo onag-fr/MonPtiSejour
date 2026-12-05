@@ -66,6 +66,33 @@ export function readStorage(): StoredData {
 export function load(): Data {
   return readStorage().data;
 }
+/** Contenu brut des données locales, null si absent ou si le stockage est inaccessible. */
+export function readRaw(): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+/** Supprime les données locales (réinitialisation confirmée depuis l'écran de récupération). */
+export function resetStorage() {
+  localStorage.removeItem(key);
+}
+/** Lecture au démarrage : données utilisables ou motif détaillé de l'échec, sans exception. */
+export function startup():
+  | { ok: true; stored: StoredData }
+  | { ok: false; raw: string | null; message: string; details: string[] } {
+  try {
+    return { ok: true, stored: readStorage() };
+  } catch (e) {
+    return {
+      ok: false,
+      raw: readRaw(),
+      message: e instanceof DataError ? e.message : 'Stockage du navigateur inaccessible.',
+      details: e instanceof DataError ? e.details : [],
+    };
+  }
+}
 /**
  * Conserve une copie du contenu brut avant sa première réécriture au nouveau format.
  * Ne remplace jamais une copie existante. Retourne false si la copie n'a pas pu être écrite

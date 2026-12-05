@@ -1,6 +1,7 @@
 import { BackButton } from './components/BackButton';
 import { settings, applySettings, platformName } from './settings';
-import { readStorage, persist, preserveBeforeMigration, type Data } from './backup';
+import { startup, persist, preserveBeforeMigration, type Data } from './backup';
+import { RecoveryScreen } from './components/RecoveryScreen';
 import { SCHEMA_VERSION } from './migrations';
 import { newId } from './ids';
 import { SettingsPage } from './components/SettingsPage';
@@ -32,19 +33,7 @@ import './styles.css';
 import { Tag, ReservationRow, Filters } from './components/Reservation';
 import { UpcomingEvents } from './components/UpcomingEvents';
 import { BookingForm } from './components/BookingForm';
-let initial: Data;
-try {
-  const stored = readStorage();
-  initial = stored.data;
-  // Copie de sécurité des données au format précédent avant leur première réécriture.
-  if (stored.raw && stored.from < SCHEMA_VERSION) preserveBeforeMigration(stored.raw, stored.from);
-  applySettings(initial.settings);
-} catch {
-  document.getElementById('root')!.textContent =
-    'Impossible de lire les données locales. Elles n’ont pas été modifiées.';
-  throw Error('Données locales invalides');
-}
-function App() {
+function App({ initial }: { initial: Data }) {
   const [config, setConfig] = useState(initial.settings),
     [all, updateAll] = useState(initial.bookings),
     [page, setPage] = useState('Accueil'),
@@ -532,4 +521,15 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById('root')!).render(<App />);
+const root = createRoot(document.getElementById('root')!);
+const start = startup();
+if (start.ok) {
+  const { data, raw, from } = start.stored;
+  // Copie de sécurité des données au format précédent avant leur première réécriture.
+  if (raw && from < SCHEMA_VERSION) preserveBeforeMigration(raw, from);
+  applySettings(data.settings);
+  root.render(<App initial={data} />);
+} else {
+  // Données illisibles : aucune écriture, accès à l'export, à la restauration et à la réinitialisation.
+  root.render(<RecoveryScreen raw={start.raw} message={start.message} details={start.details} />);
+}
