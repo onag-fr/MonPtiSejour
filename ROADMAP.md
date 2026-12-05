@@ -1,18 +1,29 @@
 # ROADMAP.md — Plan de stabilisation et évolution
 
 ## Situation au 5 décembre 2026
-Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). Prochain lot : V0.2.8.2, non démarré. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
+Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 réalisée, en recette. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
 
 | Version | Lot | Constats | Statut |
 |---|---|---|---|
 | 0.2.7.10 | Référence fonctionnelle | — | Validée fonctionnellement |
 | 0.2.8.0 | Socle qualité | 07, 18, 19 | Validée le 2026-12-05 |
 | 0.2.8.1 | Intégrité des données | 01, 03, 12, 13, 14, 16 | Validée le 2026-12-05 |
-| 0.2.8.2 | Architecture applicative | 02, 08, 09, 10 | À faire |
+| 0.2.8.2 | Architecture applicative | 02, 08, 09, 10 | En validation (recette navigateur) |
 | 0.2.8.3 | Navigation | 11, 21 | À faire |
 | 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | À faire |
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | À faire |
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | À faire |
+
+## Lot courant : V0.2.8.2
+- [x] Constats confirmés : écriture de la liste complète depuis un onglet obsolète (perte de données), `main.tsx` 535 lignes et `SettingsPage.tsx` 486 lignes, variable globale `settings` lue par 9 fichiers en parallèle de l'état React, accès au stockage sans interface.
+- [x] Décisions du propriétaire : paramètres obligatoires pour TypeScript avec repli global réservé aux scripts historiques ; mise à jour automatique sans saisie en cours, sinon bandeau et refus à l'enregistrement ; conflit sur l'ensemble des données ; nouveaux dossiers sans déplacer les modules existants ; version 0.2.8.2.
+- [x] 4c4b420 — interface Repository et dépôt LocalStorage (AUD-10).
+- [x] ebc5f81 — révision, refus des écritures obsolètes, synchronisation entre onglets (AUD-02).
+- [x] 484fdaf — contexte React et paramètres explicites, règle ESLint (AUD-09).
+- [x] dd4a167 — découpage en pages, hook de données et rubriques (AUD-08) ; rendu HTML des 14 vues identique avant/après.
+- [x] `npm run quality` réussi à chaque commit ; état final : 100 assertions historiques, 93 tests Vitest, build.
+- [ ] Recette navigateur complète et scénarios deux onglets (RECETTE.md, section V0.2.8.2).
+- [ ] Validation du lot par le propriétaire avant V0.2.8.3.
 
 ## Lot terminé : V0.2.8.1
 - [x] Constats reproduits sur le code : 6 imports incohérents acceptés, exceptions sur éléments null, blocage des modifications historiques, absence de récupération, schemaVersion 1 figé, identifiants `Date.now()`, textes et collections sans limite. Défaut supplémentaire : `crypto.randomUUID` absent en HTTP local (smartphone).
@@ -81,5 +92,6 @@ Consolider tests unitaires dans Vitest, tests composants/intégration et E2E. Re
 | 2026-12-05 | Validation 0.2.8.0 | Commits 3c22bcc et a350d93 poussés (historique distant réécrit avec `--force-with-lease`, contenu identique au commit unique a60aa28 remplacé). AUD-07, 18, 19 clos. V0.2.8.1 à démarrer sur accord |
 | 2026-12-05 | Réalisation 0.2.8.1 | Six commits poussés, version 0.2.8.1. 100 assertions historiques, 80 tests Vitest, build réussis. Recette navigateur et validation propriétaire en attente |
 | 2026-12-05 | Validation 0.2.8.1 | Recette navigateur conforme selon le propriétaire. AUD-01, 03, 12, 13, 14, 16 clos. V0.2.8.2 à démarrer sur accord |
+| 2026-12-05 | Réalisation 0.2.8.2 | Cinq commits poussés, version 0.2.8.2. 100 assertions historiques, 93 tests Vitest, build réussis. Recette navigateur et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

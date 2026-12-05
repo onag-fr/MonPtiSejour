@@ -158,3 +158,16 @@ Avant la recette, télécharger une sauvegarde depuis V0.2.8.0 si possible. Util
 - Smartphone en HTTP local (adresse IP du poste) : ajouter une option et une plateforme, créer une réservation.
 - Écran de récupération : dans la console, `localStorage.setItem('lcds-host-manager-v1', '{abc')` puis recharger. Vérifier le motif, l’export brut, la restauration d’une sauvegarde (export brut téléchargé avant), puis refaire l’essai et tester la réinitialisation (double confirmation, export brut, données de démonstration).
 - Desktop et mobile : messages et listes lisibles, aucun changement visuel ailleurs.
+
+## V0.2.8.2 — Architecture applicative
+
+Réorganisation interne sans changement visuel attendu. Rejouer d’abord la recette complète (Accueil, Calendrier, Réservations, détail, formulaire, sept rubriques des paramètres, sauvegarde/restauration, exports), sur ordinateur et mobile.
+
+Deux onglets de l’application ouverts côte à côte (A et B) :
+- Créer une réservation dans A : B se met à jour seul avec le message « Données mises à jour depuis un autre onglet. ».
+- Ouvrir le formulaire dans B, saisir sans enregistrer, puis modifier une réservation dans A : B affiche le bandeau « Les données ont été modifiées dans un autre onglet » ; enregistrer dans B est refusé avec un message ; « Recharger » demande confirmation puis affiche les données de A.
+- Paramètres modifiés sans enregistrer dans B, enregistrement d’un paramètre dans A : bandeau dans B, enregistrement refusé.
+- Restaurer une sauvegarde dans A : B se met à jour ou affiche le bandeau ; aucune donnée de A n’est écrasée par B.
+- Supprimer dans A une réservation affichée en détail dans B : B indique qu’elle n’existe plus.
+- Un seul onglet : créer, modifier, supprimer plusieurs réservations de suite sans aucun refus.
+- Ajouter une plateforme dans A : les filtres de B incluent la nouvelle plateforme.

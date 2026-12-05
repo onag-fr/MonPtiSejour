@@ -137,3 +137,12 @@ Prettier et ESLint 10 (TypeScript, React Hooks), lockfile versionné, fins de li
 - Les sauvegardes créées par V0.2.8.1 ne sont pas lisibles par V0.2.8.0.
 
 Recette : RECETTE.md, section V0.2.8.1.
+
+## V0.2.8.2 — Architecture applicative
+
+- Plusieurs onglets ouverts : un onglet sans saisie en cours se met à jour automatiquement ; sinon un bandeau invite à recharger et l’enregistrement est refusé, ce qui évite d’écraser les données d’un autre onglet.
+- Accès aux données via une interface Repository (implémentation LocalStorage), préparant le futur backend.
+- Paramètres de l’hébergement passés explicitement (contexte React), sans état global parallèle.
+- Application découpée en pages et en rubriques de paramètres, sans changement visuel.
+
+Recette : RECETTE.md, section V0.2.8.2.

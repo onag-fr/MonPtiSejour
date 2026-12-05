@@ -7,6 +7,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - V0.2.7.10 : référence fonctionnelle validée, fin des ajouts métier.
 - V0.2.8.0 : socle qualité validé (ESLint 10, Prettier, lockfile, 0 vulnérabilité npm).
 - V0.2.8.1 : intégrité des données (validation, migrations, identifiants, récupération) validée.
+- V0.2.8.2 : architecture applicative (dépôt de données, conflits entre onglets, paramètres explicites, découpage en pages) réalisée, en recette.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, données de démonstration et horloge simulée ; pas encore d'API ni d'authentification.
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 
@@ -27,7 +28,7 @@ Sept rubriques : Apparence, Configuration de l'hébergement, Horaires des séjou
 Les Chambres des Secrets : capacité 8 adultes/enfants au total, 7 adultes maximum, bébé compté séparément ; nombre de véhicules facultatif, zéro distinct d'inconnu. Arrivée 16 h, départ 11 h par défaut, horaires personnalisables par pas de 15 minutes ; durée minimale initiale 2 nuits. Ces valeurs sont configurables, pas des invariants universels. Les réservations historiques doivent rester lisibles après modification des paramètres.
 
 ## Architecture actuelle
-`src/main.tsx` : orchestration et navigation ; `domain.ts` : règles métier ; `settings.ts` : configuration ; `backup.ts` : stockage local, sauvegarde/restauration, démarrage ; `migrations.ts` : versions du format des données ; `validation.ts` et `limits.ts` : validation et bornes techniques ; `ids.ts` : identifiants ; `sectionExport.ts` : exports ; `components/` : interface (dont `BackupRestore` et `RecoveryScreen`) ; `styles.css` : styles ; `scripts/` : tests historiques ; `src/*.test.ts` : Vitest. React Router déclaré mais navigation à consolider. Voir audit pour les limites.
+`src/main.tsx` : démarrage ; `app/` : coque de l'application (`App.tsx`, navigation) et contexte des paramètres ; `hooks/useAppData.ts` : données, enregistrement et synchronisation entre onglets ; `pages/` : Accueil, Calendrier, Réservations, Détail ; `pages/settings/` : paramètres et leurs sept rubriques ; `repositories/` : interface d'accès aux données et implémentation LocalStorage ; `domain.ts` : règles métier ; `settings.ts` : configuration ; `dataContent.ts` : analyse des données (JSON, migration, validation) ; `backup.ts` : fichiers de sauvegarde et d'export brut ; `migrations.ts` : versions du format des données ; `validation.ts` et `limits.ts` : validation et bornes techniques ; `ids.ts` : identifiants ; `sectionExport.ts` : exports ; `components/` : interface (dont `BackupRestore` et `RecoveryScreen`) ; `styles.css` : styles ; `scripts/` : tests historiques ; `src/**/*.test.ts` : Vitest. React Router déclaré mais navigation à consolider. Voir audit pour les limites.
 
 ## Hors périmètre et perspectives
 Pas de moteur de réservation public, paiement, channel manager, tarification dynamique, automatisation des messages ni accès aux comptes/messageries des plateformes. Les liens externes ne constituent pas une intégration. Synchronisation/import iCal, PWA, gestion opérationnelle ou financière étendue : perspectives à revalider, non livrées. Le cahier des charges initial évoquait certaines de ces pistes ; le gel fonctionnel actuel prévaut.
