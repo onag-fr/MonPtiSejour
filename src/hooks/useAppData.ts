@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { allowPageUnload } from './useUnsavedChangesGuard';
 import type { Data } from '../backup';
 import type { Booking } from '../domain';
 import type { Settings } from '../settings';
@@ -29,8 +30,6 @@ export function useAppData({
     [stale, setStale] = useState(false),
     // Incrémenté à chaque mise à jour venue d'un autre onglet (réinitialise les paramètres affichés).
     [externalVersion, setExternalVersion] = useState(0);
-  const allowUnload = useRef(false);
-  const unloadAllowed = useCallback(() => allowUnload.current, []);
 
   const saveBookings = (next: Booking[]) => {
     const saved = repository.save({ settings: config, bookings: next });
@@ -86,7 +85,7 @@ export function useAppData({
       !confirm('Recharger la page ? Les modifications non enregistrées seront perdues.')
     )
       return;
-    allowUnload.current = true;
+    allowPageUnload();
     location.reload();
   };
 
@@ -98,7 +97,5 @@ export function useAppData({
     stale,
     externalVersion,
     reloadPage,
-    /** true si la page est rechargée volontairement (pas d'alerte de sortie). */
-    unloadAllowed,
   };
 }

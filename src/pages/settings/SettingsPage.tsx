@@ -1,4 +1,5 @@
 import { type ComponentType, useEffect, useState } from 'react';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { BadgeCheck, Clock, Database, Globe, House, ListChecks, Palette } from 'lucide-react';
 import { validSettings, type Settings } from '../../settings';
 import type { Data } from '../../backup';
@@ -15,6 +16,8 @@ import { BackupSettings } from './BackupSettings';
 
 type Rubric = {
   title: string;
+  /** Segment d'adresse : /settings/<slug>. */
+  slug: string;
   Icon: typeof House;
   description: string;
   /** Absent pour la sauvegarde, qui enregistre immédiatement sans brouillon. */
@@ -33,37 +36,43 @@ const BACKUP = 'Sauvegarde et restauration';
 const rubrics: Rubric[] = [
   {
     title: 'Identité visuelle',
+    slug: 'branding',
     Icon: BadgeCheck,
     description: 'Nom, hébergement et logo',
     Editor: BrandingSettings,
   },
   {
     title: 'Configuration de l’hébergement',
+    slug: 'accommodation',
     Icon: House,
     description: 'Capacité et durée minimale',
     Editor: AccommodationSettings,
   },
   {
     title: 'Horaires des séjours',
+    slug: 'schedule',
     Icon: Clock,
     description: 'Arrivée, départ et préparation',
     Editor: ScheduleSettings,
   },
   {
     title: 'Plateformes de réservation',
+    slug: 'platforms',
     Icon: Globe,
     description: 'Plateformes et couleurs',
     Editor: PlatformsSettings,
   },
   {
     title: 'Apparence',
+    slug: 'appearance',
     Icon: Palette,
     description: 'Thèmes et couleurs',
     Editor: AppearanceSettings,
   },
-  { title: BACKUP, Icon: Database, description: 'Sauvegarde et récupération' },
+  { title: BACKUP, slug: 'backup', Icon: Database, description: 'Sauvegarde et récupération' },
   {
     title: 'Options de l’hébergement',
+    slug: 'options',
     Icon: ListChecks,
     description: 'Équipements et prestations complémentaires',
     Editor: OptionsSettings,
@@ -71,31 +80,37 @@ const rubrics: Rubric[] = [
 ];
 // Menu trié alphabétiquement (locale française).
 const menu = [...rubrics].sort((a, b) => a.title.localeCompare(b.title, 'fr'));
+export const rubricSlugs = rubrics.map((r) => r.slug);
 
+/**
+ * Paramètres : menu (/settings) ou rubrique (/settings/<slug>). Le composant est recréé à chaque
+ * changement d'adresse : quitter une rubrique abandonne son brouillon, après confirmation
+ * s'il contient des modifications (AUD-21).
+ */
 export function SettingsPage({
+  rubric: slug,
+  onSelect,
+  onBack,
   data,
   save,
   onDirtyChange,
 }: {
+  /** Rubrique affichée ; absente pour le menu. */
+  rubric?: string;
+  onSelect: (slug: string) => void;
+  /** Retour au menu. */
+  onBack: () => void;
   data: Data;
   save: (d: Data) => void;
   /** Signale les modifications non enregistrées (mise à jour depuis un autre onglet, AUD-02). */
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [s, setS] = useState(structuredClone(data.settings)),
-    [tab, setTab] = useState(''),
-    [msg, setMsg] = useState(''),
-    [restoreKey, setRestoreKey] = useState(0);
+    [msg, setMsg] = useState('');
   const dirty = JSON.stringify(s) !== JSON.stringify(data.settings);
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
-  const back = () => {
-    if (dirty && !confirm('Abandonner les modifications non enregistrées ?')) return;
-    setS(structuredClone(data.settings));
-    setTab('');
-    setRestoreKey((k) => k + 1);
-    setMsg('');
-  };
+  useUnsavedChangesGuard(dirty, 'Abandonner les modifications non enregistrées ?');
   const change = <K extends keyof Settings>(k: K, v: Settings[K]) =>
     setS((x) => ({
       ...x,
@@ -112,7 +127,7 @@ export function SettingsPage({
       setMsg('Enregistrement impossible. ' + (e as Error).message);
     }
   };
-  const rubric = rubrics.find((r) => r.title === tab);
+  const rubric = rubrics.find((r) => r.slug === slug);
   return (
     <>
       <h1>Paramètres</h1>
@@ -124,10 +139,7 @@ export function SettingsPage({
               title={r.title}
               Icon={r.Icon}
               description={r.description}
-              onClick={() => {
-                setTab(r.title);
-                setMsg('');
-              }}
+              onClick={() => onSelect(r.slug)}
             />
           ))}
         </SectionCard>
@@ -135,7 +147,7 @@ export function SettingsPage({
         <SectionCard
           title={rubric.title}
           className="settings-page"
-          action={<SettingsHeader back={back} />}
+          action={<SettingsHeader back={onBack} />}
         >
           {rubric.Editor ? (
             <>
@@ -152,13 +164,7 @@ export function SettingsPage({
               )}
             </>
           ) : (
-            <BackupSettings
-              data={data}
-              save={save}
-              onRestored={setS}
-              setMsg={setMsg}
-              restoreKey={restoreKey}
-            />
+            <BackupSettings data={data} save={save} onRestored={setS} setMsg={setMsg} />
           )}
           <p role="status">{msg}</p>
         </SectionCard>

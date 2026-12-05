@@ -1,0 +1,43 @@
+import { validDate } from '../domain';
+
+/**
+ * Adresses de l'application (AUD-11). Toute navigation passe par ces fonctions.
+ * Note : une réservation dont l'identifiant serait « new » ne serait pas adressable
+ * (`/reservations/new` est la création) ; aucun identifiant généré ne prend cette valeur.
+ */
+export const paths = {
+  home: '/',
+  calendar: '/calendar',
+  reservations: '/reservations',
+  /** Création, éventuellement à une date choisie dans le calendrier. */
+  newReservation: (date?: string) =>
+    '/reservations/new' + (date ? '?date=' + encodeURIComponent(date) : ''),
+  reservation: (id: string) => `/reservations/${encodeURIComponent(id)}`,
+  editReservation: (id: string) => `/reservations/${encodeURIComponent(id)}/edit`,
+  settings: (rubric?: string) => '/settings' + (rubric ? '/' + encodeURIComponent(rubric) : ''),
+};
+
+/** Date d'arrivée transmise à la création ; ignorée si absente ou invalide. */
+export function dateParam(value: string | null): string | undefined {
+  return value && validDate(value) ? value : undefined;
+}
+
+export type Section = 'Accueil' | 'Calendrier' | 'Réservations' | 'Paramètres';
+/** Entrée du menu principal correspondant à une adresse. */
+export function sectionOf(pathname: string): Section | undefined {
+  if (pathname === paths.home) return 'Accueil';
+  const [, first] = pathname.split('/');
+  return first === 'calendar'
+    ? 'Calendrier'
+    : first === 'reservations'
+      ? 'Réservations'
+      : first === 'settings'
+        ? 'Paramètres'
+        : undefined;
+}
+export const sectionPaths: Record<Section, string> = {
+  Accueil: paths.home,
+  Calendrier: paths.calendar,
+  Réservations: paths.reservations,
+  Paramètres: paths.settings(),
+};

@@ -1,36 +1,45 @@
 import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CalendarDays, House, List, Settings as SettingsIcon } from 'lucide-react';
 import type { Data } from '../backup';
 import type { DataRepository } from '../repositories/dataRepository';
-import { type Booking, type Platform, blank, canSave, startOf } from '../domain';
+import { type Booking, type Platform, canSave, startOf } from '../domain';
 import { newId } from '../ids';
 import { SettingsContext } from './SettingsContext';
+import { paths, sectionOf, sectionPaths, type Section } from './paths';
 import { useAppData } from '../hooks/useAppData';
-import { BookingForm } from '../components/BookingForm';
+import { useBack } from '../hooks/useUnsavedChangesGuard';
 import { HomePage } from '../pages/HomePage';
 import { CalendarPage } from '../pages/CalendarPage';
 import { ReservationsPage } from '../pages/ReservationsPage';
 import { ReservationDetailPage } from '../pages/ReservationDetailPage';
-import { SettingsPage } from '../pages/settings/SettingsPage';
+import { ReservationFormPage } from '../pages/ReservationFormPage';
+import { SettingsPage, rubricSlugs } from '../pages/settings/SettingsPage';
 
-/** Coque de l'application : navigation, état d'interface et assemblage des pages (AUD-08). */
+const menu: { p: Section; I: typeof House }[] = [
+  { p: 'Accueil', I: House },
+  { p: 'Calendrier', I: CalendarDays },
+  { p: 'Réservations', I: List },
+  { p: 'Paramètres', I: SettingsIcon },
+];
+
+/**
+ * Coque de l'application : en-tête, navigation et routes (AUD-08, AUD-11). L'état d'interface
+ * conservé entre les pages (filtres, mois, horloge de démonstration) reste ici.
+ */
 export function App({ initial, repository }: { initial: Data; repository: DataRepository }) {
-  const [page, setPage] = useState('Accueil'),
-    [date, setDate] = useState('2026-12-03'),
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [date, setDate] = useState('2026-12-03'),
     [time, setTime] = useState('18:30'),
     [month, setMonth] = useState(new Date(2026, 11, 1)),
     [cf, setCf] = useState<Platform[]>(initial.settings.platforms.map((p) => p.id)),
     [lf, setLf] = useState<Platform[]>(initial.settings.platforms.map((p) => p.id)),
     [filter, setFilter] = useState('future'),
     [query, setQuery] = useState(''),
-    [id, setId] = useState(''),
-    [origin, setOrigin] = useState('Réservations'),
-    [formOrigin, setFormOrigin] = useState('Réservations'),
-    [draft, setDraft] = useState(blank(date, initial.settings)),
-    [baseline, setBaseline] = useState(''),
     [toast, setToast] = useState(''),
+    [formDirty, setFormDirty] = useState(false),
     [settingsDirty, setSettingsDirty] = useState(false);
-  const dirty = page === 'Formulaire' && JSON.stringify(draft) !== baseline;
   const {
     config,
     bookings: all,
@@ -39,11 +48,10 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
     stale,
     externalVersion,
     reloadPage,
-    unloadAllowed,
   } = useAppData({
     initial,
     repository,
-    unsaved: dirty || settingsDirty,
+    unsaved: formDirty || settingsDirty,
     onPlatformsReset: (s) => {
       setCf(s.platforms.map((p) => p.id));
       setLf(s.platforms.map((p) => p.id));
@@ -63,59 +71,27 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
     if (config.logo) icon.href = config.logo;
     else icon.remove();
   }, [config]);
-  const now = date + 'T' + time,
-    sorted = [...all].sort((a, b) => startOf(a).localeCompare(startOf(b))),
-    selected = all.find((r) => r.id === id);
-  useEffect(() => {
-    const f = (e: BeforeUnloadEvent) => {
-      if (dirty && !unloadAllowed()) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', f);
-    return () => window.removeEventListener('beforeunload', f);
-  }, [dirty, unloadAllowed]);
+  useEffect(() => window.scrollTo(0, 0), [pathname]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(''), 3500);
     return () => clearTimeout(t);
   }, [toast]);
-  const allowed = () =>
-    !dirty || window.confirm('Des modifications ne sont pas enregistrées. Quitter le formulaire ?');
-  const go = (p: string) => {
-    if (allowed()) {
-      setPage(p);
-      window.scrollTo(0, 0);
+  const now = date + 'T' + time,
+    sorted = [...all].sort((a, b) => startOf(a).localeCompare(startOf(b))),
+    section = sectionOf(pathname);
+  const open = (r: Booking) => navigate(paths.reservation(r.id));
+  /** Enregistre une réservation du formulaire ; false si refusée. */
+  const saveReservation = (draft: Booking) => {
+    if (!canSave(draft, all, config)) return false;
+    if (draft.id && !all.some((x) => x.id === draft.id)) {
+      alert('Enregistrement impossible : cette réservation a été supprimée entre-temps.');
+      return false;
     }
-  };
-  const open = (r: Booking) => {
-    setId(r.id);
-    setOrigin(page);
-    go('Détail');
-  };
-  const form = (r: Booking) => {
-    if (!allowed()) return;
-    setFormOrigin(page === 'Formulaire' ? formOrigin : page === 'Détail' && !r.id ? origin : page);
-    setDraft({ ...r });
-    setBaseline(JSON.stringify(r));
-    setPage('Formulaire');
-    window.scrollTo(0, 0);
-  };
-  const save = () => {
-    if (!canSave(draft, all, config)) return;
-    if (draft.id && !all.some((x) => x.id === draft.id))
-      return alert('Enregistrement impossible : cette réservation a été supprimée entre-temps.');
     const r = { ...draft, id: draft.id || newId() };
-    if (!setAll([...all.filter((x) => x.id !== r.id), r])) return;
-    setPage(formOrigin);
-    window.scrollTo(0, 0);
+    if (!setAll([...all.filter((x) => x.id !== r.id), r])) return false;
     setToast(draft.id ? 'Réservation modifiée.' : 'Réservation créée.');
-  };
-  const remove = (r: Booking) => {
-    if (!setAll(all.filter((x) => x.id !== r.id))) return;
-    setPage(origin);
-    setToast('Réservation supprimée.');
+    return true;
   };
   return (
     <SettingsContext.Provider value={config}>
@@ -131,27 +107,12 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
         </div>
       </header>
       <nav aria-label="Navigation principale">
-        {[
-          { p: 'Accueil', I: House },
-          { p: 'Calendrier', I: CalendarDays },
-          { p: 'Réservations', I: List },
-          { p: 'Paramètres', I: SettingsIcon },
-        ].map(({ p, I }) => (
+        {menu.map(({ p, I }) => (
           <button
             key={p}
-            className={
-              page === p ||
-              (p === 'Réservations' && ['Détail', 'Detail', 'Formulaire'].includes(page))
-                ? 'active'
-                : ''
-            }
-            aria-current={
-              page === p ||
-              (p === 'Réservations' && ['Détail', 'Detail', 'Formulaire'].includes(page))
-                ? 'page'
-                : undefined
-            }
-            onClick={() => go(p)}
+            className={section === p ? 'active' : ''}
+            aria-current={section === p ? 'page' : undefined}
+            onClick={() => navigate(sectionPaths[p])}
           >
             <I className="nav-icon" />
             <span>{p}</span>
@@ -168,66 +129,100 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
             <button onClick={reloadPage}>Recharger</button>
           </div>
         )}
-        {page === 'Accueil' && (
-          <HomePage
-            all={all}
-            sorted={sorted}
-            now={now}
-            date={date}
-            time={time}
-            setDate={setDate}
-            setTime={setTime}
-            open={open}
+        <Routes>
+          <Route
+            path={paths.home}
+            element={
+              <HomePage
+                all={all}
+                sorted={sorted}
+                now={now}
+                date={date}
+                time={time}
+                setDate={setDate}
+                setTime={setTime}
+                open={open}
+              />
+            }
           />
-        )}
-        {page === 'Calendrier' && (
-          <CalendarPage
-            all={all}
-            sorted={sorted}
-            now={now}
-            date={date}
-            month={month}
-            setMonth={setMonth}
-            filters={cf}
-            setFilters={setCf}
-            open={open}
-            create={(k) => form(blank(k, config))}
+          <Route
+            path={paths.calendar}
+            element={
+              <CalendarPage
+                all={all}
+                sorted={sorted}
+                now={now}
+                date={date}
+                month={month}
+                setMonth={setMonth}
+                filters={cf}
+                setFilters={setCf}
+                open={open}
+                create={(k) => navigate(paths.newReservation(k))}
+              />
+            }
           />
-        )}
-        {page === 'Réservations' && (
-          <ReservationsPage
-            sorted={sorted}
-            now={now}
-            filter={filter}
-            setFilter={setFilter}
-            query={query}
-            setQuery={setQuery}
-            platforms={lf}
-            setPlatforms={setLf}
-            open={open}
-            create={() => form(blank(date, config))}
+          <Route
+            path={paths.reservations}
+            element={
+              <ReservationsPage
+                sorted={sorted}
+                now={now}
+                filter={filter}
+                setFilter={setFilter}
+                query={query}
+                setQuery={setQuery}
+                platforms={lf}
+                setPlatforms={setLf}
+                open={open}
+                create={() => navigate(paths.newReservation())}
+              />
+            }
           />
-        )}
-        {page === 'Paramètres' && (
-          <SettingsPage
-            key={externalVersion}
-            data={{ settings: config, bookings: all }}
-            save={saveConfig}
-            onDirtyChange={setSettingsDirty}
+          {['/reservations/new', '/reservations/:id/edit'].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <ReservationFormPage
+                  all={all}
+                  defaultDate={date}
+                  save={saveReservation}
+                  onDirtyChange={setFormDirty}
+                />
+              }
+            />
+          ))}
+          <Route
+            path="/reservations/:id"
+            element={
+              <DetailRoute
+                all={all}
+                now={now}
+                remove={(r) => {
+                  if (!setAll(all.filter((x) => x.id !== r.id))) return false;
+                  setToast('Réservation supprimée.');
+                  return true;
+                }}
+              />
+            }
           />
-        )}
-        {page === 'Formulaire' && (
-          <BookingForm r={draft} set={setDraft} all={all} save={save} back={() => go(formOrigin)} />
-        )}
-        {page === 'Détail' && (
-          <ReservationDetailPage
-            booking={selected}
-            now={now}
-            onEdit={form}
-            onBack={() => go(origin)}
-            onDelete={remove}
-          />
-        )}
+          {['/settings', '/settings/:rubric'].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <SettingsRoute
+                  externalVersion={externalVersion}
+                  data={{ settings: config, bookings: all }}
+                  save={saveConfig}
+                  onDirtyChange={setSettingsDirty}
+                />
+              }
+            />
+          ))}
+          <Route path="*" element={<Navigate to={paths.home} replace />} />
+        </Routes>
       </main>
       <footer>Stockage local · Données propres à ce navigateur</footer>
       {toast && (
@@ -236,5 +231,52 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
         </div>
       )}
     </SettingsContext.Provider>
+  );
+}
+
+function DetailRoute({
+  all,
+  now,
+  remove,
+}: {
+  all: Booking[];
+  now: string;
+  remove: (r: Booking) => boolean;
+}) {
+  const navigate = useNavigate();
+  const { id = '' } = useParams();
+  const back = useBack(paths.reservations);
+  return (
+    <ReservationDetailPage
+      booking={all.find((r) => r.id === id)}
+      now={now}
+      onEdit={(r) => navigate(paths.editReservation(r.id))}
+      onBack={back}
+      onDelete={(r) => {
+        if (remove(r)) back();
+      }}
+    />
+  );
+}
+
+function SettingsRoute({
+  externalVersion,
+  ...props
+}: Omit<Parameters<typeof SettingsPage>[0], 'rubric' | 'onSelect' | 'onBack'> & {
+  externalVersion: number;
+}) {
+  const navigate = useNavigate();
+  const { rubric } = useParams();
+  if (rubric !== undefined && !rubricSlugs.includes(rubric))
+    return <Navigate to={paths.settings()} replace />;
+  return (
+    // Recréé à chaque rubrique et à chaque mise à jour venue d'un autre onglet.
+    <SettingsPage
+      key={`${externalVersion}-${rubric ?? ''}`}
+      rubric={rubric}
+      onSelect={(slug) => navigate(paths.settings(slug))}
+      onBack={() => navigate(paths.settings())}
+      {...props}
+    />
   );
 }

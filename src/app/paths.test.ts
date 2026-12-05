@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { dateParam, paths, sectionOf, sectionPaths } from './paths';
+import { shouldBlockNavigation } from '../hooks/useUnsavedChangesGuard';
+
+describe('adresses (AUD-11)', () => {
+  it('construit les adresses des pages', () => {
+    expect(paths.calendar).toBe('/calendar');
+    expect(paths.newReservation()).toBe('/reservations/new');
+    expect(paths.newReservation('2027-01-10')).toBe('/reservations/new?date=2027-01-10');
+    expect(paths.reservation('1796463324415')).toBe('/reservations/1796463324415');
+    expect(paths.editReservation('a-b_c')).toBe('/reservations/a-b_c/edit');
+    expect(paths.settings()).toBe('/settings');
+    expect(paths.settings('platforms')).toBe('/settings/platforms');
+  });
+
+  it('accepte uniquement une date valide pour la création', () => {
+    expect(dateParam('2027-01-10')).toBe('2027-01-10');
+    for (const v of [null, '', '2027-02-30', 'demain', '2027-1-1'])
+      expect(dateParam(v)).toBe(undefined);
+  });
+
+  it('associe chaque adresse à son entrée de menu', () => {
+    expect(sectionOf('/')).toBe('Accueil');
+    expect(sectionOf('/calendar')).toBe('Calendrier');
+    for (const p of [
+      '/reservations',
+      '/reservations/new',
+      '/reservations/1',
+      '/reservations/1/edit',
+    ])
+      expect(sectionOf(p)).toBe('Réservations');
+    expect(sectionOf('/settings/backup')).toBe('Paramètres');
+    expect(sectionOf('/inconnue')).toBeUndefined();
+    for (const [section, path] of Object.entries(sectionPaths))
+      expect(sectionOf(path)).toBe(section);
+  });
+});
+
+describe('protection des modifications (AUD-21)', () => {
+  const base = {
+    dirty: true,
+    allowed: false,
+    currentPath: '/settings/branding',
+    nextPath: '/calendar',
+  };
+
+  it('bloque une sortie de page avec des modifications non enregistrées', () => {
+    expect(shouldBlockNavigation(base)).toBe(true);
+    expect(shouldBlockNavigation({ ...base, nextPath: '/settings' })).toBe(true);
+  });
+
+  it('laisse passer sans modification, après enregistrement ou sans changement de page', () => {
+    expect(shouldBlockNavigation({ ...base, dirty: false })).toBe(false);
+    expect(shouldBlockNavigation({ ...base, allowed: true })).toBe(false);
+    expect(shouldBlockNavigation({ ...base, nextPath: base.currentPath })).toBe(false);
+  });
+});

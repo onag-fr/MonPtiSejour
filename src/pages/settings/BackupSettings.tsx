@@ -10,15 +10,12 @@ export function BackupSettings({
   save,
   onRestored,
   setMsg,
-  restoreKey,
 }: {
   data: Data;
   save: (d: Data) => void;
   /** Aligne le brouillon des paramètres sur les données restaurées. */
   onRestored: (s: Settings) => void;
   setMsg: (m: string) => void;
-  /** Réinitialise le sélecteur de sauvegarde au retour au menu. */
-  restoreKey: number;
 }) {
   return (
     <>
@@ -44,7 +41,6 @@ export function BackupSettings({
           préalable.
         </p>
         <BackupRestore
-          key={restoreKey}
           onConfirm={(restored) => {
             downloadBackup(data);
             try {
