@@ -1,3 +1,4 @@
+import { useSettings } from '../app/SettingsContext';
 import { platformName, platformColor } from '../settings';
 import { useId, useState } from 'react';
 import { CalendarDays, Moon, CalendarCheck, ChartPie } from 'lucide-react';
@@ -26,6 +27,7 @@ export function StatCard({
   icon: keyof typeof icons;
   tooltip?: Tooltip;
 }) {
+  const settings = useSettings();
   const Icon = icons[icon],
     id = useId(),
     [hover, setHover] = useState(false),
@@ -75,8 +77,8 @@ export function StatCard({
         <strong>{tooltip.title}</strong>
         {tooltip.items.map(({ p, n }) => (
           <div className="stat-tip-row" key={p}>
-            <span className="stat-dot" style={{ background: platformColor(p) }} />
-            <span>{platformName(p)}</span>
+            <span className="stat-dot" style={{ background: platformColor(p, settings) }} />
+            <span>{platformName(p, settings)}</span>
             <span>
               {n} {tooltip.unit}
               {n === 1 ? '' : 's'}

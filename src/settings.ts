@@ -35,9 +35,11 @@ export const defaults = {
 };
 export type Settings = typeof defaults;
 export let settings: Settings = structuredClone(defaults);
-export const platformName = (id: string) => settings.platforms.find((p) => p.id === id)?.name ?? id;
-export const platformColor = (id: string) =>
-  settings.platforms.find((p) => p.id === id)?.color ?? '#64748b';
+// Paramètres obligatoires pour TypeScript ; repli global réservé aux scripts historiques (AUD-09).
+export const platformName = (id: string, s: Settings) =>
+  (s ?? settings).platforms.find((p) => p.id === id)?.name ?? id;
+export const platformColor = (id: string, s: Settings) =>
+  (s ?? settings).platforms.find((p) => p.id === id)?.color ?? '#64748b';
 export function safeManagementUrl(value: unknown): string {
   if (typeof value !== 'string') return '';
   const v = value.trim();

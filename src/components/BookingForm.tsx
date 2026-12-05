@@ -1,5 +1,6 @@
 import { BackButton } from './BackButton';
-import { settings, platformName } from '../settings';
+import { platformName } from '../settings';
+import { useSettings } from '../app/SettingsContext';
 import { ReservationMetrics } from './ReservationMetrics';
 import { CarFront } from 'lucide-react';
 import { InfoPanel } from './InfoPanel';
@@ -27,8 +28,9 @@ export function BookingForm({
   save: () => void;
   back: () => void;
 }) {
+  const settings = useSettings();
   const change = <K extends keyof Booking>(k: K, v: Booking[K]) => set({ ...r, [k]: v });
-  const { dateError, guestError } = checks(r, all);
+  const { dateError, guestError } = checks(r, all, settings);
   const times = Array.from(
     { length: 96 },
     (_, i) =>
@@ -45,7 +47,7 @@ export function BookingForm({
       >
         {opts.map((o) => (
           <option key={o} value={o}>
-            {o === '' ? 'À définir' : k === 'platform' ? platformName(String(o)) : o}
+            {o === '' ? 'À définir' : k === 'platform' ? platformName(String(o), settings) : o}
           </option>
         ))}
       </select>
@@ -88,18 +90,18 @@ export function BookingForm({
               value={r.start}
               availability={(d) => ({
                 ...dateOccupancy(d, r, all),
-                allowed: selectableDate(d, 'arrival', r, all),
+                allowed: selectableDate(d, 'arrival', r, all, settings),
               })}
-              onChange={(v) => set(changeArrivalDate(v, r, all))}
+              onChange={(v) => set(changeArrivalDate(v, r, all, settings))}
             />
             {select('arrival', 'Heure d’arrivée', [...new Set([...times, r.arrival])].sort())}
             <DateField
               label="Date de départ"
               value={r.end}
-              min={minimumDeparture(r.start)}
+              min={minimumDeparture(r.start, settings)}
               availability={(d) => ({
                 ...dateOccupancy(d, r, all),
-                allowed: selectableDate(d, 'departure', r, all),
+                allowed: selectableDate(d, 'departure', r, all, settings),
               })}
               onChange={(v) => change('end', v)}
             />
@@ -204,7 +206,7 @@ export function BookingForm({
           <span className="muted">Synthèse du séjour</span>
         </div>
         <div className="bar">
-          <button className="primary" disabled={!canSave(r, all)}>
+          <button className="primary" disabled={!canSave(r, all, settings)}>
             Enregistrer
           </button>
           <BackButton onClick={back} />

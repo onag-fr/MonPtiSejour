@@ -1,3 +1,4 @@
+import { useSettings } from '../app/SettingsContext';
 import { platformColor } from '../settings';
 import { type Booking, type Platform, calendarSegment, nextDay, fmt } from '../domain';
 export function CalendarGrid({
@@ -17,6 +18,7 @@ export function CalendarGrid({
   open: (r: Booking) => void;
   add: (d: string) => void;
 }) {
+  const settings = useSettings();
   const dates = [firstDay];
   for (let i = 1; i < 42; i++) dates.push(nextDay(dates[i - 1]));
   return (
@@ -66,7 +68,7 @@ export function CalendarGrid({
                       key={r.id}
                       className={`calendar-band ${r.platform} ${short ? 'short' : ''} ${s.arrival ? 'starts' : ''} ${s.departure ? 'ends' : ''}`}
                       style={{
-                        background: platformColor(r.platform),
+                        background: platformColor(r.platform, settings),
                         color: 'white',
                         left: `${(s.left / 14) * 100}%`,
                         width: `${((s.right - s.left) / 14) * 100}%`,

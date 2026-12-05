@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react';
-import { settings, platformName, platformColor, safeManagementUrl } from '../settings';
+import { platformName, platformColor, safeManagementUrl } from '../settings';
+import { useSettings } from '../app/SettingsContext';
 export function PlatformBadge({
   id,
   link = true,
@@ -9,6 +10,7 @@ export function PlatformBadge({
   link?: boolean;
   large?: boolean;
 }) {
+  const settings = useSettings();
   const url = link
     ? safeManagementUrl(settings.platforms.find((p) => p.id === id)?.managementUrl)
     : '';
@@ -17,10 +19,10 @@ export function PlatformBadge({
     <>
       <span
         className="platform-badge-dot"
-        style={{ backgroundColor: platformColor(id) }}
+        style={{ backgroundColor: platformColor(id, settings) }}
         aria-hidden="true"
       />
-      <span>{platformName(id)}</span>
+      <span>{platformName(id, settings)}</span>
       {url && <ExternalLink size={14} aria-hidden="true" />}
     </>
   );

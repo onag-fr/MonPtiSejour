@@ -5,7 +5,7 @@ import { blank } from './domain';
 
 // Données fictives reproduisant les formats historiques.
 const legacyBooking = (id: number) => ({
-  ...blank('2026-12-10'),
+  ...blank('2026-12-10', defaults),
   id,
   name: 'Fictif',
   platform: 'Direct',

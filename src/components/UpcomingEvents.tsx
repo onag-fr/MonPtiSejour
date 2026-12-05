@@ -1,4 +1,4 @@
-import { settings } from '../settings';
+import { useSettings } from '../app/SettingsContext';
 import { bookingData } from '../sectionExport';
 import { ReservationMetrics } from './ReservationMetrics';
 import { SectionCard } from './SectionCard';
@@ -20,9 +20,10 @@ export function UpcomingEvents({
   now: string;
   open: (r: Booking) => void;
 }) {
+  const settings = useSettings();
   const events = upcomingEvents(all, now),
     dates = [...new Set(events.map((e) => e.at.slice(0, 10)))].slice(0, 3);
-  const data = bookingData('Prochains événements', [], now);
+  const data = bookingData('Prochains événements', [], now, undefined, false, settings);
   data.headers.unshift('Événement', 'Date et heure', 'Temps de préparation');
   data.rows = dates.flatMap((date) => {
     const day = events.filter((e) => e.at.startsWith(date));
@@ -36,7 +37,7 @@ export function UpcomingEvents({
         e.kind === 'arrival' ? 'Arrivée' : 'Départ',
         e.at.replace('T', ' '),
         gap !== null && gap >= 0 ? formatPreparationDuration(gap) : '',
-        ...bookingData('', [e.r], now).rows[0],
+        ...bookingData('', [e.r], now, undefined, false, settings).rows[0],
       ];
     });
   });

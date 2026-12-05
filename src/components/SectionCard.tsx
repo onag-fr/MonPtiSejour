@@ -1,4 +1,4 @@
-import { settings } from '../settings';
+import { useSettings } from '../app/SettingsContext';
 import { type ReactNode, useRef } from 'react';
 import { SectionActions } from './SectionActions';
 import { type SectionData } from '../sectionExport';
@@ -18,6 +18,7 @@ export function SectionCard({
   action?: ReactNode;
   data?: SectionData;
 }) {
+  const settings = useSettings();
   const ref = useRef<HTMLElement>(null);
   const printSection = () => {
     const el = ref.current;

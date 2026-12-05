@@ -1,5 +1,5 @@
 import { PlatformBadge } from './PlatformBadge';
-import { settings } from '../settings';
+import { useSettings } from '../app/SettingsContext';
 import { ReservationMetrics } from './ReservationMetrics';
 import { type Booking, type Platform, fmt, status, labels } from '../domain';
 export const Tag = ({ r, link = true }: { r: Booking; link?: boolean }) => (
@@ -43,6 +43,7 @@ export function ReservationRow({
   );
 }
 export function Filters({ value, set }: { value: Platform[]; set: (v: Platform[]) => void }) {
+  const settings = useSettings();
   return (
     <div className="bar" role="group" aria-label="Plateformes">
       {settings.platforms.map(({ id: p }) => (

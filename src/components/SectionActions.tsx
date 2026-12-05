@@ -1,4 +1,4 @@
-import { settings } from '../settings';
+import { useSettings } from '../app/SettingsContext';
 import { useState, useRef } from 'react';
 import { Printer, FileSpreadsheet, Share2, Copy, Mail } from 'lucide-react';
 import { type SectionData, csv, shareText } from '../sectionExport';
@@ -9,11 +9,12 @@ export function SectionActions({
   data: SectionData;
   printSection: () => void;
 }) {
+  const settings = useSettings();
   const [preview, setPreview] = useState(false),
     [privateData, setPrivateData] = useState(false),
     [message, setMessage] = useState('');
   const dialog = useRef<HTMLDialogElement>(null),
-    text = shareText(data, privateData);
+    text = shareText(data, privateData, settings);
   const download = () => {
     const url = URL.createObjectURL(new Blob([csv(data)], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');

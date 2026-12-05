@@ -1,4 +1,10 @@
-import { settings, validOptionIds } from './settings';
+import { settings as legacySettings, defaults, validOptionIds, type Settings } from './settings';
+/**
+ * Paramètres de l'hébergement passés explicitement (AUD-09). Le paramètre est obligatoire pour
+ * TypeScript ; la variable globale ne sert de repli qu'aux scripts historiques en JavaScript
+ * (scripts/*.cjs) jusqu'à leur migration vers Vitest (lot 0.2.8.6).
+ */
+const rules = (s: Settings | undefined): Settings => s ?? legacySettings;
 export const platforms = ['Airbnb', 'Booking', 'Direct'];
 export type Platform = string;
 export interface Booking {
@@ -31,10 +37,10 @@ export const nextDay = (d: string) => {
   x.setDate(x.getDate() + 1);
   return iso(x);
 };
-export const minimumDeparture = (d: string) =>
-  Array.from({ length: settings.minNights }).reduce<string>((x) => nextDay(x), d);
-export const departureAfterArrivalChange = (start: string, end: string) =>
-  end >= minimumDeparture(start) ? end : minimumDeparture(start);
+export const minimumDeparture = (d: string, s: Settings) =>
+  Array.from({ length: rules(s).minNights }).reduce<string>((x) => nextDay(x), d);
+export const departureAfterArrivalChange = (start: string, end: string, s: Settings) =>
+  end >= minimumDeparture(start, s) ? end : minimumDeparture(start, s);
 export const nights = (r: Booking) =>
   Math.round((Date.parse(r.end) - Date.parse(r.start)) / 86400000);
 export const people = (r: Booking) => r.adults + r.children;
@@ -57,15 +63,15 @@ export const endOf = (r: Booking) => r.end + 'T' + r.departure;
 export const status = (r: Booking, now: string) =>
   now < startOf(r) ? 'future' : now < endOf(r) ? 'current' : 'past';
 export const labels = { future: 'À venir', current: 'En cours', past: 'Terminée' };
-export const blank = (d: string): Booking => ({
+export const blank = (d: string, s: Settings): Booking => ({
   id: '',
   name: '',
   platform: '',
   start: d,
-  end: minimumDeparture(d),
-  arrival: settings.arrival,
-  departure: settings.departure,
-  adults: Math.min(2, settings.adults),
+  end: minimumDeparture(d, s),
+  arrival: rules(s).arrival,
+  departure: rules(s).departure,
+  adults: Math.min(2, rules(s).adults),
   children: 0,
   babies: 0,
   reference: '',
@@ -84,7 +90,8 @@ const sameFields = (a: Booking | undefined, b: Booking, keys: (keyof Booking)[])
  * modifiable (notes, référence…) même si les paramètres ont changé depuis sa création (AUD-14).
  * Le format des dates, horaires et nombres est toujours contrôlé.
  */
-export function checks(r: Booking, all: Booking[]) {
+export function checks(r: Booking, all: Booking[], s: Settings) {
+  const settings = rules(s);
   const previous = stored(r, all);
   const datesKept = sameFields(previous, r, ['start', 'end', 'arrival', 'departure']);
   const guestsKept = sameFields(previous, r, ['adults', 'children', 'babies']);
@@ -128,7 +135,7 @@ export const seed: Booking[] = [
   ['Robert', 'Airbnb', '18', '20', '16:00', '11:00', 2, 0],
   ['Thomas', 'Booking', '23', '27', '16:00', '11:00', 5, 2],
 ].map((a, i) => ({
-  ...blank('2026-12-' + a[2]),
+  ...blank('2026-12-' + a[2], defaults),
   id: String(i + 1),
   name: String(a[0]),
   platform: a[1] as Platform,
@@ -138,8 +145,9 @@ export const seed: Booking[] = [
   adults: Number(a[6]),
   children: Number(a[7]),
 }));
-export const canSave = (r: Booking, all: Booking[]) => {
-  const c = checks(r, all);
+export const canSave = (r: Booking, all: Booking[], s: Settings) => {
+  const settings = rules(s);
+  const c = checks(r, all, settings);
   return (
     validOptionIds(r.optionIds, settings.options) &&
     (r.optionIds ?? []).every((id) =>
@@ -177,7 +185,8 @@ export const validDate = (d: string) =>
   Number.isFinite(Date.parse(d)) &&
   new Date(d).toISOString().slice(0, 10) === d;
 export const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
-export function monthMetrics(all: Booking[], y: number, m: number) {
+export function monthMetrics(all: Booking[], y: number, m: number, s: Settings) {
+  const settings = rules(s);
   const days = new Date(y, m + 1, 0).getDate(),
     first = iso(new Date(y, m, 1)),
     last = iso(new Date(y, m + 1, 1));
@@ -269,16 +278,19 @@ export function selectableDate(
   kind: 'arrival' | 'departure',
   r: Booking,
   all: Booking[],
+  s: Settings,
 ) {
   const occupied = dateOccupancy(d, r, all);
   if ((kind === 'arrival' && occupied.pm) || (kind === 'departure' && occupied.am)) return false;
   const candidate =
-    kind === 'arrival' ? { ...r, start: d, end: minimumDeparture(d) } : { ...r, end: d };
-  return !checks(candidate, all).dateError;
+    kind === 'arrival' ? { ...r, start: d, end: minimumDeparture(d, s) } : { ...r, end: d };
+  return !checks(candidate, all, s).dateError;
 }
-export function changeArrivalDate(d: string, r: Booking, all: Booking[]): Booking {
-  const candidate = { ...r, start: d, end: departureAfterArrivalChange(d, r.end) };
-  return checks(candidate, all).dateError ? { ...candidate, end: minimumDeparture(d) } : candidate;
+export function changeArrivalDate(d: string, r: Booking, all: Booking[], s: Settings): Booking {
+  const candidate = { ...r, start: d, end: departureAfterArrivalChange(d, r.end, s) };
+  return checks(candidate, all, s).dateError
+    ? { ...candidate, end: minimumDeparture(d, s) }
+    : candidate;
 }
 export function formatPreparationDuration(minutes: number): string {
   const h = Math.floor(minutes / 60),

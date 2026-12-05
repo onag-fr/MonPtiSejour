@@ -1,5 +1,6 @@
 import { BackButton } from './components/BackButton';
-import { settings, applySettings, platformName } from './settings';
+import { defaults, platformName } from './settings';
+import { SettingsContext } from './app/SettingsContext';
 import type { Data } from './backup';
 import type { DataRepository } from './repositories/dataRepository';
 import { createLocalStorageRepository } from './repositories/localStorageRepository';
@@ -42,14 +43,14 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
     [date, setDate] = useState('2026-12-03'),
     [time, setTime] = useState('18:30'),
     [month, setMonth] = useState(new Date(2026, 11, 1)),
-    [cf, setCf] = useState<Platform[]>(settings.platforms.map((p) => p.id)),
-    [lf, setLf] = useState<Platform[]>(settings.platforms.map((p) => p.id)),
+    [cf, setCf] = useState<Platform[]>(initial.settings.platforms.map((p) => p.id)),
+    [lf, setLf] = useState<Platform[]>(initial.settings.platforms.map((p) => p.id)),
     [filter, setFilter] = useState('future'),
     [query, setQuery] = useState(''),
     [id, setId] = useState(''),
     [origin, setOrigin] = useState('Réservations'),
     [formOrigin, setFormOrigin] = useState('Réservations'),
-    [draft, setDraft] = useState(blank(date)),
+    [draft, setDraft] = useState(blank(date, initial.settings)),
     [baseline, setBaseline] = useState(''),
     [toast, setToast] = useState(''),
     // AUD-02 : données modifiées dans un autre onglet alors que celui-ci a des saisies en cours.
@@ -79,7 +80,6 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
       if (saved.conflict) setStale(true);
       throw Error(saved.message);
     }
-    applySettings(d.settings);
     setConfig(d.settings);
     updateAll(d.bookings);
     setCf(d.settings.platforms.map((p) => p.id));
@@ -112,7 +112,6 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
       const loaded = repository.load();
       if (!loaded.ok) return setStale(true);
       const d = loaded.data;
-      applySettings(d.settings);
       if (JSON.stringify(d.settings.platforms) !== JSON.stringify(config.platforms)) {
         setCf(d.settings.platforms.map((p) => p.id));
         setLf(d.settings.platforms.map((p) => p.id));
@@ -170,7 +169,7 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
     window.scrollTo(0, 0);
   };
   const save = () => {
-    if (!canSave(draft, all)) return;
+    if (!canSave(draft, all, config)) return;
     if (draft.id && !all.some((x) => x.id === draft.id))
       return alert('Enregistrement impossible : cette réservation a été supprimée entre-temps.');
     const r = { ...draft, id: draft.id || newId() };
@@ -188,13 +187,13 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
     days = new Date(y, m + 1, 0).getDate(),
     first = iso(new Date(y, m, 1)),
     last = iso(new Date(y, m + 1, 1)),
-    { monthly, counts, used, reservationCounts } = monthMetrics(all, y, m);
+    { monthly, counts, used, reservationCounts } = monthMetrics(all, y, m, config);
   const future = sorted.filter((r) => status(r, now) === 'future'),
     list = sorted.filter(
       (r) =>
         (filter === 'all' || status(r, now) === filter) &&
         lf.includes(r.platform as Platform) &&
-        (r.name + ' ' + r.reference + ' ' + platformName(r.platform))
+        (r.name + ' ' + r.reference + ' ' + platformName(r.platform, config))
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
     );
@@ -204,6 +203,8 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
     situationStay ? [situationStay] : [],
     now,
     `${situationLabel} · ${date} ${time}${turn && remainingMinutes !== null ? ' · Encore ' + formatPreparationDuration(remainingMinutes) + ' pour préparer le gîte' : ''}`,
+    false,
+    config,
   );
   situationData.headers.unshift('État du gîte', 'Temps de préparation restant');
   situationData.rows = situationData.rows.length
@@ -214,7 +215,7 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
       ])
     : [[situationLabel, '', ...Array(situationData.headers.length - 2).fill('')]];
   return (
-    <>
+    <SettingsContext.Provider value={config}>
       <header>
         {config.logo ? (
           <img className="brand-logo" src={config.logo} alt="" />
@@ -322,7 +323,7 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
             <SectionCard
               title="Prochaines réservations"
               className="upcoming"
-              data={bookingData('Prochaines réservations', future, now)}
+              data={bookingData('Prochaines réservations', future, now, undefined, false, config)}
             >
               {sorted.filter((r) => status(r, now) === 'future').map(row)}
               {!sorted.some((r) => status(r, now) === 'future') && (
@@ -383,6 +384,8 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
                 ),
                 now,
                 month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }),
+                false,
+                config,
               )}
               action={
                 <button onClick={() => setMonth(new Date(date.slice(0, 7) + '-01T12:00'))}>
@@ -400,7 +403,7 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
                 all={sorted}
                 filters={cf}
                 open={open}
-                add={(k) => form(blank(k))}
+                add={(k) => form(blank(k, config))}
               />
               <p className="muted">
                 Arrivée : moitié droite · Départ : moitié gauche · Séjour : journée entière.
@@ -413,13 +416,13 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
             <h1>Réservations</h1>
             <SectionCard title="Nouvelle réservation">
               <p>Enregistrer un nouveau séjour dans le calendrier des réservations.</p>
-              <button className="primary" onClick={() => form(blank(date))}>
+              <button className="primary" onClick={() => form(blank(date, config))}>
                 <Plus size={16} /> Créer une réservation
               </button>
             </SectionCard>
             <SectionCard
               title="Liste des réservations"
-              data={bookingData('Liste des réservations', list, now)}
+              data={bookingData('Liste des réservations', list, now, undefined, false, config)}
             >
               <div className="list-filter-bar">
                 <div className="reservation-filters">
@@ -454,7 +457,7 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
                   (r) =>
                     (filter === 'all' || status(r, now) === filter) &&
                     lf.includes(r.platform as Platform) &&
-                    (r.name + ' ' + r.reference + ' ' + platformName(r.platform))
+                    (r.name + ' ' + r.reference + ' ' + platformName(r.platform, config))
                       .toLowerCase()
                       .includes(query.trim().toLowerCase()),
                 );
@@ -492,7 +495,14 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
             <h1>Réservation</h1>
             <SectionCard
               title="Détail de la réservation"
-              data={bookingData('Détail de la réservation', [selected], now, undefined, true)}
+              data={bookingData(
+                'Détail de la réservation',
+                [selected],
+                now,
+                undefined,
+                true,
+                config,
+              )}
             >
               <InfoPanel title="Informations générales" icon="info">
                 <div className="bar spread">
@@ -589,7 +599,7 @@ function App({ initial, repository }: { initial: Data; repository: DataRepositor
           {toast}
         </div>
       )}
-    </>
+    </SettingsContext.Provider>
   );
 }
 const root = createRoot(document.getElementById('root')!);
@@ -599,9 +609,12 @@ if (start.ok) {
   const { data, raw, from } = start;
   // Copie de sécurité des données au format précédent avant leur première réécriture.
   if (raw && from < SCHEMA_VERSION) repository.preserveBeforeMigration(raw, from);
-  applySettings(data.settings);
   root.render(<App initial={data} repository={repository} />);
 } else {
   // Données illisibles : aucune écriture, accès à l'export, à la restauration et à la réinitialisation.
-  root.render(<RecoveryScreen failure={start} repository={repository} />);
+  root.render(
+    <SettingsContext.Provider value={defaults}>
+      <RecoveryScreen failure={start} repository={repository} />
+    </SettingsContext.Provider>,
+  );
 }
