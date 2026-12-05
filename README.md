@@ -1,0 +1,124 @@
+# LCDS Host Manager — V0.2.5.10
+
+Prototype React / TypeScript, données fictives en mémoire. Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3.
+
+## Installation locale (Node.js 24 recommandé)
+
+Première installation : `npm install` pour générer package-lock.json (non fourni). Conserver et versionner ce fichier, puis utiliser `npm ci` pour les installations suivantes.
+
+```sh
+npm audit
+npm audit --omit=dev
+npm run check
+npm run dev
+```
+
+Vitest 5.1.2 est ciblé selon le rapport npm audit fourni. Compatibilité, résolution transitive et audit à vérifier localement. Aucun pipeline CI/CD : déploiement manuel prévu, voir DEPLOYMENT.md.
+
+## Changements
+- Tous les chevauchements affichés chronologiquement avec nom, dates et heures d’arrivée et de départ.
+- Contrôle dynamique et blocage de l’enregistrement conservés ; modification de sa propre réservation exclue des conflits.
+- Vitest épinglé à 5.1.2 ; suppression du pipeline GitLab.
+
+## Validation
+Voir RECETTE.md. Les tests autonomes ne nécessitent que Node et TypeScript. Build complet, Vitest, audit et recette navigateur restent à valider après installation.
+
+## V0.2.5.1
+Bandeaux continus par semaine, horaires seuls aux extrémités, libellé centré, alignement fixe et espacements 16/24/12 px. Les segments courts utilisent deux lignes et une ellipse si nécessaire.
+
+### V0.2.5.1
+Cartes indépendantes pour occupation et calendrier, composant SectionCard et titres harmonisés à 18 px. Version npm 0.2.5-1 (SemVer).
+
+## V0.2.5.2
+- En-tête du calendrier compact : bouton Aujourd’hui à droite du titre.
+- Durée minimale de deux nuits ; départ initial à J+2, dates antérieures désactivées, départ valide conservé lors du changement d’arrivée.
+- Typographie commune des noms et informations voyageurs.
+- Vérifier les changements de mois et d’année, les rotations et le rendu mobile.
+
+## V0.2.5.5
+Situation actuelle : vérifier le séjour en cours, le prochain séjour, la rotation et son temps restant, l’absence de réservation et le clic vers le détail. Vérifier le pluriel des nuits.
+
+### V0.2.5.5
+Composant InfoPanel partagé : situation actuelle, détail et formulaire. Aucun changement métier.
+
+### V0.2.5.5
+Sélecteurs de dates avec occupation par demi-journée, contrôle des deux nuits minimum, continuité du séjour et exclusion de la réservation modifiée. Les horaires renseignés déterminent la compatibilité des rotations. Une arrivée modifiée conserve le départ s'il reste compatible, sinon le ramène à J+2.
+
+## V0.2.5.7
+
+- Composant réutilisable StatCard : quatre indicateurs mensuels, grille 4 colonnes sur ordinateur et 2 sur mobile. Calculs et barre existants conservés.
+
+### V0.2.5.7
+Infobulles par plateforme sur les réservations et nuitées, suppression des confirmations horaires, véhicules facultatifs (0–5, non renseigné distinct de zéro), format voyageurs partagé hors bébés dans le total. La barre graphique est conservée. reference.html reste le prototype historique.
+
+## V0.2.5.8
+
+- Composant ReservationMetrics partagé : voyageurs détaillés, nuits et véhicules avec icônes.
+- Vérifier situation actuelle (disponible, occupé, rotation), prochaines réservations, événements, liste, détail et formulaire.
+- Vérifier véhicules non renseignés, 0, 1 et plusieurs ; vérifier le retour à la ligne sur mobile.
+- Aucun changement des règles métier ni du calendrier principal.
+
+## V0.2.5.9
+- Vérifier le statut à côté du nom dans les deux listes de réservations.
+- Vérifier « Temps entre deux séjours », durée en gras et alerte sous 3 h.
+- Vérifier le statut « En préparation » entre deux séjours le même jour.
+
+## V0.2.5.10
+- Vérifier le titre « Le gîte est actuellement : » et la suppression du texte estimatif.
+- Vérifier les durées de préparation en gras, singulier, pluriel, minutes et alerte sous 3 h.
+- Vérifier que seules les réservations à venir figurent dans les prochaines réservations, y compris à l’heure exacte d’arrivée.
+- Vérifier les icônes Accueil et Note, les notes multilignes et la valeur Aucune.
+
+## V0.2.6
+Six sections disposent des actions impression A4 (calendrier paysage), CSV UTF-8 BOM séparé par point-virgule et partage avec aperçu. Le CSV calendrier couvre le mois et les plateformes sélectionnées; l'impression reproduit la grille visible, y compris les jours adjacents. Le partage exclut par défaut la référence et les notes du détail; copie manuelle possible si le presse-papiers est indisponible. Le partage natif dépend du navigateur et du contexte sécurisé. Les exports sont locaux; aucun serveur supplémentaire.
+
+## V0.2.6.1
+- Vérifier le titre « Le gîte est actuellement » sans deux-points, y compris dans les exports.
+- Vérifier l’absence de barre et de ligne de répartition dans Occupation mensuelle.
+- Vérifier les quatre indicateurs et les infobulles de répartition par plateforme.
+
+## V0.2.7 — paramètres
+Six rubriques de configuration, création depuis Réservations ou calendrier, stockage local des réservations et paramètres, sauvegarde JSON version 1. Le premier lancement reprend les données fictives de la version précédente (celle-ci ne persistait pas les modifications). Les images PNG/JPEG/WebP sont stockées dans le même enregistrement local que les paramètres pour une restauration cohérente. SVG non accepté. Les limites existantes sont conservées par défaut (7 bébés dans le sélecteur historique). Les changements de limites ne modifient pas les réservations existantes, mais peuvent empêcher leur réenregistrement. La compilation et la recette navigateur restent à réaliser.
+
+## V0.2.7.1
+Navigation desktop sans bandeau, menu parent actif, paramètres modernisés, ColorPicker partagé, sauvegarde/restauration simplifiées. La baisse de capacité ajuste le maximum adultes si nécessaire.
+
+## V0.2.7.2
+- Champs de paramètres mutualisés, horaires par quart d’heure et préparation en heures/minutes.
+- Maximum d’enfants configurable, migré depuis la capacité totale pour les anciennes sauvegardes et données locales. Les réservations restent intactes.
+- Tests ciblés : `npm run test:settings`.
+
+## V0.2.7.3
+Identité visuelle : champs partagés, LogoPicker, aperçu et réinitialisation, présentation responsive. Vérifier import valide/invalide, annulation, enregistrement et rechargement sur PC et mobile.
+
+## V0.2.7.4 — MonPtiSéjour
+Options configurables, sélection facultative par réservation, affichage dans les détails uniquement. Les options désactivées restent visibles dans les réservations existantes. Les noms personnalisés et la clé de stockage locale sont conservés. Les anciennes sauvegardes sont compatibles.
+
+
+### V0.2.7.5
+Correction de portabilité Windows : les quatre scripts de tests exécutent TypeScript via Node.js et le package local, sans dépendre de la commande tsc dans le PATH. Aucune évolution fonctionnelle.
+
+
+## V0.2.7.6
+- Navigation ordinateur : bordures des boutons rétablies, adaptées au thème.
+- Options et plateformes utilisées : bouton de suppression accessible, message explicatif et suppression bloquée. Vérifier également la confirmation pour les éléments inutilisés.
+
+## V0.2.7.7
+- Alignement vertical des icônes et libellés des boutons.
+- Tri alphabétique automatique des rubriques de configuration (locale française).
+
+## V0.2.7.8
+Bouton Retour mutualisé, URL de gestion facultative HTTP/HTTPS, accès rapide sur le tableau de bord et lien dans le détail. Vérifier les URL invalides, les plateformes inactives, les anciennes sauvegardes et la navigation.
+
+## V0.2.7.9
+- Vérifier les pastilles colorées et bordures neutres des plateformes (tableau de bord, événements, réservations, filtres, accès rapides).
+- Vérifier les liens externes uniquement aux emplacements cliquables et les bandes du calendrier inchangées.
+- Vérifier le rendu mobile et les thèmes personnalisés.
+
+## V0.2.7.10
+
+Suppression des accès rapides. Les badges des réservations ouvrent les URL de gestion configurées dans un nouvel onglet. Vérifier que le clic sur le badge ne déclenche pas l’ouverture de la réservation, que le reste de la ligne ouvre les détails, que les filtres restent fonctionnels et que le calendrier reste inchangé. Tester aussi la navigation clavier et les plateformes sans URL.
+
+## V0.2.8.0 — Socle de qualité
+
+Voir [QUALITE.md](QUALITE.md) pour l'installation initiale, les commandes de formatage, lint et validation, ainsi que les limites de cette livraison. Le fichier de verrouillage doit être généré sur un poste ayant accès au registre npm.

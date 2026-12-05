@@ -1,0 +1,142 @@
+# Recette V0.2.5.10 — référence V0.1.10.4
+
+Comparer `reference.html` et l'application Vite sur ordinateur et smartphone (375 px). Tous les contrôles ci-dessous restent à exécuter dans un navigateur.
+
+- [ ] Navigation : Accueil, Calendrier, Réservations, + Ajouter ; menu mobile fixe.
+- [ ] Tableau de bord : date simulée, occupation, arrivée/départ, rotations, liste identique à Réservations.
+- [ ] Calendrier : demi-journées, rotation, filtres, jour courant sans contour, statistiques indépendantes des filtres, création depuis un jour libre.
+- [ ] Réservations : filtres cumulés, recherche, détail, retour avec filtres conservés.
+- [ ] Formulaire : calendrier graphique, horaires par 15 minutes, listes voyageurs, confirmations, plateforme obligatoire, bébés hors capacité, chevauchements refusés.
+- [ ] Création/modification/suppression : notifications, retour, suppression confirmée, abandon de saisie protégé.
+- [ ] Mobile : absence de débordement hors calendrier défilant, accès aux boutons, sélection des dates.
+- [ ] Build et tests : npm run check.
+
+Ne pas valider la migration avant réussite de ces contrôles.
+
+- [ ] Chevauchement : nom, dates et horaires de chaque réservation en conflit ; ordre chronologique, disparition du message après correction, enregistrement bloqué tant que conflit.
+- [ ] Audit npm complet et production ; validation Vitest 5.1.2 et conservation du lockfile.
+
+## Calendrier V0.2.5.1
+- Vérifier alignement aujourd’hui, rotations, séjour d’une nuit, passage dimanche/lundi et changement de mois.
+- Vérifier clic sur bandeau, ajout sur demi-journée libre, filtres, défilement mobile et noms longs.
+
+- [ ] Vérifier les titres de section (18 px, gras), les marges et les cartes sur toutes les vues.
+- [ ] Vérifier la synchronisation des deux cartes du calendrier et le bouton Aujourd’hui.
+
+## V0.2.5.2
+- En-tête du calendrier compact : bouton Aujourd’hui à droite du titre.
+- Durée minimale de deux nuits ; départ initial à J+2, dates antérieures désactivées, départ valide conservé lors du changement d’arrivée.
+- Typographie commune des noms et informations voyageurs.
+- Vérifier les changements de mois et d’année, les rotations et le rendu mobile.
+
+## V0.2.5.5
+Situation actuelle : vérifier le séjour en cours, le prochain séjour, la rotation et son temps restant, l’absence de réservation et le clic vers le détail. Vérifier le pluriel des nuits.
+
+- Vérifier les en-têtes InfoPanel, le clic sur le séjour et les sélecteurs de dates dans le formulaire, sur ordinateur et mobile.
+
+### Sélection intelligente des dates
+- Vérifier les demi-journées grisées (arrivée à droite, départ à gauche), et une rotation entièrement grisée.
+- Vérifier les dates bloquées par les deux nuits minimum, les horaires et les séjours intermédiaires.
+- Modifier une réservation : ses propres dates ne doivent pas être grisées.
+- Changer l'arrivée : conserver le départ compatible, sinon J+2.
+- Vérifier le rendu du calendrier sur mobile et ordinateur.
+
+## V0.2.5.7
+
+- Vérifier les quatre cartes, leurs icônes et les valeurs lors du changement de mois.
+- Vérifier la grille 2 × 2 à 600 px et moins, sans débordement.
+- Vérifier la barre de répartition et le calendrier inchangés.
+
+### V0.2.5.7
+- Vérifier les deux infobulles (survol, clavier, tactile, changement de mois).
+- Vérifier l'absence de confirmations horaires dans les trois vues.
+- Tester véhicules : À définir, 0, 1 et 5, création puis modification.
+- Vérifier la composition des voyageurs partout, y compris les bébés hors total.
+
+## V0.2.5.8
+
+- Composant ReservationMetrics partagé : voyageurs détaillés, nuits et véhicules avec icônes.
+- Vérifier situation actuelle (disponible, occupé, rotation), prochaines réservations, événements, liste, détail et formulaire.
+- Vérifier véhicules non renseignés, 0, 1 et plusieurs ; vérifier le retour à la ligne sur mobile.
+- Aucun changement des règles métier ni du calendrier principal.
+
+## V0.2.5.9
+- Vérifier le statut à côté du nom dans les deux listes de réservations.
+- Vérifier « Temps entre deux séjours », durée en gras et alerte sous 3 h.
+- Vérifier le statut « En préparation » entre deux séjours le même jour.
+
+## V0.2.5.10
+- Vérifier le titre « Le gîte est actuellement : » et la suppression du texte estimatif.
+- Vérifier les durées de préparation en gras, singulier, pluriel, minutes et alerte sous 3 h.
+- Vérifier que seules les réservations à venir figurent dans les prochaines réservations, y compris à l’heure exacte d’arrivée.
+- Vérifier les icônes Accueil et Note, les notes multilignes et la valeur Aucune.
+
+## V0.2.6 — recette navigateur
+- Pour chacune des six sections, vérifier les trois boutons, leur accessibilité clavier et leur disposition mobile.
+- Imprimer chaque section : aucune navigation ni commande, titre et date présents; calendrier paysage, vérifier les bandes et les sauts de page.
+- Ouvrir les CSV dans Excel : accents, séparateur, filtres, mois, notes multilignes, cellules commençant par une formule neutralisées.
+- Partager : aperçu, référence et notes exclues par défaut, inclusion volontaire, copie, e-mail, partage natif si disponible, annulation et fermeture clavier.
+- Vérifier les sections vides et les réservations aux limites du mois.
+- Validation locale de génération : 64 tests domaine et 5 assertions export réussis; build/Vitest et recette navigateur restent à exécuter après npm install.
+
+## V0.2.6.1
+- Vérifier le titre « Le gîte est actuellement » sans deux-points, y compris dans les exports.
+- Vérifier l’absence de barre et de ligne de répartition dans Occupation mensuelle.
+- Vérifier les quatre indicateurs et les infobulles de répartition par plateforme.
+
+## V0.2.7
+- Vérifier les quatre entrées de navigation et la création depuis les deux parcours.
+- Modifier nom, logo, couleurs, horaires et limites; recharger et vérifier la persistance.
+- Ajouter, renommer, désactiver une plateforme; vérifier calendrier, filtres, exports et historique.
+- Télécharger une sauvegarde, modifier les données, restaurer; vérifier le rejet d'un JSON invalide.
+- Vérifier les contrastes, la mise en page mobile et les impressions.
+
+## Recette V0.2.7.1
+- Vérifier navigation PC/mobile et détail/formulaire.
+- Réduire la capacité totale sous le maximum adultes, enregistrer et recharger.
+- Vérifier couleurs, plateformes, retour avec modifications non enregistrées.
+- Tester sauvegarde et restauration JSON.
+- Tests domaine : 64 réussis ; export : 5 assertions réussies. Compilation React et recette navigateur à effectuer.
+
+## V0.2.7.2
+- Vérifier les deux pages de paramètres sur PC et mobile, enregistrer puis recharger.
+- Vérifier le maximum d’enfants dans le formulaire et le refus d’un dépassement.
+- Restaurer une sauvegarde V0.2.7.1 et vérifier les réservations, le maximum d’enfants et le seuil existant (300 min = 5 h).
+
+## V0.2.7.3
+Identité visuelle : champs partagés, LogoPicker, aperçu et réinitialisation, présentation responsive. Vérifier import valide/invalide, annulation, enregistrement et rechargement sur PC et mobile.
+
+## V0.2.7.4
+- Ajouter deux options, enregistrer, créer une réservation et sélectionner une option. Vérifier les détails et son absence du calendrier, tableau de bord et liste.
+- Désactiver une option utilisée : vérifier sa présence dans les détails et son absence des nouvelles réservations. Vérifier la suppression interdite et la restauration JSON.
+
+
+### V0.2.7.5
+Correction de portabilité Windows : les quatre scripts de tests exécutent TypeScript via Node.js et le package local, sans dépendre de la commande tsc dans le PATH. Aucune évolution fonctionnelle.
+
+
+## V0.2.7.6
+- Navigation ordinateur : bordures des boutons rétablies, adaptées au thème.
+- Options et plateformes utilisées : bouton de suppression accessible, message explicatif et suppression bloquée. Vérifier également la confirmation pour les éléments inutilisés.
+
+## V0.2.7.7
+- Alignement vertical des icônes et libellés des boutons.
+- Tri alphabétique automatique des rubriques de configuration (locale française).
+
+## V0.2.7.8
+Bouton Retour mutualisé, URL de gestion facultative HTTP/HTTPS, accès rapide sur le tableau de bord et lien dans le détail. Vérifier les URL invalides, les plateformes inactives, les anciennes sauvegardes et la navigation.
+
+## V0.2.7.9
+- Vérifier les pastilles colorées et bordures neutres des plateformes (tableau de bord, événements, réservations, filtres, accès rapides).
+- Vérifier les liens externes uniquement aux emplacements cliquables et les bandes du calendrier inchangées.
+- Vérifier le rendu mobile et les thèmes personnalisés.
+
+## V0.2.7.10
+
+Suppression des accès rapides. Les badges des réservations ouvrent les URL de gestion configurées dans un nouvel onglet. Vérifier que le clic sur le badge ne déclenche pas l’ouverture de la réservation, que le reste de la ligne ouvre les détails, que les filtres restent fonctionnels et que le calendrier reste inchangé. Tester aussi la navigation clavier et les plateformes sans URL.
+
+## V0.2.8.0
+
+- Exécuter la procédure QUALITE.md, conserver le lockfile.
+- Rejouer la recette V0.2.7.10 sans changement attendu de comportement ni de présentation.
+- Vérifier les sauvegardes existantes et la version affichée.
