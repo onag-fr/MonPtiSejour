@@ -37,6 +37,7 @@ import {
   type Settings,
 } from '../settings';
 import { type Data, downloadBackup, parseBackup } from '../backup';
+import { newId } from '../ids';
 import { SectionCard } from './SectionCard';
 export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => void }) {
   const [s, setS] = useState(structuredClone(data.settings)),
@@ -329,7 +330,7 @@ export function SettingsPage({ data, save }: { data: Data; save: (d: Data) => vo
                   change('platforms', [
                     ...s.platforms,
                     {
-                      id: crypto.randomUUID(),
+                      id: newId(),
                       name: 'Nouvelle plateforme ' + (s.platforms.length + 1),
                       color: '#64748b',
                       active: true,

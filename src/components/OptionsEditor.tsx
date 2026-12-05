@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Trash2, Plus } from 'lucide-react';
 import type { AccommodationOption } from '../settings';
 import type { Booking } from '../domain';
+import { newId } from '../ids';
 export function OptionsEditor({
   options,
   bookings,
@@ -30,7 +31,7 @@ export function OptionsEditor({
         <button
           disabled={!name.trim() || duplicate}
           onClick={() => {
-            change([...options, { id: crypto.randomUUID(), name: name.trim(), active: true }]);
+            change([...options, { id: newId(), name: name.trim(), active: true }]);
             setName('');
           }}
         >
