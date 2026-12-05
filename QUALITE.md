@@ -46,7 +46,6 @@ La série ESLint 9.x (y compris 9.39.5) est marquée non supportée par npm ; la
 
 Neutralité du formatage : bundle de production comparé avant/après `npm run format`. Différences limitées à 5 séparations de nœuds texte JSX (`{' '}`, texte affiché identique) et 26 espaces dans des valeurs de propriétés personnalisées CSS. Aucune différence de logique.
 
-## Reste à valider
+## Validation
 
-- Recette visuelle et fonctionnelle navigateur (desktop/mobile, thèmes, calendrier, paramètres, sauvegarde/restauration) par le propriétaire.
-- Validation du lot et commits par le propriétaire.
+Recette navigateur et validation par le propriétaire le 5 décembre 2026 ; commits 3c22bcc et a350d93.

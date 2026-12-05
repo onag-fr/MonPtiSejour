@@ -1,12 +1,12 @@
 # ROADMAP.md — Plan de stabilisation et évolution
 
 ## Situation au 5 décembre 2026
-Référence fonctionnelle V0.2.7.10. V0.2.8.0 en cours de validation. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
+Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). Prochain lot : V0.2.8.1, non démarré. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
 
 | Version | Lot | Constats | Statut |
 |---|---|---|---|
 | 0.2.7.10 | Référence fonctionnelle | — | Validée fonctionnellement |
-| 0.2.8.0 | Socle qualité | 07, 18, 19 | En validation |
+| 0.2.8.0 | Socle qualité | 07, 18, 19 | Validée le 2026-12-05 |
 | 0.2.8.1 | Intégrité des données | 01, 03, 12, 13, 14, 16 | À faire |
 | 0.2.8.2 | Architecture applicative | 02, 08, 09, 10 | À faire |
 | 0.2.8.3 | Navigation | 11, 21 | À faire |
@@ -14,7 +14,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 en cours de validation. Dépôt Gi
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | À faire |
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | À faire |
 
-## Lot courant : V0.2.8.0
+## Lot terminé : V0.2.8.0
 - [x] Configuration Prettier, ESLint et scripts qualité ajoutés dans l'archive.
 - [x] Versions Node/npm déclarées et documentation qualité ajoutée.
 - [x] `npm install` réussi sur le poste du propriétaire (219 paquets ajoutés).
@@ -23,8 +23,8 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 en cours de validation. Dépôt Gi
 - [x] ESLint : toute la série 9.x est non supportée. Migration testée puis appliquée : eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-react-hooks 7.1.1 ; configuration inchangée.
 - [x] Corrections ciblées : import inutilisé `renameSync` (scripts/test-domain.cjs), `.gitattributes` LF ; `npm run format` appliqué sur 32 fichiers.
 - [x] `npm ci`, `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run check`, `npm run quality` réussis ; `npm audit` : 0 vulnérabilité. Bundle comparé avant/après formatage : aucune différence de logique (voir QUALITE.md).
-- [ ] Recette visuelle et fonctionnelle navigateur (desktop/mobile, thèmes, calendrier, paramètres, sauvegarde/restauration) et compatibilité des données existantes.
-- [ ] Commits par le propriétaire (proposition : outillage puis formatage seul) et validation du lot avant V0.2.8.1.
+- [x] Recette navigateur par le propriétaire : fonctionnement conforme, restauration vérifiée ; textes de restauration précisés.
+- [x] Commits par le propriétaire : 3c22bcc (outillage, `.gitattributes`, documentation) et a350d93 (formatage Prettier, import inutilisé, textes de restauration), poussés sur origin/main. Lot validé par le propriétaire.
 
 ## Lots suivants et critères spécifiques
 ### 0.2.8.1 — Intégrité
@@ -64,7 +64,8 @@ Consolider tests unitaires dans Vitest, tests composants/intégration et E2E. Re
 | 2026-12-05 | Gel fonctionnel et audit acceptés | 25 constats, sept lots de stabilisation |
 | 2026-12-05 | Livraison 0.2.8.0 et installation locale | 7 vulnérabilités modérées, ESLint obsolète ; contrôles restants |
 | 2026-12-05 | Dépôt Git créé, transfert documentaire vers Codex | Reprendre le lot courant, ne pas commencer le suivant |
-| 2026-12-05 | Finalisation technique 0.2.8.0 (non commitée) | ESLint 10, 0 vulnérabilité, Prettier appliqué, lint/typecheck/100 assertions/6 Vitest/build réussis ; recette navigateur et validation propriétaire en attente |
+| 2026-12-05 | Finalisation technique 0.2.8.0 | ESLint 10, 0 vulnérabilité, Prettier appliqué, lint/typecheck/100 assertions/6 Vitest/build réussis ; recette navigateur et validation propriétaire en attente |
 | 2026-12-05 | Recette restauration | Restauration conforme ; téléchargement automatique de la sauvegarde de sécurité non expliqué : textes de la rubrique et du message de confirmation précisés (correction mineure validée par le propriétaire). Réservation obsolète constatée probablement via un second onglet (AUD-02, 0.2.8.2) |
+| 2026-12-05 | Validation 0.2.8.0 | Commits 3c22bcc et a350d93 poussés (historique distant réécrit avec `--force-with-lease`, contenu identique au commit unique a60aa28 remplacé). AUD-07, 18, 19 clos. V0.2.8.1 à démarrer sur accord |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Aucun tag ou commit automatique sans accord du propriétaire.

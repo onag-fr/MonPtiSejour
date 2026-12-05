@@ -36,7 +36,7 @@ L'audit précédent rapportait 100 assertions réussies (64 métier, 5 exports, 
 Points favorables relevés : TypeScript strict, composants mutualisés, échappement React, URL validées et liens externes protégés, protection CSV, contrôles du logo, sauvegarde non écrasée automatiquement en cas de lecture invalide. À confirmer par tests. Vérifier aussi randomUUID en contexte HTTP local sur smartphone et sécurité HTTPS en production.
 
 ## Statut au 5 décembre 2026
-AUD-07, AUD-18, AUD-19 : corrections techniques terminées le 5 décembre 2026, non commitées, en attente de recette navigateur et de validation propriétaire. Contrôles exécutés sur le poste Windows (Node 24.9.0, npm 11.6.0) :
+AUD-07, AUD-18, AUD-19 : **clos le 5 décembre 2026**, V0.2.8.0, commits 3c22bcc et a350d93, recette navigateur et validation par le propriétaire. Limite : pas de test automatisé d'interface (AUD-23). Contrôles exécutés sur le poste Windows (Node 24.9.0, npm 11.6.0) :
 - AUD-07 : lockfile versionné depuis cbefeb2, `npm ci` réussi ; 7 vulnérabilités modérées (développement uniquement, `minimatch` via typescript-eslint ≤ 8.72.2) corrigées par typescript-eslint 8.74.0 ; ESLint 9.x non supporté remplacé par ESLint 10.16.0 ; `npm audit` et `npm audit --omit=dev` : 0. `.gitattributes` ajouté pour imposer LF (sinon `format:check` échoue sur un clone Windows avec `core.autocrlf=true`).
 - AUD-18 : `npm run format` appliqué (32 fichiers) ; `format:check` conforme. Bundle de production comparé avant/après : seules des séparations de texte JSX et des espaces CSS diffèrent, sans différence de logique.
 - AUD-19 : import inutilisé `renameSync` supprimé ; `npm run lint` : 0 erreur, 0 avertissement.
