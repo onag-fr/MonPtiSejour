@@ -1,20 +1,20 @@
 # ROADMAP.md — Plan de stabilisation et évolution
 
 ## Situation au 5 décembre 2026
-Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 réalisée, en recette. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
+Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). Prochain lot : V0.2.8.2, non démarré. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
 
 | Version | Lot | Constats | Statut |
 |---|---|---|---|
 | 0.2.7.10 | Référence fonctionnelle | — | Validée fonctionnellement |
 | 0.2.8.0 | Socle qualité | 07, 18, 19 | Validée le 2026-12-05 |
-| 0.2.8.1 | Intégrité des données | 01, 03, 12, 13, 14, 16 | En validation (recette navigateur) |
+| 0.2.8.1 | Intégrité des données | 01, 03, 12, 13, 14, 16 | Validée le 2026-12-05 |
 | 0.2.8.2 | Architecture applicative | 02, 08, 09, 10 | À faire |
 | 0.2.8.3 | Navigation | 11, 21 | À faire |
 | 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | À faire |
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | À faire |
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | À faire |
 
-## Lot courant : V0.2.8.1
+## Lot terminé : V0.2.8.1
 - [x] Constats reproduits sur le code : 6 imports incohérents acceptés, exceptions sur éléments null, blocage des modifications historiques, absence de récupération, schemaVersion 1 figé, identifiants `Date.now()`, textes et collections sans limite. Défaut supplémentaire : `crypto.randomUUID` absent en HTTP local (smartphone).
 - [x] Décisions du propriétaire : conversion déterministe des identifiants numériques en texte, UUID pour les nouveaux ; invariants techniques bloquants, règles métier en avertissement (y compris nom vide et absence d'adulte) ; limites proposées ; version 0.2.8.1.
 - [x] 32b8d3d — générateur d'identifiants compatible HTTP non sécurisé.
@@ -23,8 +23,8 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 - [x] cd5d7e0 — modification des réservations existantes (AUD-14).
 - [x] d6bbf74 — écran de récupération (AUD-03).
 - [x] `npm run quality` réussi à chaque commit ; état final : 100 assertions historiques, 80 tests Vitest, build.
-- [ ] Recette navigateur desktop/mobile (RECETTE.md, section V0.2.8.1), dont smartphone en HTTP local et écran de récupération.
-- [ ] Validation du lot par le propriétaire avant V0.2.8.2.
+- [x] Recette navigateur desktop/mobile réussie selon le propriétaire (RECETTE.md, section V0.2.8.1), dont smartphone en HTTP local et écran de récupération.
+- [x] Lot validé par le propriétaire le 2026-12-05.
 
 ## Lot terminé : V0.2.8.0
 - [x] Configuration Prettier, ESLint et scripts qualité ajoutés dans l'archive.
@@ -80,5 +80,6 @@ Consolider tests unitaires dans Vitest, tests composants/intégration et E2E. Re
 | 2026-12-05 | Recette restauration | Restauration conforme ; téléchargement automatique de la sauvegarde de sécurité non expliqué : textes de la rubrique et du message de confirmation précisés (correction mineure validée par le propriétaire). Réservation obsolète constatée probablement via un second onglet (AUD-02, 0.2.8.2) |
 | 2026-12-05 | Validation 0.2.8.0 | Commits 3c22bcc et a350d93 poussés (historique distant réécrit avec `--force-with-lease`, contenu identique au commit unique a60aa28 remplacé). AUD-07, 18, 19 clos. V0.2.8.1 à démarrer sur accord |
 | 2026-12-05 | Réalisation 0.2.8.1 | Six commits poussés, version 0.2.8.1. 100 assertions historiques, 80 tests Vitest, build réussis. Recette navigateur et validation propriétaire en attente |
+| 2026-12-05 | Validation 0.2.8.1 | Recette navigateur conforme selon le propriétaire. AUD-01, 03, 12, 13, 14, 16 clos. V0.2.8.2 à démarrer sur accord |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

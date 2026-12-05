@@ -42,7 +42,7 @@ AUD-07, AUD-18, AUD-19 : **clos le 5 décembre 2026**, V0.2.8.0, commits 3c22bcc
 - AUD-19 : import inutilisé `renameSync` supprimé ; `npm run lint` : 0 erreur, 0 avertissement.
 - Non-régression : 100 assertions historiques, 6 tests Vitest, typecheck et build réussis.
 
-AUD-01, AUD-03, AUD-12, AUD-13, AUD-14, AUD-16 : corrections réalisées le 5 décembre 2026 dans V0.2.8.1 (commits 32b8d3d, 6cbfa98, 84c3639, cd5d7e0, d6bbf74), **en attente de recette navigateur et de validation propriétaire**. Constats reproduits avant correction (six imports incohérents acceptés, exceptions sur `null`, modification historique bloquée).
+AUD-01, AUD-03, AUD-12, AUD-13, AUD-14, AUD-16 : corrections réalisées le 5 décembre 2026 dans V0.2.8.1 (commits 32b8d3d, 6cbfa98, 84c3639, cd5d7e0, d6bbf74), **clos le 5 décembre 2026** après recette navigateur conforme et validation par le propriétaire. Constats reproduits avant correction (six imports incohérents acceptés, exceptions sur `null`, modification historique bloquée).
 - AUD-01 : `validation.ts`, sans exception ; invariants techniques = refus détaillé ; règles métier dépendant des paramètres (chevauchement, nom vide, aucun adulte, maximums, durée minimale, véhicules) = avertissements avant confirmation, données restaurables. Champs inconnus supprimés.
 - AUD-03 : écran de récupération (motif, export brut, restauration, réinitialisation doublement confirmée) ; aucune écriture sans action explicite, export brut automatique avant écriture.
 - AUD-12 : identifiants textuels ; conversion déterministe des anciens identifiants numériques ; UUID v4 pour les nouveaux via `newId()`, qui fonctionne aussi hors contexte sécurisé (défaut `crypto.randomUUID` en HTTP local corrigé pour options et plateformes).
@@ -50,7 +50,7 @@ AUD-01, AUD-03, AUD-12, AUD-13, AUD-14, AUD-16 : corrections réalisées le 5 d�
 - AUD-14 : règles configurables appliquées aux seuls éléments modifiés.
 - AUD-16 : `limits.ts` (10 Mo, 5 000 réservations, 50 plateformes, 100 options, textes 64 à 5 000 caractères, nombres ≤ 1 000), `maxLength` sur les champs ; détection des chevauchements plafonnée à 100 avertissements.
 - Tests : 80 tests Vitest (migrations, validation, sauvegarde, stockage, démarrage, AUD-14, identifiants) ; 100 assertions historiques conservées. Exception justifiée : identifiant de la réservation fictive de `scripts/test-options.cjs` passé de `1` à `'1'` (format 2), même nombre d'assertions.
-- Limites : pas de test automatisé de composant (AUD-23) ; recette navigateur, smartphone HTTP et écran de récupération à réaliser. Une donnée locale réécrite au format 2 n'est plus lisible par V0.2.8.0 (copie avant migration disponible). Une note de plus de 5 000 caractères créée avant V0.2.8.1 rendrait le stockage invalide : l'écran de récupération permet alors l'export.
+- Limites : pas de test automatisé de composant (AUD-23) ; recette navigateur manuelle uniquement. Une donnée locale réécrite au format 2 n'est plus lisible par V0.2.8.0 (copie avant migration disponible). Une note de plus de 5 000 caractères créée avant V0.2.8.1 rendrait le stockage invalide : l'écran de récupération permet alors l'export.
 
 Tous les autres constats restent ouverts ; AUD-06 sera partiellement traité avant backend puis clôturé avant production.
 
