@@ -77,7 +77,9 @@ export function useAppData({
       notify('Données mises à jour depuis un autre onglet.');
     };
   });
-  useEffect(() => repository.subscribe(() => onExternalChange.current()), [repository]);
+  useEffect(() => {
+    return repository.subscribe(() => onExternalChange.current());
+  }, [repository]);
 
   const reloadPage = () => {
     if (

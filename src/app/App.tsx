@@ -71,7 +71,11 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
     if (config.logo) icon.href = config.logo;
     else icon.remove();
   }, [config]);
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    // Corps entre accolades : scrollTo renvoie une Promise dans les navigateurs récents, que
+    // React prendrait pour une fonction de nettoyage (« destroy is not a function »).
+    window.scrollTo(0, 0);
+  }, [pathname]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(''), 3500);

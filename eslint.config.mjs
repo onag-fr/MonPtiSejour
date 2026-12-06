@@ -22,6 +22,17 @@ export default [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      // Un effet à corps-expression renvoie la valeur de l'expression, que React appelle comme
+      // fonction de nettoyage : window.scrollTo renvoie une Promise dans les navigateurs récents
+      // (« destroy is not a function », V0.2.8.3). Corps entre accolades obligatoire.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression.arguments:first-child[body.type!='BlockStatement'][body.type!='ArrowFunctionExpression']",
+          message: 'Écrire le corps de l’effet entre accolades (valeur de retour = nettoyage).',
+        },
+      ],
     },
   },
   {

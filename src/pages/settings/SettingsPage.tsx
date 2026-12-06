@@ -108,7 +108,9 @@ export function SettingsPage({
   const [s, setS] = useState(structuredClone(data.settings)),
     [msg, setMsg] = useState('');
   const dirty = JSON.stringify(s) !== JSON.stringify(data.settings);
-  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   useUnsavedChangesGuard(dirty, 'Abandonner les modifications non enregistrées ?');
   const change = <K extends keyof Settings>(k: K, v: Settings[K]) =>

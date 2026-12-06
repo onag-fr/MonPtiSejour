@@ -20,6 +20,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 - [x] 94c062e — routeur de données, adresses, retour contextuel et protection commune `useUnsavedChangesGuard` (AUD-11, AUD-21). Adresses et protection livrées ensemble pour ne jamais retirer la protection existante du formulaire.
 - [x] Rendu HTML des 15 adresses identique aux écrans précédents ; adresses profondes servies par `vite preview`.
 - [x] `npm run quality` réussi ; état final : 100 assertions historiques, 98 tests Vitest, build.
+- [x] Anomalie bloquante signalée en recette (2026-12-06) : « destroy is not a function » à chaque clic. Cause : effet `useEffect(() => window.scrollTo(0, 0))` renvoyant la Promise de `scrollTo` (navigateurs récents), appelée par React comme nettoyage. Correction : effets à corps entre accolades et règle ESLint dédiée. Reproduite puis vérifiée par un test de fumée Chrome headless (21 contrôles, aucune erreur JavaScript), conservé hors dépôt.
 - [ ] Recette navigateur desktop/mobile (RECETTE.md, section V0.2.8.3).
 - [ ] Validation du lot par le propriétaire avant V0.2.8.4.
 

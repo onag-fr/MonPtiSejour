@@ -58,7 +58,9 @@ function Editor({
   const [draft, setDraft] = useState({ ...initial });
   const [baseline] = useState(() => JSON.stringify(initial));
   const dirty = JSON.stringify(draft) !== baseline;
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   const guard = useUnsavedChangesGuard(
     dirty,
