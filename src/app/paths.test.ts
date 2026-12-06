@@ -30,7 +30,7 @@ describe('adresses (AUD-11)', () => {
     ])
       expect(sectionOf(p)).toBe('Réservations');
     expect(sectionOf('/settings/backup')).toBe('Paramètres');
-    expect(sectionOf('/inconnue')).toBeUndefined();
+    expect(sectionOf('/unknown')).toBeUndefined();
     for (const [section, path] of Object.entries(sectionPaths))
       expect(sectionOf(path)).toBe(section);
   });

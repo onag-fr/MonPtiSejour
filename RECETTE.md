@@ -182,6 +182,6 @@ Adresses à vérifier (barre d’adresse du navigateur) : `/`, `/calendar`, `/re
 - Calendrier : clic sur un jour libre → `/reservations/new?date=…` avec la bonne date d’arrivée ; enregistrer revient au calendrier.
 - Détail → Modifier → Enregistrer revient au détail ; Supprimer revient à la page d’origine.
 - Filtres de la liste, filtres et mois du calendrier, horloge de démonstration : conservés en changeant de page.
-- Adresse inconnue (`/inconnue`, `/settings/xyz`) : retour à l’Accueil ou au menu des paramètres. Identifiant inconnu : message « Cette réservation n’existe plus ».
+- Adresse inconnue (exemples : `/unknown` → Accueil, `/settings/unknown` → menu des paramètres). Identifiant inconnu : message « Cette réservation n’existe plus ».
 - Protection (formulaire et paramètres, modifications non enregistrées) : confirmation en cliquant sur une entrée du menu, sur « Retour », sur le bouton Précédent du navigateur ; alerte du navigateur au rechargement ou à la fermeture. Annuler conserve la saisie ; confirmer l’abandonne. Aucune confirmation après enregistrement.
 - Mobile en HTTP local : adresses directes et rechargement fonctionnent.
