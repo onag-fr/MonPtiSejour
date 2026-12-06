@@ -60,7 +60,7 @@ AUD-02, AUD-08, AUD-09, AUD-10 : corrections réalisées le 5 décembre 2026 dan
 - Tests : 93 tests Vitest (dont 20 pour le dépôt : conflits à deux onglets, révision, abonnement) ; 100 assertions historiques inchangées.
 - Limites : pas de test automatisé de composant ni de navigateur (AUD-23) ; scénarios deux onglets vérifiés manuellement uniquement.
 
-AUD-11, AUD-21 : corrections réalisées le 5 décembre 2026 dans V0.2.8.3 (commit 94c062e), **en attente de recette navigateur et de validation propriétaire**.
+AUD-11, AUD-21 : corrections réalisées le 5 décembre 2026 dans V0.2.8.3 (commit 94c062e, correctif c0fa607), **clos le 6 décembre 2026** après recette navigateur conforme et validation par le propriétaire.
 - AUD-11 : routeur de données React Router (`createBrowserRouter`), adresses `/`, `/calendar`, `/reservations`, `/reservations/new[?date=]`, `/reservations/:id`, `/reservations/:id/edit`, `/settings`, `/settings/<rubrique>` ; adresse inconnue → Accueil, rubrique inconnue → menu. Historique, liens directs, rechargement. « Retour » : page précédente de l'application, sinon page parente. Fonctions d'adresse centralisées (`app/paths.ts`). Hébergement : réécriture vers `index.html` requise (DEPLOYMENT.md).
 - AUD-21 : `useUnsavedChangesGuard` (formulaire et paramètres) : navigation interne et Précédent/Suivant via `useBlocker`, rechargement et fermeture via `beforeunload` ; levée explicite après enregistrement. Les paramètres n'étaient protégés ni au changement de page ni à la fermeture.
 - Tests : adresses, correspondance menu, date de création, règle de blocage (98 tests Vitest au total) ; rendu HTML des 15 adresses identique aux écrans précédents ; `vite preview` sert les adresses profondes.
