@@ -1,7 +1,7 @@
 # AGENTS.md — Instructions permanentes
 
 ## Mission et sources de vérité
-MonPtiSéjour est une application de gestion de réservations d'hébergements. Lire `PROJECT.md`, `TECHNICAL_AUDIT.md`, `ROADMAP.md`, `README.md`, `QUALITE.md` et `DEPLOYMENT.md` avant toute intervention significative. Le code et les tests du dépôt priment pour les faits techniques ; les décisions validées par le propriétaire priment pour le périmètre. Signaler les contradictions plutôt que les résoudre silencieusement.
+MonPtiSéjour est une application de gestion de réservations d'hébergements. Lire `PROJECT.md`, `TECHNICAL_AUDIT.md`, `ROADMAP.md`, `README.md`, `QUALITE.md`, `DEPLOYMENT.md` et `CONFIDENTIALITE.md` avant toute intervention significative. Le code et les tests du dépôt priment pour les faits techniques ; les décisions validées par le propriétaire priment pour le périmètre. Signaler les contradictions plutôt que les résoudre silencieusement.
 
 ## Contraintes impératives
 - Phase actuelle : stabilisation V0.2.8.x. Feature freeze et design freeze : aucune nouvelle fonctionnalité ni refonte graphique sans accord explicite. Les corrections nécessaires d'accessibilité et de fiabilité sont documentées.

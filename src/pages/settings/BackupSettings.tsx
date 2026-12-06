@@ -21,8 +21,8 @@ export function BackupSettings({
     <>
       <InfoPanel title="Sauvegarde des données" icon="info">
         <p>
-          La sauvegarde contient toutes les réservations et les paramètres. Conservez-la en lieu
-          sûr.
+          La sauvegarde contient toutes les réservations et les paramètres. Le fichier contient
+          les données personnelles des voyageurs, non chiffrées : conservez-le en lieu sûr.
         </p>
         <button
           className="primary"
