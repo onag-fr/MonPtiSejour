@@ -18,7 +18,10 @@
     "format:check": "prettier --check src scripts package.json tsconfig.json eslint.config.mjs",
     "lint": "eslint src scripts",
     "typecheck": "tsc --noEmit",
-    "quality": "npm run format:check && npm run lint && npm run check"
+    "quality": "npm run format:check && npm run lint && npm run check",
+    "test:browser": "vite build && node scripts/test-browser.mjs",
+    "styles:capture": "vite build && node scripts/style-snapshot.mjs capture",
+    "styles:compare": "node scripts/style-snapshot.mjs compare"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

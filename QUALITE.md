@@ -15,6 +15,18 @@ npm audit --omit=dev
 
 `npm run format` réécrit les fichiers ; `npm run format:check` vérifie sans modifier. Ne pas utiliser `npm audit fix --force` sans analyser les changements.
 
+## Tests navigateur (depuis V0.2.8.4)
+
+Sans dépendance supplémentaire : Chrome ou Edge installé sur le poste, piloté en mode headless par le protocole DevTools (variable `CHROME_PATH` si le navigateur n'est pas trouvé). Profil temporaire vide : uniquement les données de démonstration.
+
+```powershell
+npm run test:browser                                    # build + test de fumée (navigation, historique, protection, enregistrement)
+npm run styles:capture -- <fichier.json>                # build + capture du rendu réel de 38 vues (bureau, mobile, impression)
+npm run styles:compare -- <avant.json> <après.json>     # liste chaque différence de style, position ou texte
+```
+
+`styles:capture` et `styles:compare` servent à prouver qu'une réorganisation CSS ne change rien, ou à lister exactement ce qu'une correction visuelle modifie. Ces commandes ne font pas partie de `npm run quality` (navigateur requis) ; les exécuter pour tout changement d'interface. Elles ne remplacent pas la recette manuelle.
+
 ## Fins de ligne
 
 Le fichier `.gitattributes` impose LF dans le dépôt et la copie de travail (`* text=auto eol=lf`), y compris sous Windows avec `core.autocrlf=true`. Sans cette règle, un clone Windows produit des fichiers CRLF et `format:check` échoue.

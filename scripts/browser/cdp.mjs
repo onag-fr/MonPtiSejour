@@ -1,0 +1,123 @@
+// Outillage de test navigateur sans dépendance : Chrome/Edge headless piloté par le protocole
+// DevTools (WebSocket natif de Node) et prévisualisation Vite du build (dist/).
+// Les tests utilisent un profil temporaire vide : uniquement les données de démonstration.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Chrome ou Edge : variable CHROME_PATH, sinon emplacements Windows usuels. */
+export function findChrome() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ].filter(Boolean);
+  const found = candidates.find((p) => existsSync(p));
+  if (!found) throw Error('Chrome ou Edge introuvable : définir CHROME_PATH.');
+  return found;
+}
+
+/** Démarre `vite preview` sur le build existant et attend qu'il réponde. */
+export async function startPreview(port) {
+  const proc = spawn(
+    process.execPath,
+    ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort'],
+    { stdio: 'ignore' },
+  );
+  const base = `http://localhost:${port}`;
+  for (let i = 0; i < 60; i++) {
+    try {
+      if ((await fetch(base)).ok) return { base, stop: () => proc.kill() };
+    } catch {
+      // pas encore prêt
+    }
+    await sleep(250);
+  }
+  proc.kill();
+  throw Error('vite preview ne répond pas (lancer `npm run build` au préalable).');
+}
+
+/** Lance un navigateur headless et ouvre une session DevTools sur son premier onglet. */
+export async function launchBrowser({ port = 9333 } = {}) {
+  const profile = mkdtempSync(join(tmpdir(), 'monptisejour-browser-'));
+  const proc = spawn(findChrome(), [
+    '--headless=new',
+    `--remote-debugging-port=${port}`,
+    `--user-data-dir=${profile}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    'about:blank',
+  ]);
+  let target;
+  for (let i = 0; i < 60 && !target; i++) {
+    await sleep(200);
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      target = list.find((t) => t.type === 'page');
+    } catch {
+      // pas encore prêt
+    }
+  }
+  if (!target) throw Error('Navigateur headless indisponible.');
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r));
+  let seq = 0;
+  const pending = new Map();
+  const listeners = [];
+  ws.addEventListener('message', ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.id && pending.has(m.id)) {
+      pending.get(m.id)(m);
+      pending.delete(m.id);
+    } else if (m.method) listeners.forEach((l) => l(m));
+  });
+  const send = (method, params = {}) =>
+    new Promise((resolve) => {
+      const id = ++seq;
+      pending.set(id, resolve);
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  const evaluate = async (expression) => {
+    const r = await send('Runtime.evaluate', {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (r.result?.exceptionDetails) throw Error(r.result.exceptionDetails.exception?.description);
+    return r.result?.result?.value;
+  };
+  await send('Runtime.enable');
+  await send('Page.enable');
+  return {
+    send,
+    evaluate,
+    on: (listener) => listeners.push(listener),
+    /** Navigation complète puis attente du premier titre de page. */
+    async goto(url) {
+      await send('Page.navigate', { url });
+      for (let i = 0; i < 50; i++) {
+        await sleep(200);
+        if (
+          await evaluate(
+            `location.href.startsWith(${JSON.stringify(url.split('?')[0])}) && !!document.querySelector('h1')`,
+          )
+        )
+          break;
+      }
+      await sleep(300);
+    },
+    async close() {
+      ws.close();
+      proc.kill();
+      await sleep(500);
+      rmSync(profile, { recursive: true, force: true });
+    },
+  };
+}

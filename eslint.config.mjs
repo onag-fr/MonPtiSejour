@@ -10,6 +10,11 @@ export default [
     files: ['scripts/**/*.cjs'],
     languageOptions: { globals: globals.node },
   },
+  {
+    ...js.configs.recommended,
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, WebSocket: 'readonly' } },
+  },
   ...tseslint.configs.recommended.map((config) => ({ ...config, files: ['src/**/*.{ts,tsx}'] })),
   {
     files: ['src/**/*.{ts,tsx}'],
