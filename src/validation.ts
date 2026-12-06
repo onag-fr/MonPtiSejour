@@ -1,6 +1,9 @@
 import { type Booking, endOf, fmt, nights, people, startOf, validDate, validTime } from './domain';
+import type { BookingPricing } from './finance';
 import {
   defaults,
+  validRateBp,
+  validTaxCollector,
   validSettings,
   type AccommodationOption,
   type PlatformConfig,
@@ -54,6 +57,8 @@ function pickSettings(s: Settings): Settings {
         color: p.color,
         active: p.active,
         ...('managementUrl' in p ? { managementUrl: p.managementUrl } : {}),
+        commissionRateBp: p.commissionRateBp,
+        taxCollector: p.taxCollector,
       }),
     ),
     options: s.options.map(
@@ -82,11 +87,80 @@ function pickBooking(r: Record<string, unknown>): Booking {
   ) as unknown as Booking;
   if ('vehicleCount' in r) b.vehicleCount = r.vehicleCount as number | null | undefined;
   if ('optionIds' in r) b.optionIds = [...(r.optionIds as string[])];
+  if (r.pricing !== undefined) b.pricing = pickPricing(r.pricing as BookingPricing);
   return b;
+}
+
+const PRICING_KEYS = [
+  'mode',
+  'weekdayRateCents',
+  'weekdayRateSource',
+  'weekendRateCents',
+  'weekendRateSource',
+  'actualNightsCents',
+  'discountKind',
+  'discountValue',
+  'cleaningCents',
+  'cleaningSource',
+  'extrasCents',
+  'otherFeesCents',
+  'commissionRateBp',
+  'commissionRateSource',
+  'commissionCents',
+  'commissionSource',
+  'taxStatus',
+  'taxCents',
+  'taxCollector',
+] as const;
+const pickPricing = (p: BookingPricing) =>
+  Object.fromEntries(PRICING_KEYS.map((k) => [k, p[k]])) as unknown as BookingPricing;
+const amount = (v: unknown, nullable: boolean) =>
+  (nullable && v === null) ||
+  (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.amountCents);
+const oneOf = (v: unknown, values: unknown[]) => values.includes(v);
+
+/** Contrôle de la tarification d'une réservation (V0.2.9.0) ; liste des anomalies. */
+export function pricingErrors(p: unknown): string[] {
+  if (!isRecord(p)) return ['tarification invalide'];
+  const e: string[] = [];
+  if (!oneOf(p.mode, ['auto', 'actual'])) e.push('mode de tarification invalide');
+  for (const k of [
+    'weekdayRateCents',
+    'weekendRateCents',
+    'actualNightsCents',
+    'cleaningCents',
+    'commissionCents',
+    'taxCents',
+  ])
+    if (!amount(p[k], true)) e.push(`montant « ${k} » invalide`);
+  for (const k of ['extrasCents', 'otherFeesCents'])
+    if (!amount(p[k], false)) e.push(`montant « ${k} » invalide`);
+  for (const k of [
+    'weekdayRateSource',
+    'weekendRateSource',
+    'cleaningSource',
+    'commissionRateSource',
+    'commissionSource',
+  ])
+    if (!oneOf(p[k], ['auto', 'manual'])) e.push(`origine « ${k} » invalide`);
+  if (!oneOf(p.discountKind, ['none', 'percent', 'amount'])) e.push('type de remise invalide');
+  else if (
+    !Number.isInteger(p.discountValue) ||
+    (p.discountValue as number) < 0 ||
+    (p.discountValue as number) >
+      (p.discountKind === 'percent' ? LIMITS.rateBp : LIMITS.amountCents)
+  )
+    e.push('remise invalide');
+  if (!validRateBp(p.commissionRateBp)) e.push('taux de commission invalide');
+  if (!oneOf(p.taxStatus, ['unknown', 'none', 'amount'])) e.push('statut de taxe invalide');
+  else if (p.taxStatus === 'amount' && p.taxCents === null) e.push('montant de taxe manquant');
+  if (!validTaxCollector(p.taxCollector)) e.push('collecteur de taxe invalide');
+  return e;
 }
 
 function bookingErrors(r: Record<string, unknown>, s: Settings): string[] {
   const e: string[] = [];
+  if (r.pricing !== undefined) e.push(...pricingErrors(r.pricing));
   if (typeof r.id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(r.id) || r.id.length > LIMITS.id)
     e.push('identifiant invalide');
   for (const [k, max] of Object.entries(BOOKING_TEXT)) {

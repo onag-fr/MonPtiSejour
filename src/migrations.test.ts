@@ -77,3 +77,52 @@ describe('migrate', () => {
     for (const input of [null, 'texte', 42, []]) expect(migrate(input).ok).toBe(false);
   });
 });
+
+describe('format 3 : tarification (V0.2.9.0)', () => {
+  const v2 = () => {
+    const settings: Record<string, unknown> = structuredClone(defaults);
+    delete settings.pricing;
+    settings.platforms = [
+      ...defaults.platforms.map(({ commissionRateBp: _c, taxCollector: _t, ...p }) => p),
+      { id: 'custom', name: 'Gîtes de France', color: '#123456', active: true },
+    ];
+    return { schemaVersion: 2, settings, bookings: [legacyBooking(1)] };
+  };
+
+  it('ajoute les tarifs et taux initiaux sans toucher aux réservations', () => {
+    const m = migrate(v2());
+    if (!m.ok) throw Error(m.error);
+    const s = m.value.settings as typeof defaults;
+    expect(s.pricing).toEqual({
+      weekdayNightCents: 12900,
+      weekendNightCents: 14900,
+      cleaningCents: 7000,
+    });
+    expect(s.platforms.map((p) => [p.id, p.commissionRateBp, p.taxCollector])).toEqual([
+      ['Airbnb', 1550, null],
+      ['Booking', 1500, null],
+      ['Direct', 0, 'host'],
+      ['custom', null, null],
+    ]);
+    expect((m.value.bookings as Record<string, unknown>[])[0]).not.toHaveProperty('pricing');
+  });
+
+  it('ne remplace jamais une valeur existante', () => {
+    const d = v2();
+    const s = d.settings as Record<string, unknown>;
+    s.pricing = { weekdayNightCents: 9900, weekendNightCents: null, cleaningCents: 0 };
+    (s.platforms as Record<string, unknown>[])[0].commissionRateBp = 300;
+    const m = migrate(d);
+    if (!m.ok) throw Error(m.error);
+    const out = m.value.settings as typeof defaults;
+    expect(out.pricing).toEqual(s.pricing);
+    expect(out.platforms[0].commissionRateBp).toBe(300);
+  });
+
+  it('migre les données locales et sauvegardes des formats 0, 1 et 2 vers le format 3', () => {
+    for (const schemaVersion of [undefined, 1, 2]) {
+      const m = migrate({ ...v2(), schemaVersion });
+      expect(m.ok && (m.value.settings as typeof defaults).pricing.cleaningCents).toBe(7000);
+    }
+  });
+});

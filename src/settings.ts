@@ -1,16 +1,48 @@
 import { LIMITS } from './limits';
+import type { TaxCollector } from './finance';
 export type PlatformConfig = {
   id: string;
   name: string;
   color: string;
   active: boolean;
   managementUrl?: string;
+  /** Taux de commission en points de base (1 550 = 15,50 %) ; null : non renseigné (V0.2.9.0). */
+  commissionRateBp: number | null;
+  /** Collecteur par défaut de la taxe de séjour ; null : non renseigné. */
+  taxCollector: TaxCollector | null;
+};
+/** Tarifs par défaut en centimes ; null : non renseigné, distinct de 0 (V0.2.9.0). */
+export type PricingDefaults = {
+  weekdayNightCents: number | null;
+  weekendNightCents: number | null;
+  cleaningCents: number | null;
 };
 export type AccommodationOption = {
   id: string;
   name: string;
   active: boolean;
 };
+/** Taux et collecteurs initiaux des plateformes d'origine, à vérifier (A13). */
+export const INITIAL_PLATFORM_PRICING: Record<
+  string,
+  Pick<PlatformConfig, 'commissionRateBp' | 'taxCollector'>
+> = {
+  Airbnb: { commissionRateBp: 1550, taxCollector: null },
+  Booking: { commissionRateBp: 1500, taxCollector: null },
+  Direct: { commissionRateBp: 0, taxCollector: 'host' },
+};
+const validCents = (v: unknown) =>
+  v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.amountCents);
+export function validPricingDefaults(p: PricingDefaults) {
+  return (
+    !!p &&
+    typeof p === 'object' &&
+    [p.weekdayNightCents, p.weekendNightCents, p.cleaningCents].every(validCents)
+  );
+}
+export const validRateBp = (v: unknown) =>
+  v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.rateBp);
+export const validTaxCollector = (v: unknown) => v === null || v === 'platform' || v === 'host';
 export const defaults = {
   appName: 'MonPtiSéjour',
   options: [] as AccommodationOption[],
@@ -27,10 +59,34 @@ export const defaults = {
   prep: 180,
   primary: '#52715f',
   nav: '#24332c',
+  // Valeurs initiales indicatives, à vérifier (décision A13).
+  pricing: {
+    weekdayNightCents: 12900,
+    weekendNightCents: 14900,
+    cleaningCents: 7000,
+  } as PricingDefaults,
   platforms: [
-    { id: 'Airbnb', name: 'Airbnb', color: '#ff5a5f', active: true },
-    { id: 'Booking', name: 'Booking', color: '#003580', active: true },
-    { id: 'Direct', name: 'Direct', color: '#52715f', active: true },
+    {
+      id: 'Airbnb',
+      name: 'Airbnb',
+      color: '#ff5a5f',
+      active: true,
+      ...INITIAL_PLATFORM_PRICING.Airbnb,
+    },
+    {
+      id: 'Booking',
+      name: 'Booking',
+      color: '#003580',
+      active: true,
+      ...INITIAL_PLATFORM_PRICING.Booking,
+    },
+    {
+      id: 'Direct',
+      name: 'Direct',
+      color: '#52715f',
+      active: true,
+      ...INITIAL_PLATFORM_PRICING.Direct,
+    },
   ] as PlatformConfig[],
 };
 export type Settings = typeof defaults;
@@ -78,6 +134,7 @@ export function validSettings(s: Settings) {
     [s.arrival, s.departure].every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) &&
     [s.primary, s.nav].every((c) => /^#[0-9a-f]{6}$/i.test(c)) &&
     validOptions(s.options) &&
+    validPricingDefaults(s.pricing) &&
     Array.isArray(s.platforms) &&
     s.platforms.length <= LIMITS.platforms &&
     s.platforms.every(
@@ -89,6 +146,8 @@ export function validSettings(s: Settings) {
         validName(p.name) &&
         typeof p.active === 'boolean' &&
         validManagementUrl(p.managementUrl) &&
+        validRateBp(p.commissionRateBp) &&
+        validTaxCollector(p.taxCollector) &&
         /^#[0-9a-f]{6}$/i.test(p.color),
     ) &&
     new Set(s.platforms.map((p) => p.id)).size === s.platforms.length &&

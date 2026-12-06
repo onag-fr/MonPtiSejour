@@ -120,6 +120,9 @@ export function PlatformsSettings({ s, change, data }: RubricProps) {
               name: 'Nouvelle plateforme ' + (s.platforms.length + 1),
               color: '#64748b',
               active: true,
+              // Nouvelle plateforme : taux et collecteur non renseignés (A13).
+              commissionRateBp: null,
+              taxCollector: null,
             },
           ])
         }

@@ -1,4 +1,4 @@
-import { migrateSettings, type Settings } from './settings';
+import { defaults, INITIAL_PLATFORM_PRICING, migrateSettings, type Settings } from './settings';
 
 /**
  * Version du format des données (LocalStorage et sauvegardes JSON), indépendante de la
@@ -7,8 +7,11 @@ import { migrateSettings, type Settings } from './settings';
  * - 1 : sauvegardes JSON jusqu'à V0.2.8.0 ; identifiants de réservation numériques, paramètres
  *   parfois sans `children` (avant V0.2.7.2) ni `options` (avant V0.2.7.4).
  * - 2 : identifiants de réservation textuels ; paramètres complets.
+ * - 3 : tarification (V0.2.9.0) : tarifs par défaut, commission et collecteur de taxe par
+ *   plateforme, tarification facultative des réservations. Les réservations existantes restent
+ *   sans tarification (statut financier « Non renseigné »).
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 type Rec = Record<string, unknown>;
 export const isRecord = (v: unknown): v is Rec =>
@@ -30,6 +33,34 @@ const steps: Record<number, (d: Rec) => Rec> = {
         )
       : d.bookings,
   }),
+  // Ajout non destructif : une valeur déjà présente n'est jamais remplacée ; les taux indicatifs
+  // ne concernent que les plateformes d'origine (identifiants Airbnb, Booking, Direct).
+  2: (d) => {
+    if (!isRecord(d.settings)) return d;
+    const s = d.settings;
+    return {
+      ...d,
+      settings: {
+        ...s,
+        pricing: s.pricing === undefined ? structuredClone(defaults.pricing) : s.pricing,
+        platforms: Array.isArray(s.platforms)
+          ? s.platforms.map((p) => {
+              if (!isRecord(p)) return p;
+              const initial = typeof p.id === 'string' ? INITIAL_PLATFORM_PRICING[p.id] : undefined;
+              return {
+                ...p,
+                commissionRateBp:
+                  p.commissionRateBp === undefined
+                    ? (initial?.commissionRateBp ?? null)
+                    : p.commissionRateBp,
+                taxCollector:
+                  p.taxCollector === undefined ? (initial?.taxCollector ?? null) : p.taxCollector,
+              };
+            })
+          : s.platforms,
+      },
+    };
+  },
 };
 
 /**

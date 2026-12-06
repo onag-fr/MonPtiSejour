@@ -141,6 +141,8 @@ describe('validateData — limites techniques (AUD-16)', () => {
         id: 'p' + i,
         name: 'P' + i,
         color: '#000000',
+        commissionRateBp: null,
+        taxCollector: null,
         active: true,
       }));
     const ok = { settings: { ...defaults, platforms: platforms(LIMITS.platforms) }, bookings: [] };
@@ -224,5 +226,86 @@ describe('summarize', () => {
     expect(summarize(list)).toHaveLength(21);
     expect(summarize(list)[20]).toBe('… et 5 autre(s).');
     expect(summarize(['a'])).toEqual(['a']);
+  });
+});
+
+describe('tarification (format 3, V0.2.9.0)', () => {
+  const pricing = {
+    mode: 'auto',
+    weekdayRateCents: 12900,
+    weekdayRateSource: 'auto',
+    weekendRateCents: 14900,
+    weekendRateSource: 'manual',
+    actualNightsCents: null,
+    discountKind: 'percent',
+    discountValue: 1000,
+    cleaningCents: 7000,
+    cleaningSource: 'auto',
+    extrasCents: 0,
+    otherFeesCents: 250,
+    commissionRateBp: 1550,
+    commissionRateSource: 'auto',
+    commissionCents: 7704,
+    commissionSource: 'manual',
+    taxStatus: 'amount',
+    taxCents: 1518,
+    taxCollector: 'host',
+  };
+
+  it('conserve à l’identique une tarification valide et retire les champs inconnus', () => {
+    const r = validateData(withBooking({ pricing: { ...pricing, inconnu: 1 } }));
+    expect(r.errors).toEqual([]);
+    expect(r.data?.bookings[5].pricing).toEqual(pricing);
+    expect(r.data?.bookings[0]).not.toHaveProperty('pricing');
+  });
+
+  it('refuse une tarification incohérente', () => {
+    const cases: [string, Record<string, unknown>, string][] = [
+      ['mode', { mode: 'autre' }, 'mode de tarification'],
+      ['montant négatif', { cleaningCents: -1 }, 'cleaningCents'],
+      ['montant décimal', { extrasCents: 1.5 }, 'extrasCents'],
+      ['montant excessif', { otherFeesCents: LIMITS.amountCents + 1 }, 'otherFeesCents'],
+      ['origine', { cleaningSource: 'ailleurs' }, 'cleaningSource'],
+      ['remise > 100 %', { discountValue: 10001 }, 'remise invalide'],
+      ['type de remise', { discountKind: 'cadeau' }, 'type de remise'],
+      ['taux', { commissionRateBp: 10001 }, 'taux de commission'],
+      ['taxe sans montant', { taxCents: null }, 'montant de taxe manquant'],
+      ['collecteur', { taxCollector: 'mairie' }, 'collecteur'],
+    ];
+    for (const [label, change, message] of cases) {
+      const r = validateData(withBooking({ pricing: { ...pricing, ...change } }));
+      expect(r.data, label).toBeUndefined();
+      expect(r.errors.join(' '), label).toContain(message);
+    }
+    expect(validateData(withBooking({ pricing: 'gratuit' })).errors.join(' ')).toContain(
+      'tarification invalide',
+    );
+  });
+
+  it('contrôle les paramètres de tarification', () => {
+    const bad = (s: unknown) => validateData({ settings: s, bookings: [] }).errors.length > 0;
+    expect(bad({ ...defaults, pricing: { ...defaults.pricing, cleaningCents: -5 } })).toBe(true);
+    expect(bad({ ...defaults, pricing: undefined })).toBe(true);
+    const platforms = (o: Record<string, unknown>) =>
+      defaults.platforms.map((p, i) => (i ? p : { ...p, ...o }));
+    expect(bad({ ...defaults, platforms: platforms({ commissionRateBp: 15.5 }) })).toBe(true);
+    expect(bad({ ...defaults, platforms: platforms({ taxCollector: 'mairie' }) })).toBe(true);
+    expect(bad({ ...defaults, platforms: platforms({ commissionRateBp: null }) })).toBe(false);
+    const ok = validateData({
+      settings: {
+        ...defaults,
+        pricing: { weekdayNightCents: null, weekendNightCents: 0, cleaningCents: 0 },
+      },
+      bookings: [],
+    });
+    expect(ok.data?.settings.pricing).toEqual({
+      weekdayNightCents: null,
+      weekendNightCents: 0,
+      cleaningCents: 0,
+    });
+    expect(ok.data?.settings.platforms[0]).toMatchObject({
+      commissionRateBp: 1550,
+      taxCollector: null,
+    });
   });
 });

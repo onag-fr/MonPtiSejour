@@ -20,6 +20,7 @@ export default defineConfig({
         'src/settings.ts',
         'src/sectionExport.ts',
         'src/repositories/localStorageRepository.ts',
+        'src/repositories/tableStorageModel.ts',
         'src/app/paths.ts',
       ],
       reporter: ['text', 'html'],

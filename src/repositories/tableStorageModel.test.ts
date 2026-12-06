@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import {
+  entityErrors,
+  fromEntities,
+  keyErrors,
+  TABLE_LIMITS,
+  toEntities,
+} from './tableStorageModel';
+import { defaults } from '../settings';
+import { seed, type Booking } from '../domain';
+import type { BookingPricing } from '../finance';
+import { LIMITS } from '../limits';
+
+const pricing: BookingPricing = {
+  mode: 'auto',
+  weekdayRateCents: 12900,
+  weekdayRateSource: 'auto',
+  weekendRateCents: null,
+  weekendRateSource: 'manual',
+  actualNightsCents: null,
+  discountKind: 'amount',
+  discountValue: 1500,
+  cleaningCents: 0,
+  cleaningSource: 'manual',
+  extrasCents: 0,
+  otherFeesCents: 250,
+  commissionRateBp: 1550,
+  commissionRateSource: 'auto',
+  commissionCents: null,
+  commissionSource: 'auto',
+  taxStatus: 'unknown',
+  taxCents: null,
+  taxCollector: null,
+};
+const data = () => ({
+  settings: {
+    ...structuredClone(defaults),
+    options: [{ id: 'bed', name: 'Lit bébé', active: false }],
+    pricing: { weekdayNightCents: 12900, weekendNightCents: null, cleaningCents: 0 },
+  },
+  bookings: [
+    { ...seed[0], optionIds: ['bed'], vehicleCount: 0, pricing },
+    { ...seed[1], pricing: { ...pricing, taxStatus: 'amount', taxCents: 0, taxCollector: 'host' } },
+    seed[2],
+  ] as Booking[],
+});
+
+describe('modèle Azure Table Storage (préparation V0.3.x)', () => {
+  it('fait l’aller-retour sans perte (nulls, zéros, options, tarification)', () => {
+    const d = data();
+    const entities = toEntities(d, 'les-chambres-des-secrets');
+    expect(entities.map((e) => e.RowKey)).toEqual([
+      'settings',
+      'booking_1',
+      'booking_2',
+      'booking_3',
+    ]);
+    expect(fromEntities(entities)).toEqual(d);
+  });
+
+  it('produit des entités plates conformes aux contraintes du service', () => {
+    for (const e of toEntities(data(), 'les-chambres-des-secrets')) {
+      expect(entityErrors(e), e.RowKey).toEqual([]);
+      for (const v of Object.values(e)) expect(['string', 'number', 'boolean']).toContain(typeof v);
+    }
+  });
+
+  it('respecte les limites avec des valeurs maximales de l’application', () => {
+    const d = data();
+    d.settings.platforms = Array.from({ length: LIMITS.platforms }, (_, i) => ({
+      id: 'p'.repeat(LIMITS.id - 3) + i,
+      name: 'n'.repeat(LIMITS.name),
+      color: '#000000',
+      active: true,
+      managementUrl: 'https://example.com/' + 'u'.repeat(LIMITS.url - 20),
+      commissionRateBp: LIMITS.rateBp,
+      taxCollector: 'platform',
+    }));
+    d.bookings = [
+      {
+        ...seed[0],
+        id: 'x'.repeat(LIMITS.id),
+        name: 'n'.repeat(LIMITS.name),
+        reference: 'r'.repeat(LIMITS.reference),
+        welcome: 'w'.repeat(LIMITS.welcome),
+        notes: 'é'.repeat(LIMITS.notes),
+        pricing: { ...pricing, extrasCents: LIMITS.amountCents },
+      },
+    ];
+    const errors = toEntities(d, 'p').flatMap(entityErrors);
+    // Les plateformes au maximum dépassent 64 Kio dans un seul champ : à scinder côté backend.
+    expect(errors).toEqual(['texte trop long : platformsJson']);
+  });
+
+  it('exclut le logo, destiné à Azure Blob Storage', () => {
+    const d = data();
+    d.settings.logo = 'data:image/png;base64,' + 'A'.repeat(3_000_000);
+    const [settings] = toEntities(d, 'p');
+    expect(settings).not.toHaveProperty('logo');
+    expect(settings.hasLogo).toBe(true);
+    expect(entityErrors(settings)).toEqual([]);
+    expect(fromEntities(toEntities(d, 'p'), 'blob').settings.logo).toBe('blob');
+  });
+
+  it('détecte les clés et entités invalides', () => {
+    expect(keyErrors('booking_1')).toEqual([]);
+    for (const bad of [
+      'a/b',
+      'a#b',
+      'a?b',
+      'a' + String.fromCharCode(92) + 'b',
+      'a' + String.fromCharCode(10),
+    ])
+      expect(keyErrors(bad), JSON.stringify(bad)).toEqual(['caractère interdit']);
+    expect(keyErrors('')).toEqual(['clé vide']);
+    expect(keyErrors('k'.repeat(TABLE_LIMITS.keyChars + 1))).toEqual(['clé trop longue']);
+    expect(
+      entityErrors({ PartitionKey: 'p', RowKey: 'r', objet: { a: 1 }, n: Number.NaN }),
+    ).toEqual(['type non pris en charge : objet', 'nombre invalide : n']);
+    const many = Object.fromEntries(
+      Array.from({ length: TABLE_LIMITS.properties + 1 }, (_, i) => ['p' + i, i]),
+    );
+    expect(entityErrors({ PartitionKey: 'p', RowKey: 'r', ...many })).toContain(
+      'trop de propriétés',
+    );
+    const huge = Object.fromEntries(
+      Array.from({ length: 40 }, (_, i) => ['t' + i, 'x'.repeat(30_000)]),
+    );
+    expect(entityErrors({ PartitionKey: 'p', RowKey: 'r', ...huge })).toContain(
+      'entité trop volumineuse',
+    );
+    expect(() => fromEntities([])).toThrow('Entité de paramètres absente.');
+  });
+});
+
+describe('modèle Azure Table Storage : cas limites', () => {
+  it('signale des clés invalides dans une entité', () => {
+    expect(entityErrors({ PartitionKey: 'a/b', RowKey: '' })).toEqual([
+      'PartitionKey : caractère interdit',
+      'RowKey : clé vide',
+    ]);
+    expect(entityErrors({ RowKey: 'r' })).toEqual(['PartitionKey : clé vide']);
+    expect(keyErrors('a' + String.fromCharCode(130))).toEqual(['caractère interdit']);
+    expect(keyErrors('é-ü_1')).toEqual([]);
+  });
+
+  it('conserve une réservation sans liste d’options ni tarification', () => {
+    const { optionIds: _o, ...withoutOptions } = seed[3];
+    const d = { settings: structuredClone(defaults), bookings: [withoutOptions as Booking] };
+    const back = fromEntities(toEntities(d, 'p'));
+    expect(back.bookings[0]).toEqual(withoutOptions);
+    expect(back.bookings[0]).not.toHaveProperty('optionIds');
+    expect(back.bookings[0]).not.toHaveProperty('pricing');
+  });
+});

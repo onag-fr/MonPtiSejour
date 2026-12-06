@@ -18,4 +18,8 @@ export const LIMITS = {
   id: 64,
   /** Adultes, enfants, bébés et véhicules d'une réservation. */
   count: 1000,
+  /** Montant maximal d'un champ financier, en centimes (1 000 000 €). */
+  amountCents: 100_000_000,
+  /** Taux maximal en points de base (100 %). */
+  rateBp: 10_000,
 } as const;
