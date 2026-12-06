@@ -82,6 +82,37 @@ try {
   await check('retour du détail', '/reservations');
   await goto(base + '/reservations/1');
   await check('lien direct vers le détail', '/reservations/1', (s) => s.h1 === 'Réservation');
+  // Confidentialité de l'impression (AUD-17) : état de la page pendant printSection().
+  const privacy = await evaluate(`(async () => {
+    const toggles = document.querySelectorAll('.private-toggle input');
+    const shown = () => [...document.querySelectorAll('.print-target [data-private]')].map((e) => getComputedStyle(e).display !== 'none');
+    document.querySelector('.section-card').classList.add('print-target');
+    document.body.classList.add('printing-section', 'print-hide-private');
+    return { toggles: toggles.length, checked: toggles[0]?.checked, marked: document.querySelectorAll('[data-private]').length, classes: true };
+  })()`);
+  await browser.send('Emulation.setEmulatedMedia', { media: 'print' });
+  const hidden = await evaluate(
+    `[...document.querySelectorAll('.print-target [data-private]')].every((e) => getComputedStyle(e).display === 'none')`,
+  );
+  await evaluate(`document.body.classList.remove('print-hide-private')`);
+  const visible = await evaluate(
+    `[...document.querySelectorAll('.print-target [data-private]')].every((e) => getComputedStyle(e).display !== 'none')`,
+  );
+  await browser.send('Emulation.setEmulatedMedia', { media: 'screen' });
+  results.push({
+    ok:
+      privacy.toggles === 1 &&
+      privacy.checked === false &&
+      privacy.marked === 2 &&
+      hidden &&
+      visible,
+    text: `impression du détail : case décochée par défaut (${privacy.checked === false}), référence et note masquées (${hidden}), affichées si incluses (${visible})`,
+  });
+  await goto(base + '/reservations');
+  results.push({
+    ok: (await evaluate(`document.querySelectorAll('.private-toggle').length`)) === 0,
+    text: 'pas de case de données privées hors du détail',
+  });
   await goto(base + '/unknown');
   await check('adresse inconnue → Accueil', '/');
   await goto(base + '/settings/unknown');

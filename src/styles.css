@@ -1614,6 +1614,14 @@ textarea:focus-visible {
   flex-wrap: wrap;
   margin-left: auto;
 }
+.private-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #626b65;
+  font-size: 13px;
+  cursor: pointer;
+}
 .section-actions button {
   display: inline-flex;
   align-items: center;
@@ -1694,6 +1702,9 @@ textarea:focus-visible {
   .print-target .print-heading {
     display: block;
     margin-bottom: 12px;
+  }
+  body.print-hide-private .print-target [data-private] {
+    display: none !important;
   }
   .print-target .section-header-actions,
   .print-target .list-filter-bar,

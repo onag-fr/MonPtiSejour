@@ -7,16 +7,19 @@ export function SectionActions({
   printSection,
 }: {
   data: SectionData;
-  printSection: () => void;
+  printSection: (includePrivate: boolean) => void;
 }) {
   const settings = useSettings();
   const [preview, setPreview] = useState(false),
     [privateData, setPrivateData] = useState(false),
     [message, setMessage] = useState('');
+  const hasPrivate = !!data.privateColumns?.length;
   const dialog = useRef<HTMLDialogElement>(null),
     text = shareText(data, privateData, settings);
   const download = () => {
-    const url = URL.createObjectURL(new Blob([csv(data)], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(
+      new Blob([csv(data, privateData)], { type: 'text/csv;charset=utf-8' }),
+    );
     const a = document.createElement('a');
     a.href = url;
     a.download = `${settings.propertyName.replace(/[^a-zA-Z0-9]+/g, '-')}-${data.title
@@ -53,11 +56,22 @@ export function SectionActions({
   return (
     <>
       <div className="section-actions">
+        {hasPrivate && (
+          // Choix commun à l'impression, au CSV et au partage ; exclusion par défaut (AUD-17).
+          <label className="private-toggle">
+            <input
+              type="checkbox"
+              checked={privateData}
+              onChange={(e) => setPrivateData(e.target.checked)}
+            />
+            Inclure la référence et les notes
+          </label>
+        )}
         <button
           type="button"
           title="Imprimer la section"
           aria-label="Imprimer la section"
-          onClick={printSection}
+          onClick={() => printSection(privateData)}
         >
           <Printer size={18} />
         </button>
@@ -74,7 +88,6 @@ export function SectionActions({
           title="Partager les informations"
           aria-label="Partager les informations"
           onClick={() => {
-            setPrivateData(false);
             setMessage('');
             setPreview(true);
             dialog.current?.showModal();
@@ -92,7 +105,7 @@ export function SectionActions({
         </div>
         {preview && (
           <>
-            {!!data.privateColumns?.length && (
+            {hasPrivate && (
               <label>
                 <input
                   type="checkbox"

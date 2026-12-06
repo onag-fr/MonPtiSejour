@@ -48,10 +48,20 @@ export function bookingData(
     privateColumns: detail ? [8, 10] : [],
   };
 }
-export function csv(data: SectionData) {
+/**
+ * CSV UTF-8 avec BOM, s\u00E9parateur point-virgule, protection contre l'injection de formules.
+ * Colonnes priv\u00E9es (r\u00E9f\u00E9rence, notes) exclues sauf inclusion explicite (AUD-17). Param\u00E8tre
+ * obligatoire pour TypeScript ; repli \u00AB inclure \u00BB r\u00E9serv\u00E9 au script historique test-export.cjs.
+ */
+export function csv(data: SectionData, includePrivate: boolean) {
+  const include = includePrivate ?? true;
+  const keep = (_: string, i: number) => include || !data.privateColumns?.includes(i);
   const cell = (s: string) =>
     '"' + (/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
-  return '\uFEFF' + [data.headers, ...data.rows].map((r) => r.map(cell).join(';')).join('\r\n');
+  return (
+    '\uFEFF' +
+    [data.headers, ...data.rows].map((r) => r.filter(keep).map(cell).join(';')).join('\r\n')
+  );
 }
 export function shareText(data: SectionData, includePrivate: boolean, s: Settings) {
   return [
