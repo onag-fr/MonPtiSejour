@@ -57,7 +57,7 @@ export function AppearanceSettings({ s, setS, change }: RubricProps) {
             Réservations · Paramètres
           </div>
           <div className="preview-panel">
-            <b>Le gîte est actuellement</b>
+            <b>L’hébergement est actuellement</b>
             <p style={{ color: '#247650' }}>Disponible</p>
             <span className="preview-action" style={{ background: s.primary, color: 'white' }}>
               + Créer une réservation

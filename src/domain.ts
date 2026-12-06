@@ -5,7 +5,6 @@ import { settings as legacySettings, defaults, validOptionIds, type Settings } f
  * (scripts/*.cjs) jusqu'à leur migration vers Vitest (lot 0.2.8.6).
  */
 const rules = (s: Settings | undefined): Settings => s ?? legacySettings;
-export const platforms = ['Airbnb', 'Booking', 'Direct'];
 export type Platform = string;
 export interface Booking {
   id: string;

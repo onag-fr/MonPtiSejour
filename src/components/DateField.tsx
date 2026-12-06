@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { CalendarDays } from 'lucide-react';
-import { iso, fmt } from '../domain';
+import { iso, fmt, nightLabel } from '../domain';
+import { useSettings } from '../app/SettingsContext';
 export function DateField({
   label,
   value,
@@ -18,6 +19,7 @@ export function DateField({
   };
   onChange: (v: string) => void;
 }) {
+  const settings = useSettings();
   const [open, setOpen] = useState(false),
     [month, setMonth] = useState(new Date((min && value < min ? min : value) + 'T12:00'));
   const ref = useRef<HTMLDivElement>(null);
@@ -133,8 +135,8 @@ export function DateField({
                   <i className="occupied-pm" /> Après-midi réservé
                 </span>
                 <small>
-                  Les dates non sélectionnables tiennent compte des horaires et des deux nuits
-                  minimum.
+                  Les dates non sélectionnables tiennent compte des horaires et de la durée minimale
+                  du séjour ({nightLabel(settings.minNights)}).
                 </small>
               </div>
             )}

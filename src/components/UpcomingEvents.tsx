@@ -69,7 +69,8 @@ export function UpcomingEvents({
                     <div className={'event-rotation ' + (rotation < settings.prep ? 'short' : '')}>
                       <Clock size={16} />
                       <span>
-                        <strong>{formatPreparationDuration(rotation)}</strong> pour préparer le gîte
+                        <strong>{formatPreparationDuration(rotation)}</strong> pour préparer
+                        l’hébergement
                         {rotation < settings.prep ? ' · Attention : temps insuffisant' : ''}
                       </span>
                     </div>

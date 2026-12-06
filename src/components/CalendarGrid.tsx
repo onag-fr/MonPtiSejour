@@ -66,7 +66,7 @@ export function CalendarGrid({
                   return (
                     <button
                       key={r.id}
-                      className={`calendar-band ${r.platform} ${short ? 'short' : ''} ${s.arrival ? 'starts' : ''} ${s.departure ? 'ends' : ''}`}
+                      className={`calendar-band ${short ? 'short' : ''} ${s.arrival ? 'starts' : ''} ${s.departure ? 'ends' : ''}`}
                       style={{
                         background: platformColor(r.platform, settings),
                         color: 'white',

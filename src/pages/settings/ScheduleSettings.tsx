@@ -31,12 +31,12 @@ export function ScheduleSettings({ s, change }: RubricProps) {
       {timeField('arrival', 'Heure d’arrivée par défaut', LogIn)}
       {timeField('departure', 'Heure de départ par défaut', LogOut)}
       <SettingsField
-        label="Temps minimal de préparation du gîte"
+        label="Temps minimal de préparation de l’hébergement"
         Icon={Timer}
         description="Déclenche une alerte si le temps disponible est insuffisant."
       >
         <select
-          aria-label="Temps minimal de préparation du gîte"
+          aria-label="Temps minimal de préparation de l’hébergement"
           value={s.prep}
           onChange={(e) => change('prep', Number(e.target.value))}
         >

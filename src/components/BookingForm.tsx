@@ -133,7 +133,7 @@ export function BookingForm({
               Array.from({ length: Math.max(settings.babies, r.babies) + 1 }, (_, i) => i),
             )}
           </div>
-          <p className="muted">Bébés hors capacité maximale — lit bébé disponible à la demande.</p>
+          <p className="muted">Bébés hors capacité maximale.</p>
           <p className={'form-feedback ' + (guestError ? 'error' : 'ok')}>
             {guestError || 'Capacité d’accueil respectée (hors bébés).'}
           </p>

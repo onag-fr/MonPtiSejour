@@ -33,14 +33,14 @@ export function HomePage({
   const future = sorted.filter((r) => status(r, now) === 'future');
   const situationLabel = current ? 'Occupé' : turn ? 'En préparation' : 'Disponible';
   const situationData = bookingData(
-    'Le gîte est actuellement',
+    'L’hébergement est actuellement',
     situationStay ? [situationStay] : [],
     now,
-    `${situationLabel} · ${date} ${time}${turn && remainingMinutes !== null ? ' · Encore ' + formatPreparationDuration(remainingMinutes) + ' pour préparer le gîte' : ''}`,
+    `${situationLabel} · ${date} ${time}${turn && remainingMinutes !== null ? ' · Encore ' + formatPreparationDuration(remainingMinutes) + ' pour préparer l’hébergement' : ''}`,
     false,
     config,
   );
-  situationData.headers.unshift('État du gîte', 'Temps de préparation restant');
+  situationData.headers.unshift('État de l’hébergement', 'Temps de préparation restant');
   situationData.rows = situationData.rows.length
     ? situationData.rows.map((r) => [
         situationLabel,
@@ -72,7 +72,11 @@ export function HomePage({
           Réinitialiser
         </button>
       </div>
-      <SectionCard title="Le gîte est actuellement" className="situation" data={situationData}>
+      <SectionCard
+        title="L’hébergement est actuellement"
+        className="situation"
+        data={situationData}
+      >
         <div
           className="state-title"
           style={{ color: current ? '#245ba6' : turn ? '#946018' : '#247650' }}
@@ -84,7 +88,7 @@ export function HomePage({
             {!current && turn && remainingMinutes !== null && (
               <p className="guest-info rotation-remaining">
                 Encore <strong>{formatPreparationDuration(remainingMinutes)}</strong> pour préparer
-                le gîte
+                l’hébergement
               </p>
             )}
             <ReservationRow r={situationStay} now={now} open={() => open(situationStay)} summary />
