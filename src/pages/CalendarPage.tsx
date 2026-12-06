@@ -1,4 +1,5 @@
 import { useSettings } from '../app/SettingsContext';
+import { DEMO_MODE } from '../app/mode';
 import { type Booking, type Platform, iso, monthMetrics } from '../domain';
 import { bookingData } from '../sectionExport';
 import { SectionCard } from '../components/SectionCard';
@@ -22,7 +23,7 @@ export function CalendarPage({
   /** Réservations triées par arrivée. */
   sorted: Booking[];
   now: string;
-  /** Date courante (démonstration). */
+  /** Date courante de l'hébergement. */
   date: string;
   month: Date;
   setMonth: (d: Date) => void;
@@ -97,7 +98,7 @@ export function CalendarPage({
         )}
         action={
           <button onClick={() => setMonth(new Date(date.slice(0, 7) + '-01T12:00'))}>
-            Aujourd’hui (démo)
+            {DEMO_MODE ? 'Aujourd’hui (démo)' : 'Aujourd’hui'}
           </button>
         }
       >

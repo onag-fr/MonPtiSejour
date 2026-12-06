@@ -34,7 +34,7 @@ export type SaveResult =
  * refusé si les données ont été modifiées ailleurs depuis (autre onglet), sauf `force`.
  */
 export interface DataRepository {
-  /** Lit les données sans rien écrire ; données de démonstration si rien n'est enregistré. */
+  /** Lit les données sans rien écrire ; données initiales (installation vide) si rien n'est enregistré. */
   load(): LoadResult;
   save(data: Data, options?: { force?: boolean }): SaveResult;
   /** Prévient lorsque les données sont modifiées ailleurs ; retourne la fonction de désabonnement. */

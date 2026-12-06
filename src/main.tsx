@@ -6,10 +6,16 @@ import { SCHEMA_VERSION } from './migrations';
 import { createLocalStorageRepository } from './repositories/localStorageRepository';
 import { SettingsContext } from './app/SettingsContext';
 import { App } from './app/App';
+import { DEMO_MODE, DEMO_STORAGE_KEY, demoData } from './app/mode';
 import { RecoveryScreen } from './components/RecoveryScreen';
 
 const root = createRoot(document.getElementById('root')!);
-const repository = createLocalStorageRepository();
+// Démonstration : données fictives et stockage distinct ; sinon installation vide (AUD-05).
+const repository = createLocalStorageRepository(
+  undefined,
+  undefined,
+  DEMO_MODE ? { key: DEMO_STORAGE_KEY, initial: demoData } : {},
+);
 const start = repository.load();
 if (start.ok) {
   const { data, raw, from } = start;

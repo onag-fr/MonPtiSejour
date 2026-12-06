@@ -24,11 +24,19 @@ export function findChrome() {
   return found;
 }
 
-/** Démarre `vite preview` sur le build existant et attend qu'il réponde. */
-export async function startPreview(port) {
+/** Démarre `vite preview` sur un build existant (dist/ ou dist-demo/) et attend qu'il réponde. */
+export async function startPreview(port, outDir = 'dist') {
   const proc = spawn(
     process.execPath,
-    ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort'],
+    [
+      'node_modules/vite/bin/vite.js',
+      'preview',
+      '--port',
+      String(port),
+      '--strictPort',
+      '--outDir',
+      outDir,
+    ],
     { stdio: 'ignore' },
   );
   const base = `http://localhost:${port}`;

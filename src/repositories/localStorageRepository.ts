@@ -1,4 +1,3 @@
-import { seed } from '../domain';
 import { defaults } from '../settings';
 import { SCHEMA_VERSION } from '../migrations';
 import { analyzeContent, DataError, type Data } from '../dataContent';
@@ -36,6 +35,14 @@ export function revisionOf(raw: string | null): number {
   }
 }
 
+export type RepositoryOptions = {
+  /** Clé de stockage ; la démonstration utilise une clé distincte des données réelles. */
+  key?: string;
+  /** Données d'une installation vide (AUD-05) : paramètres initiaux, aucune réservation. */
+  initial?: () => Data;
+};
+export const emptyData = (): Data => ({ settings: structuredClone(defaults), bookings: [] });
+
 /**
  * Dépôt LocalStorage. Stockage et événements sont résolus à chaque appel, ce qui permet
  * d'injecter des versions factices dans les tests.
@@ -47,12 +54,14 @@ export function revisionOf(raw: string | null): number {
 export function createLocalStorageRepository(
   storage: () => StorageLike = () => localStorage,
   events: () => StorageEvents = () => window,
+  { key = STORAGE_KEY, initial = emptyData }: RepositoryOptions = {},
 ): DataRepository {
+  const backupKey = (from: number) => `${key}:avant-migration-format-${from}`;
   /** Révision des données actuellement chargées dans cet onglet ; null avant toute lecture. */
   let known: number | null = null;
   const readRaw = () => {
     try {
-      return storage().getItem(STORAGE_KEY);
+      return storage().getItem(key);
     } catch {
       return null;
     }
@@ -60,15 +69,10 @@ export function createLocalStorageRepository(
   return {
     load(): LoadResult {
       try {
-        const raw = storage().getItem(STORAGE_KEY);
+        const raw = storage().getItem(key);
         if (!raw) {
           known = 0;
-          return {
-            ok: true,
-            data: { settings: structuredClone(defaults), bookings: structuredClone(seed) },
-            from: SCHEMA_VERSION,
-            raw: null,
-          };
+          return { ok: true, data: initial(), from: SCHEMA_VERSION, raw: null };
         }
         const { data, from } = analyzeContent(raw, false, 'Données locales');
         known = revisionOf(raw);
@@ -84,12 +88,12 @@ export function createLocalStorageRepository(
     },
     save(d: Data, { force = false } = {}): SaveResult {
       try {
-        const current = revisionOf(storage().getItem(STORAGE_KEY));
+        const current = revisionOf(storage().getItem(key));
         if (!force && current !== known)
           return { ok: false, conflict: true, message: CONFLICT_MESSAGE };
         const revision = Math.max(current, known ?? 0) + 1;
         storage().setItem(
-          STORAGE_KEY,
+          key,
           JSON.stringify({
             schemaVersion: SCHEMA_VERSION,
             revision,
@@ -106,7 +110,7 @@ export function createLocalStorageRepository(
     subscribe(listener: () => void) {
       const onStorage = (e: StorageEvent) => {
         // key null : stockage vidé (localStorage.clear) dans un autre onglet.
-        if (e.key === STORAGE_KEY || e.key === null) listener();
+        if (e.key === key || e.key === null) listener();
       };
       events().addEventListener('storage', onStorage);
       return () => events().removeEventListener('storage', onStorage);
@@ -114,7 +118,7 @@ export function createLocalStorageRepository(
     readRaw,
     reset(): SaveResult {
       try {
-        storage().removeItem(STORAGE_KEY);
+        storage().removeItem(key);
         known = 0;
         return { ok: true };
       } catch {
@@ -123,8 +127,7 @@ export function createLocalStorageRepository(
     },
     preserveBeforeMigration(raw: string, from: number) {
       try {
-        if (storage().getItem(preMigrationKey(from)) === null)
-          storage().setItem(preMigrationKey(from), raw);
+        if (storage().getItem(backupKey(from)) === null) storage().setItem(backupKey(from), raw);
         return true;
       } catch {
         return false;

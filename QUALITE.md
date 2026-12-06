@@ -19,13 +19,15 @@ npm audit --omit=dev
 
 Sans dépendance supplémentaire : Chrome ou Edge installé sur le poste, piloté en mode headless par le protocole DevTools (variable `CHROME_PATH` si le navigateur n'est pas trouvé). Profil temporaire vide : uniquement les données de démonstration.
 
+Mode démonstration (depuis V0.2.8.5) : `npm run dev:demo` lance l'application avec les données fictives et l'horloge simulée, dans un stockage distinct des données réelles. `npm run dev` et `npm run build` produisent toujours l'application normale (installation vide, horloge réelle de l'hébergement). Les tests navigateur utilisent le build de démonstration (`dist-demo/`) et vérifient aussi le mode normal.
+
 ```powershell
-npm run test:browser                                    # build + test de fumée (navigation, historique, protection, enregistrement)
+npm run test:browser                                    # builds normal et démonstration + test de fumée (navigation, historique, protection, enregistrement, modes)
 npm run styles:capture -- <fichier.json>                # build + capture du rendu réel de 38 vues (bureau, mobile, impression)
 npm run styles:compare -- <avant.json> <après.json>     # liste chaque différence de style, position ou texte
 ```
 
-`styles:capture` et `styles:compare` servent à prouver qu'une réorganisation CSS ne change rien, ou à lister exactement ce qu'une correction visuelle modifie. Ces commandes ne font pas partie de `npm run quality` (navigateur requis) ; les exécuter pour tout changement d'interface. Elles ne remplacent pas la recette manuelle.
+Option `-- <fichier.json> --remove "<sélecteur>"` de `styles:capture` : retire des éléments avant la mesure (par exemple un bandeau ajouté) pour vérifier que le reste est inchangé. `styles:capture` et `styles:compare` servent à prouver qu'une réorganisation CSS ne change rien, ou à lister exactement ce qu'une correction visuelle modifie. Ces commandes ne font pas partie de `npm run quality` (navigateur requis) ; les exécuter pour tout changement d'interface. Elles ne remplacent pas la recette manuelle.
 
 ## Fins de ligne
 

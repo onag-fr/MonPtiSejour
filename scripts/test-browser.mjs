@@ -3,7 +3,9 @@
 // `npm run test:browser`). Données de démonstration uniquement (profil temporaire vide).
 import { launchBrowser, sleep, startPreview } from './browser/cdp.mjs';
 
-const preview = await startPreview(4799);
+// Suite principale sur le build de démonstration (données fictives, horloge simulée).
+const preview = await startPreview(4799, 'dist-demo');
+let normal;
 const browser = await launchBrowser({ port: 9333 });
 const { base } = preview;
 const errors = [];
@@ -59,6 +61,14 @@ const check = async (label, expectedPath, extra = () => true) => {
 try {
   await goto(base + '/');
   await check('Accueil', '/');
+  results.push({
+    ok:
+      (
+        await evaluate(`document.querySelector('.notice[role="note"]')?.innerText ?? ''`)
+      ).startsWith('Mode démonstration') &&
+      (await evaluate(`!!document.querySelector('.demo-clock')`)),
+    text: 'démonstration : bandeau et horloge simulée affichés',
+  });
   for (const [label, path] of [
     ['Calendrier', '/calendar'],
     ['Réservations', '/reservations'],
@@ -248,9 +258,44 @@ try {
     '/reservations',
     () => dialogs.length === 6,
   );
+
+  // Mode normal (AUD-04, AUD-05) : installation vide, horloge réelle de l'hébergement.
+  normal = await startPreview(4798, 'dist');
+  const paris = (options) =>
+    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', ...options }).format(new Date());
+  await goto(normal.base + '/');
+  const home = await evaluate(
+    `({ demoClock: !!document.querySelector('.demo-clock'), banner: !!document.querySelector('.notice[role="note"]'), text: document.body.innerText })`,
+  );
+  results.push({
+    ok:
+      !home.demoClock &&
+      !home.banner &&
+      home.text.includes('Aucune réservation à venir.') &&
+      home.text.includes('Disponible'),
+    text: 'mode normal : installation vide, sans horloge ni bandeau de démonstration',
+  });
+  await goto(normal.base + '/calendar');
+  const month = await evaluate(
+    `document.querySelector('.month-label').innerText.trim().toLowerCase()`,
+  );
+  const today = await evaluate(
+    `[...document.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Aujourd’hui')`,
+  );
+  results.push({
+    ok: month === paris({ month: 'long', year: 'numeric' }).toLowerCase() && today,
+    text: `mode normal : calendrier sur le mois courant à Paris (${month}), bouton « Aujourd’hui »`,
+  });
+  await goto(normal.base + '/reservations/new');
+  const arrival = await evaluate(`document.querySelector('.date-trigger').innerText.trim()`);
+  results.push({
+    ok: arrival === paris({ day: 'numeric', month: 'long', year: 'numeric' }),
+    text: `mode normal : arrivée proposée à la date du jour à Paris (${arrival})`,
+  });
 } finally {
   await browser.close();
   preview.stop();
+  normal?.stop();
 }
 
 for (const r of results) console.log(`${r.ok ? 'OK    ' : 'ÉCHEC '} ${r.text}`);

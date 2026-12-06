@@ -3,6 +3,8 @@
 // réorganisation CSS ne change rien, ou à lister exactement ce qu'une correction change.
 //   node scripts/style-snapshot.mjs capture <fichier.json>   (après `npm run build`)
 //   node scripts/style-snapshot.mjs compare <avant.json> <après.json>
+// Option de capture : --remove <sélecteur> retire des éléments avant la mesure (par exemple un
+// bandeau ajouté), pour vérifier que le reste de la page est inchangé.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { launchBrowser, sleep, startPreview } from './browser/cdp.mjs';
 
@@ -130,8 +132,9 @@ const collect = (props) => `(() => {
   return out;
 })()`;
 
-async function capture(file) {
-  const preview = await startPreview(4800);
+async function capture(file, remove) {
+  // Démonstration : données fictives et horloge simulée, donc rendu reproductible.
+  const preview = await startPreview(4800, 'dist-demo');
   const browser = await launchBrowser({ port: 9335 });
   const snapshot = { props: PROPS, views: {} };
   try {
@@ -150,6 +153,12 @@ async function capture(file) {
           if (v.click) {
             await browser.evaluate(`(${v.click})?.click()`);
             await sleep(400);
+          }
+          if (remove) {
+            await browser.evaluate(
+              `document.querySelectorAll(${JSON.stringify(remove)}).forEach((e) => e.remove())`,
+            );
+            await sleep(100);
           }
           snapshot.views[`${vp.name}|${media}|${v.name}`] = await browser.evaluate(collect(PROPS));
         }
@@ -214,7 +223,9 @@ function compare(fileA, fileB) {
 }
 
 const [mode, ...files] = process.argv.slice(2);
-if (mode === 'capture' && files[0]) await capture(files[0]);
+const removeAt = files.indexOf('--remove');
+if (mode === 'capture' && files[0])
+  await capture(files[0], removeAt > 0 ? files[removeAt + 1] : undefined);
 else if (mode === 'compare' && files[1]) compare(files[0], files[1]);
 else {
   console.log('Usage : capture <fichier.json> | compare <avant.json> <après.json>');

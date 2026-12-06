@@ -1,4 +1,6 @@
 import { useSettings } from '../app/SettingsContext';
+import { DEMO_CLOCK } from '../app/mode';
+import type { WallClock } from '../clock';
 import { type Booking, formatPreparationDuration, staySituation, status } from '../domain';
 import { bookingData } from '../sectionExport';
 import { InfoPanel } from '../components/InfoPanel';
@@ -12,8 +14,7 @@ export function HomePage({
   now,
   date,
   time,
-  setDate,
-  setTime,
+  adjustClock,
   open,
 }: {
   all: Booking[];
@@ -22,8 +23,8 @@ export function HomePage({
   now: string;
   date: string;
   time: string;
-  setDate: (d: string) => void;
-  setTime: (t: string) => void;
+  /** Réglage de l'horloge simulée (mode démonstration uniquement). */
+  adjustClock?: (c: Partial<WallClock>) => void;
   open: (r: Booking) => void;
 }) {
   const config = useSettings();
@@ -51,27 +52,22 @@ export function HomePage({
   return (
     <>
       <h1>Tableau de bord</h1>
-      <div className="muted demo-clock">
-        Date et heure de démonstration :{' '}
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => e.target.value && setDate(e.target.value)}
-        />
-        <input
-          type="time"
-          value={time}
-          onChange={(e) => e.target.value && setTime(e.target.value)}
-        />
-        <button
-          onClick={() => {
-            setDate('2026-12-03');
-            setTime('18:30');
-          }}
-        >
-          Réinitialiser
-        </button>
-      </div>
+      {adjustClock && (
+        <div className="muted demo-clock">
+          Date et heure de démonstration :{' '}
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => e.target.value && adjustClock({ date: e.target.value })}
+          />
+          <input
+            type="time"
+            value={time}
+            onChange={(e) => e.target.value && adjustClock({ time: e.target.value })}
+          />
+          <button onClick={() => adjustClock(DEMO_CLOCK)}>Réinitialiser</button>
+        </div>
+      )}
       <SectionCard
         title="L’hébergement est actuellement"
         className="situation"

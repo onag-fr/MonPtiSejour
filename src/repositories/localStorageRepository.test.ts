@@ -94,10 +94,29 @@ describe('copie avant migration', () => {
 });
 
 describe('démarrage et récupération (AUD-03)', () => {
-  it('démarre sur les données de démonstration sans données locales', () => {
+  it('démarre sur une installation vide sans données locales (AUD-05)', () => {
     const r = repo().load();
     expect(r.ok && r.raw).toBeNull();
+    expect(r.ok && r.data).toEqual({ settings: defaults, bookings: [] });
+    expect([...store.keys()]).toEqual([]);
+  });
+
+  it('isole la démonstration : clé et données initiales distinctes', () => {
+    store.set(
+      key,
+      JSON.stringify({ schemaVersion: SCHEMA_VERSION, settings: defaults, bookings: [] }),
+    );
+    const demo = createLocalStorageRepository(memory, undefined, {
+      key: 'demo',
+      initial: () => ({ settings: defaults, bookings: seed }),
+    });
+    const r = demo.load();
     expect(r.ok && r.data.bookings).toEqual(seed);
+    expect(demo.save({ settings: defaults, bookings: seed.slice(1) }).ok).toBe(true);
+    expect(JSON.parse(store.get(key)!).bookings).toEqual([]);
+    expect(JSON.parse(store.get('demo')!).bookings).toHaveLength(4);
+    expect(demo.preserveBeforeMigration('ancien', 0)).toBe(true);
+    expect(store.has('demo:avant-migration-format-0')).toBe(true);
   });
 
   it('signale un JSON corrompu sans modifier le stockage', () => {

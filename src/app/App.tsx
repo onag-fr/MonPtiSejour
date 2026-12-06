@@ -8,6 +8,8 @@ import { newId } from '../ids';
 import { SettingsContext } from './SettingsContext';
 import { paths, sectionOf, sectionPaths, type Section } from './paths';
 import { useAppData } from '../hooks/useAppData';
+import { useClock } from '../hooks/useClock';
+import { DEMO_CLOCK, DEMO_MODE } from './mode';
 import { useBack } from '../hooks/useUnsavedChangesGuard';
 import { HomePage } from '../pages/HomePage';
 import { CalendarPage } from '../pages/CalendarPage';
@@ -25,14 +27,14 @@ const menu: { p: Section; I: typeof House }[] = [
 
 /**
  * Coque de l'application : en-tête, navigation et routes (AUD-08, AUD-11). L'état d'interface
- * conservé entre les pages (filtres, mois, horloge de démonstration) reste ici.
+ * conservé entre les pages (filtres, mois, horloge) reste ici.
  */
 export function App({ initial, repository }: { initial: Data; repository: DataRepository }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [date, setDate] = useState('2026-12-03'),
-    [time, setTime] = useState('18:30'),
-    [month, setMonth] = useState(new Date(2026, 11, 1)),
+  // Horloge réelle de l'hébergement ; simulée et réglable en démonstration (AUD-04).
+  const { date, time, adjust: adjustClock } = useClock(DEMO_MODE ? DEMO_CLOCK : undefined);
+  const [month, setMonth] = useState(() => new Date(date.slice(0, 7) + '-01T12:00')),
     [cf, setCf] = useState<Platform[]>(initial.settings.platforms.map((p) => p.id)),
     [lf, setLf] = useState<Platform[]>(initial.settings.platforms.map((p) => p.id)),
     [filter, setFilter] = useState('future'),
@@ -124,6 +126,12 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
         ))}
       </nav>
       <main>
+        {DEMO_MODE && (
+          <p className="notice" role="note">
+            Mode démonstration : données fictives et horloge simulée, enregistrées séparément des
+            données réelles.
+          </p>
+        )}
         {stale && (
           <div className="notice" role="alert">
             <p>
@@ -143,8 +151,7 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
                 now={now}
                 date={date}
                 time={time}
-                setDate={setDate}
-                setTime={setTime}
+                adjustClock={adjustClock}
                 open={open}
               />
             }

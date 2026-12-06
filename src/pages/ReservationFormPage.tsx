@@ -8,7 +8,7 @@ import { useBack, useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard
 
 type Props = {
   all: Booking[];
-  /** Date d'arrivée par défaut d'une création (date de démonstration). */
+  /** Date d'arrivée par défaut d'une création (date du jour de l'hébergement). */
   defaultDate: string;
   /** Enregistre la réservation ; false si l'enregistrement a été refusé. */
   save: (draft: Booking) => boolean;

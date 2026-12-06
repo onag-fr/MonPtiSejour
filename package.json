@@ -19,9 +19,10 @@
     "lint": "eslint src scripts",
     "typecheck": "tsc --noEmit",
     "quality": "npm run format:check && npm run lint && npm run check",
-    "test:browser": "vite build && node scripts/test-browser.mjs",
-    "styles:capture": "vite build && node scripts/style-snapshot.mjs capture",
-    "styles:compare": "node scripts/style-snapshot.mjs compare"
+    "test:browser": "vite build && vite build --mode demo --outDir dist-demo && node scripts/test-browser.mjs",
+    "styles:capture": "vite build --mode demo --outDir dist-demo && node scripts/style-snapshot.mjs capture",
+    "styles:compare": "node scripts/style-snapshot.mjs compare",
+    "dev:demo": "vite --mode demo"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
