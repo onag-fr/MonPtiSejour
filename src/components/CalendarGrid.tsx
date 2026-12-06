@@ -1,5 +1,6 @@
 import { useSettings } from '../app/SettingsContext';
 import { platformColor } from '../settings';
+import { readableTextColor } from '../colors';
 import { type Booking, type Platform, calendarSegment, nextDay, fmt } from '../domain';
 export function CalendarGrid({
   firstDay,
@@ -69,7 +70,8 @@ export function CalendarGrid({
                       className={`calendar-band ${short ? 'short' : ''} ${s.arrival ? 'starts' : ''} ${s.departure ? 'ends' : ''}`}
                       style={{
                         background: platformColor(r.platform, settings),
-                        color: 'white',
+                        // Texte lisible quelle que soit la couleur de la plateforme (AUD-22).
+                        color: readableTextColor(platformColor(r.platform, settings)),
                         left: `${(s.left / 14) * 100}%`,
                         width: `${((s.right - s.left) / 14) * 100}%`,
                       }}

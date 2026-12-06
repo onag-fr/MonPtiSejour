@@ -113,12 +113,99 @@ try {
     ok: (await evaluate(`document.querySelectorAll('.private-toggle').length`)) === 0,
     text: 'pas de case de données privées hors du détail',
   });
+  // Accessibilité (AUD-22) : sélecteur de dates au clavier.
+  const codes = {
+    ArrowLeft: 37,
+    ArrowUp: 38,
+    ArrowRight: 39,
+    ArrowDown: 40,
+    PageUp: 33,
+    PageDown: 34,
+    Home: 36,
+    End: 35,
+    Escape: 27,
+    Enter: 13,
+  };
+  const press = async (key) => {
+    for (const type of ['keyDown', 'keyUp'])
+      await browser.send('Input.dispatchKeyEvent', {
+        type,
+        key,
+        code: key,
+        windowsVirtualKeyCode: codes[key],
+        // Entrée active le bouton focalisé seulement si le caractère est transmis.
+        ...(key === 'Enter' && type === 'keyDown' ? { text: String.fromCharCode(13) } : {}),
+      });
+    await sleep(250);
+  };
+  const focused = () =>
+    evaluate(
+      `({ date: document.activeElement?.dataset.date ?? null, trigger: document.activeElement?.classList.contains('date-trigger'), open: !!document.querySelector('.date-popup') })`,
+    );
+  await goto(base + '/reservations/new?date=2027-03-01');
+  await click(`document.querySelector('.date-trigger')`);
+  const k0 = await focused();
+  await press('ArrowRight');
+  const k1 = await focused();
+  await press('ArrowDown');
+  const k2 = await focused();
+  await press('PageDown');
+  const k3 = await focused();
+  await press('Escape');
+  const k4 = await focused();
+  results.push({
+    ok:
+      k0.date === '2027-03-01' &&
+      k1.date === '2027-03-02' &&
+      k2.date === '2027-03-09' &&
+      k3.date === '2027-04-09' &&
+      !k4.open &&
+      k4.trigger,
+    text: `sélecteur de dates au clavier : ouverture ${k0.date}, → ${k1.date}, ↓ ${k2.date}, Page suivante ${k3.date}, Échap → focus sur le bouton (${k4.trigger})`,
+  });
+  await click(`document.querySelector('.date-trigger')`);
+  await press('ArrowRight');
+  await press('Enter');
+  const k5 = await focused();
+  const chosen = await evaluate(`document.querySelector('.date-trigger').innerText.trim()`);
+  results.push({
+    ok: !k5.open && k5.trigger && chosen === '2 mars 2027',
+    text: `sélection au clavier : ${chosen}, sélecteur fermé, focus sur le bouton (${k5.trigger})`,
+  });
+  // Contraste du texte des bandes du calendrier.
+  await goto(base + '/calendar');
+  const bands = await evaluate(`(() => {
+    const lum = (rgb) => rgb.match(/\\d+/g).slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return [...document.querySelectorAll('.calendar-band')].map((b) => { const cs = getComputedStyle(b); const [h, l] = [lum(cs.backgroundColor), lum(cs.color)].sort((x, y) => y - x); return (h + 0.05) / (l + 0.05); });
+  })()`);
+  results.push({
+    ok: bands.length > 0 && bands.every((r) => r >= 4.5),
+    text: `contraste des ${bands.length} bandes du calendrier ≥ 4,5:1 (minimum ${Math.min(...bands).toFixed(2)})`,
+  });
+  // Avertissement de contraste du thème.
+  await goto(base + '/settings/appearance');
+  await evaluate(`(() => {
+    const input = document.querySelector('input[aria-label="Couleur principale : code hexadécimal"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '#dddddd');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await sleep(300);
+  const warning = await evaluate(
+    `[...document.querySelectorAll('.notice[role="alert"]')].map((p) => p.innerText).join(' ')`,
+  );
+  results.push({
+    ok: warning.includes('Contraste insuffisant pour la couleur principale'),
+    text: `avertissement de contraste du thème : « ${warning.slice(0, 70)}… »`,
+  });
+  answer = true;
   await goto(base + '/unknown');
   await check('adresse inconnue → Accueil', '/');
   await goto(base + '/settings/unknown');
   await check('rubrique inconnue → menu', '/settings');
 
-  // Protection des paramètres (AUD-21).
+  // Protection des paramètres (AUD-21). Compteur remis à zéro : la page de thème modifiée
+  // ci-dessus a pu déclencher l'alerte de sortie du navigateur.
+  dialogs.length = 0;
   await goto(base + '/settings');
   await click(
     `[...document.querySelectorAll('button')].find((b) => b.innerText.includes('Apparence'))`,

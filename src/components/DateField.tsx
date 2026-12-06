@@ -21,22 +21,74 @@ export function DateField({
 }) {
   const settings = useSettings();
   const [open, setOpen] = useState(false),
-    [month, setMonth] = useState(new Date((min && value < min ? min : value) + 'T12:00'));
-  const ref = useRef<HTMLDivElement>(null);
+    [month, setMonth] = useState(new Date((min && value < min ? min : value) + 'T12:00')),
+    // Jour actif de la grille (navigation au clavier, une seule tabulation : AUD-22).
+    [focusDate, setFocusDate] = useState(value);
+  const ref = useRef<HTMLDivElement>(null),
+    trigger = useRef<HTMLButtonElement>(null),
+    moveFocus = useRef(false);
+  const blocked = (d: string) => (!!min && d < min) || availability?.(d).allowed === false;
+  /** Ferme le sélecteur ; le focus revient au bouton après un choix ou Échap. */
+  const close = (restoreFocus: boolean) => {
+    setOpen(false);
+    if (restoreFocus) trigger.current?.focus();
+  };
   useEffect(() => {
-    const close = (e: PointerEvent) => {
+    if (!open || !moveFocus.current) return;
+    moveFocus.current = false;
+    ref.current?.querySelector<HTMLButtonElement>(`[data-date="${focusDate}"]`)?.focus();
+  }, [open, focusDate, month]);
+  /** Déplace le jour actif de `days` jours en sautant les jours non sélectionnables. */
+  const step = (from: string, days: number) => {
+    let d = from;
+    for (let i = 0; i < 400; i++) {
+      const x = new Date(d + 'T12:00');
+      x.setDate(x.getDate() + days);
+      d = iso(x);
+      if (!blocked(d)) return d;
+      days = Math.sign(days);
+    }
+    return from;
+  };
+  const go = (d: string) => {
+    if (d === focusDate) return;
+    moveFocus.current = true;
+    setFocusDate(d);
+    if (d.slice(0, 7) !== iso(month).slice(0, 7)) setMonth(new Date(d + 'T12:00'));
+  };
+  const onGridKey = (e: React.KeyboardEvent) => {
+    const weekday = (new Date(focusDate + 'T12:00').getDay() + 6) % 7;
+    const moves: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+      Home: -weekday,
+      End: 6 - weekday,
+    };
+    if (e.key in moves && moves[e.key]) go(step(focusDate, moves[e.key]));
+    else if (e.key === 'PageUp' || e.key === 'PageDown') {
+      const x = new Date(focusDate + 'T12:00');
+      x.setMonth(x.getMonth() + (e.key === 'PageUp' ? -1 : 1));
+      const d = iso(x);
+      go(blocked(d) ? step(d, 1) : d);
+    } else return;
+    e.preventDefault();
+  };
+  useEffect(() => {
+    const outside = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape' && ref.current?.querySelector('.date-popup')) close(true);
     };
-    document.addEventListener('pointerdown', close);
+    document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', key);
     return () => {
-      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', key);
     };
-  }, []);
+  });
   const y = month.getFullYear(),
     m = month.getMonth(),
     offset = (new Date(y, m, 1).getDay() + 6) % 7;
@@ -45,12 +97,17 @@ export function DateField({
       <span>{label}</span>
       <div className="date-wrap" ref={ref}>
         <button
+          ref={trigger}
           type="button"
           className="date-trigger"
           aria-expanded={open}
           aria-label={`${label} : ${fmt(value, true)}`}
           onClick={() => {
-            setMonth(new Date((min && value < min ? min : value) + 'T12:00'));
+            const start = min && value < min ? min : value;
+            setMonth(new Date(start + 'T12:00'));
+            // À l'ouverture, le focus va sur la date choisie (ou la première date possible).
+            setFocusDate(blocked(start) ? step(start, 1) : start);
+            moveFocus.current = !open;
             setOpen(!open);
           }}
         >
@@ -77,7 +134,7 @@ export function DateField({
                 ›
               </button>
             </div>
-            <div className="date-days">
+            <div className="date-days" onKeyDown={onGridKey}>
               {['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'].map((x) => (
                 <small key={x}>{x}</small>
               ))}
@@ -87,7 +144,7 @@ export function DateField({
               {Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => {
                 const d = iso(new Date(y, m, i + 1));
                 const a = availability?.(d);
-                const blocked = (!!min && d < min) || a?.allowed === false;
+                const isBlocked = blocked(d);
                 const occupancy =
                   a?.am && a.pm
                     ? 'occupied-full'
@@ -108,14 +165,16 @@ export function DateField({
                   <button
                     type="button"
                     key={d}
-                    className={[d === value && !blocked ? 'selected' : '', occupancy].join(' ')}
-                    aria-label={`${fmt(d, true)}${a ? `, ${description}${blocked ? ', non sélectionnable' : ''}` : ''}`}
+                    data-date={d}
+                    tabIndex={d === focusDate ? 0 : -1}
+                    className={[d === value && !isBlocked ? 'selected' : '', occupancy].join(' ')}
+                    aria-label={`${fmt(d, true)}${a ? `, ${description}${isBlocked ? ', non sélectionnable' : ''}` : ''}`}
                     title={a ? description : undefined}
                     aria-pressed={d === value}
-                    disabled={blocked}
+                    disabled={isBlocked}
                     onClick={() => {
                       onChange(d);
-                      setOpen(false);
+                      close(true);
                     }}
                   >
                     {i + 1}
