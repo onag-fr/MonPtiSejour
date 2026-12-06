@@ -4,7 +4,7 @@
 
 ## 1. Contexte et objectif
 
-MonPtiSéjour est une application de gestion des réservations Airbnb, Booking et directes. Le frontend React/TypeScript est en cours de stabilisation (V0.2.8.x). Le backend Azure n'est pas encore développé ; Azure Table Storage a été retenu pour la future persistance.
+MonPtiSéjour est une application de gestion des réservations Airbnb, Booking et directes. Le frontend React/TypeScript a terminé sa stabilisation (V0.2.8.x, validée le 6 décembre 2026). Le backend Azure n'est pas encore développé ; Azure Table Storage a été retenu pour la future persistance.
 
 L'objectif est d'ajouter la tarification des séjours, le suivi des revenus et des encaissements, ainsi que des tableaux de bord financiers, avant le développement du backend. Il ne s'agit pas d'un logiciel de comptabilité ni d'un calcul de bénéfice fiscal.
 

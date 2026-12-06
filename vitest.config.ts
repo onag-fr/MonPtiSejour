@@ -8,6 +8,8 @@ export default defineConfig({
       provider: 'v8',
       include: [
         'src/domain.ts',
+        'src/finance.ts',
+        'src/money.ts',
         'src/validation.ts',
         'src/migrations.ts',
         'src/dataContent.ts',
