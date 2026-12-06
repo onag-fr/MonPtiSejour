@@ -41,7 +41,7 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 ## 4. Règles d'usage recommandées dès maintenant
 
 1. Utiliser l'application sur un appareil personnel verrouillé, jamais sur un poste partagé.
-2. Ne saisir dans les notes que le nécessaire au séjour ; pas d'information de santé ni de coordonnées.
+2. Notes libres : aucune restriction de contenu (décision des propriétaires, 6 décembre 2026) ; rester attentif au fait qu'elles figurent dans les exports et les sauvegardes.
 3. Conserver les sauvegardes dans un dossier non partagé et supprimer les anciennes ; éviter les dossiers synchronisés publics.
 4. Partager ou exporter le détail d'une réservation uniquement avec les personnes concernées (référence et notes incluses).
 5. Utiliser `npm run dev:demo` (données fictives) pour toute démonstration.
@@ -53,21 +53,25 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 | Authentification | Compte individuel par propriétaire, authentification multifacteur |
 | Autorisation | Contrôles côté serveur, isolement des données par hébergement |
 | Transport | HTTPS uniquement, en-têtes de sécurité |
-| Stockage | Chiffrement au repos, hébergement dans l'Union européenne |
+| Stockage | Chiffrement au repos ; hébergement Azure dans la région **France Central** (décision des propriétaires) |
 | Sauvegardes | Automatiques, chiffrées, restauration testée ; sauvegardes locales JSON chiffrées ou supprimées au profit du serveur |
 | Journalisation | Accès et modifications journalisés, sans données personnelles dans les journaux techniques |
-| Conservation | Suppression ou anonymisation automatique des séjours après une durée à fixer ; purge des copies avant migration et du stockage local après migration vers le serveur |
+| Conservation | **24 mois après le départ** (décision des propriétaires), puis anonymisation automatique des noms, références et notes ; purge des copies avant migration et du stockage local après migration vers le serveur |
 | Droits des personnes | Recherche, export et suppression des données d'un voyageur |
-| Minimisation | Champs strictement nécessaires ; avertissement sur les notes libres |
+| Minimisation | Champs strictement nécessaires ; notes libres sans restriction de contenu (décision des propriétaires) |
 | Sous-traitance | Contrat de sous-traitance avec l'hébergeur (Microsoft Azure) ; registre des traitements tenu par les propriétaires |
 | Information | Mention d'information des voyageurs (conditions de réservation directe, règlement intérieur) |
 
-## 6. Décisions à prendre par les propriétaires
+## 6. Décisions des propriétaires
 
-- Durée de conservation des séjours après le départ (proposition à discuter : 24 mois, puis anonymisation des noms, références et notes).
-- Contenu autorisé des notes libres.
-- Personnes ayant accès aux données (deux propriétaires, éventuels prestataires de ménage).
-- Région d'hébergement Azure (France ou Europe de l'Ouest).
+| Sujet | Décision | Date |
+|---|---|---|
+| Durée de conservation | 24 mois après le départ, puis anonymisation des noms, références et notes | 6 décembre 2026 |
+| Contenu des notes libres | Aucune restriction | 6 décembre 2026 |
+| Région d’hébergement | Azure France Central | 6 décembre 2026 |
+| Personnes ayant accès aux données | **À décider** (deux propriétaires, éventuels prestataires de ménage) | — |
+
+La conservation de 24 mois sera mise en œuvre côté serveur avec le backend (V0.3.x) ; le prototype local ne supprime ni n’anonymise rien automatiquement.
 
 ## 7. Mesures appliquées dans le prototype
 
