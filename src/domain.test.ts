@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { blank, canSave, checks, minimumDeparture, people, seed, type Booking } from './domain';
-import { defaults, settings as legacySettings, type Settings } from './settings';
+import { defaults, type Settings } from './settings';
 
 const S: Settings = defaults;
 describe('Réservations', () => {
@@ -34,23 +34,11 @@ it('refuse un séjour d’une nuit', () =>
   ));
 
 describe('Paramètres explicites (AUD-09)', () => {
-  it('applique les paramètres reçus sans dépendre de l’état global', () => {
+  it('applique les paramètres reçus', () => {
     const strict = { ...defaults, adults: 4, minNights: 3, arrival: '17:00' };
-    expect(legacySettings).toEqual(defaults);
     expect(checks({ ...blank('2027-01-10', S), adults: 5 }, [], strict).guestError).not.toBe('');
     expect(minimumDeparture('2027-01-10', strict)).toBe('2027-01-13');
     expect(blank('2027-01-10', strict)).toMatchObject({ arrival: '17:00', end: '2027-01-13' });
-    expect(legacySettings).toEqual(defaults);
-  });
-
-  it('se replie sur la variable globale pour les scripts historiques en JavaScript', () => {
-    const legacyChecks = checks as unknown as (
-      r: Booking,
-      all: Booking[],
-    ) => ReturnType<typeof checks>;
-    expect(legacyChecks({ ...blank('2026-12-01', S), adults: 8 }, [])).toMatchObject({
-      guestError: expect.stringContaining('Capacité maximale'),
-    });
   });
 });
 

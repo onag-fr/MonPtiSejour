@@ -1,11 +1,5 @@
 import { minutesBetween } from './clock';
-import { settings as legacySettings, defaults, validOptionIds, type Settings } from './settings';
-/**
- * Paramètres de l'hébergement passés explicitement (AUD-09). Le paramètre est obligatoire pour
- * TypeScript ; la variable globale ne sert de repli qu'aux scripts historiques en JavaScript
- * (scripts/*.cjs) jusqu'à leur migration vers Vitest (lot 0.2.8.6).
- */
-const rules = (s: Settings | undefined): Settings => s ?? legacySettings;
+import { defaults, validOptionIds, type Settings } from './settings';
 export type Platform = string;
 export interface Booking {
   id: string;
@@ -38,7 +32,7 @@ export const nextDay = (d: string) => {
   return iso(x);
 };
 export const minimumDeparture = (d: string, s: Settings) =>
-  Array.from({ length: rules(s).minNights }).reduce<string>((x) => nextDay(x), d);
+  Array.from({ length: s.minNights }).reduce<string>((x) => nextDay(x), d);
 export const departureAfterArrivalChange = (start: string, end: string, s: Settings) =>
   end >= minimumDeparture(start, s) ? end : minimumDeparture(start, s);
 export const nights = (r: Booking) =>
@@ -69,9 +63,9 @@ export const blank = (d: string, s: Settings): Booking => ({
   platform: '',
   start: d,
   end: minimumDeparture(d, s),
-  arrival: rules(s).arrival,
-  departure: rules(s).departure,
-  adults: Math.min(2, rules(s).adults),
+  arrival: s.arrival,
+  departure: s.departure,
+  adults: Math.min(2, s.adults),
   children: 0,
   babies: 0,
   reference: '',
@@ -91,7 +85,7 @@ const sameFields = (a: Booking | undefined, b: Booking, keys: (keyof Booking)[])
  * Le format des dates, horaires et nombres est toujours contrôlé.
  */
 export function checks(r: Booking, all: Booking[], s: Settings) {
-  const settings = rules(s);
+  const settings = s; // paramètres explicites (AUD-09)
   const previous = stored(r, all);
   const datesKept = sameFields(previous, r, ['start', 'end', 'arrival', 'departure']);
   const guestsKept = sameFields(previous, r, ['adults', 'children', 'babies']);
@@ -146,7 +140,7 @@ export const seed: Booking[] = [
   children: Number(a[7]),
 }));
 export const canSave = (r: Booking, all: Booking[], s: Settings) => {
-  const settings = rules(s);
+  const settings = s; // paramètres explicites (AUD-09)
   const c = checks(r, all, settings);
   return (
     validOptionIds(r.optionIds, settings.options) &&
@@ -186,7 +180,7 @@ export const validDate = (d: string) =>
   new Date(d).toISOString().slice(0, 10) === d;
 export const validTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 export function monthMetrics(all: Booking[], y: number, m: number, s: Settings) {
-  const settings = rules(s);
+  const settings = s; // paramètres explicites (AUD-09)
   const days = new Date(y, m + 1, 0).getDate(),
     first = iso(new Date(y, m, 1)),
     last = iso(new Date(y, m + 1, 1));

@@ -32,7 +32,7 @@ npm run quality
 npm audit
 npm audit --omit=dev
 ```
-`npm run format` modifie les fichiers ; l'utiliser dans le périmètre prévu. `npm run check` exécute les cinq scripts historiques, Vitest et le build. `npm run quality` ajoute les contrôles de formatage et lint. Conserver les assertions historiques jusqu'à migration vérifiée vers Vitest. Aucun résultat supposé en cas de blocage réseau ou environnemental.
+`npm run format` modifie les fichiers ; l'utiliser dans le périmètre prévu. `npm run check` exécute Vitest (dont les 100 assertions historiques migrées dans `src/historical/`) et le build. `npm run quality` ajoute les contrôles de formatage et lint. Les assertions historiques sont migrées dans `src/historical/` (V0.2.8.6) : ne pas les modifier sans justification. `npm run test:browser` (Chrome/Edge requis) est à exécuter pour tout changement d'interface. Aucun résultat supposé en cas de blocage réseau ou environnemental.
 
 ## Conventions
 Prettier : 2 espaces, largeur cible 100, guillemets simples, points-virgules, virgules finales. Respecter la configuration réelle du dépôt. Noms techniques explicites, composants PascalCase, fonctions camelCase. Pas de `any` ou de contournement TypeScript injustifié. Liens externes HTTP(S) validés, nouvel onglet et `noopener noreferrer`. Les filtres et bandes du calendrier gardent leurs actions propres.

@@ -1,4 +1,4 @@
-import { settings as legacySettings, platformName, type Settings } from './settings';
+import { platformName, type Settings } from './settings';
 import { type Booking, guests, nights, vehicleLabel, labels, status, fmt } from './domain';
 export type SectionData = {
   title: string;
@@ -7,10 +7,7 @@ export type SectionData = {
   rows: string[][];
   privateColumns?: number[];
 };
-/**
- * Paramètres obligatoires pour TypeScript (AUD-09). L'ordre des paramètres historiques est
- * conservé pour scripts/test-export.cjs, qui s'appuie sur le repli global.
- */
+/** Données d'export d'une section ; paramètres de l'hébergement explicites (AUD-09). */
 export function bookingData(
   title: string,
   rs: Booking[],
@@ -49,13 +46,11 @@ export function bookingData(
   };
 }
 /**
- * CSV UTF-8 avec BOM, s\u00E9parateur point-virgule, protection contre l'injection de formules.
- * Colonnes priv\u00E9es (r\u00E9f\u00E9rence, notes) exclues sauf inclusion explicite (AUD-17). Param\u00E8tre
- * obligatoire pour TypeScript ; repli \u00AB inclure \u00BB r\u00E9serv\u00E9 au script historique test-export.cjs.
+ * CSV UTF-8 avec BOM, séparateur point-virgule, protection contre l'injection de formules.
+ * Colonnes privées (référence, notes) incluses ou non selon `includePrivate` (AUD-17).
  */
 export function csv(data: SectionData, includePrivate: boolean) {
-  const include = includePrivate ?? true;
-  const keep = (_: string, i: number) => include || !data.privateColumns?.includes(i);
+  const keep = (_: string, i: number) => includePrivate || !data.privateColumns?.includes(i);
   const cell = (s: string) =>
     '"' + (/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
   return (
@@ -65,7 +60,7 @@ export function csv(data: SectionData, includePrivate: boolean) {
 }
 export function shareText(data: SectionData, includePrivate: boolean, s: Settings) {
   return [
-    (s ?? legacySettings).propertyName,
+    s.propertyName,
     data.title,
     data.context || '',
     ...data.rows.map((r) =>

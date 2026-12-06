@@ -40,24 +40,4 @@ export default [
       ],
     },
   },
-  {
-    // AUD-09 : paramètres passés explicitement (contexte React, arguments des fonctions métier).
-    // La variable globale ne subsiste que comme repli des scripts historiques.
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/domain.ts', 'src/sectionExport.ts', 'src/settings.ts', 'src/**/*.test.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/settings'],
-              importNames: ['settings', 'applySettings'],
-              message: 'Utiliser useSettings() et passer les paramètres explicitement (AUD-09).',
-            },
-          ],
-        },
-      ],
-    },
-  },
 ];
