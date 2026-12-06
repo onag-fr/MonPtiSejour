@@ -18,7 +18,8 @@
     "styles:capture": "vite build --mode demo --outDir dist-demo && node scripts/style-snapshot.mjs capture",
     "styles:compare": "node scripts/style-snapshot.mjs compare",
     "dev:demo": "vite --mode demo",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "perf": "vite build && vite build --mode demo --outDir dist-demo && node scripts/perf.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

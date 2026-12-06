@@ -1,0 +1,119 @@
+// Mesures de performance (AUD-25) sur le build de démonstration, dans Chrome/Edge headless :
+// chargement et changement de page avec 100, 1 000 et 5 000 réservations, taille du bundle.
+// Prérequis : build de démonstration (fait par `npm run perf`). Données générées, fictives.
+import { readdirSync, statSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { launchBrowser, sleep, startPreview } from './browser/cdp.mjs';
+
+const KEY = 'lcds-host-manager-v1:demonstration';
+const SIZES = [100, 1000, 5000];
+const REPEAT = 5;
+
+/** Séjours de 2 nuits enchaînés avec rotation le jour du départ (pire cas réaliste). */
+function bookings(n, platforms) {
+  return Array.from({ length: n }, (_, i) => {
+    const start = new Date(Date.UTC(2026, 11, 1 - n + 2 * i + 2 * Math.floor(n / 2)));
+    const end = new Date(start.getTime() + 2 * 86400000);
+    return {
+      id: 'perf-' + i,
+      name: 'Voyageur ' + i,
+      platform: platforms[i % platforms.length],
+      start: start.toISOString().slice(0, 10),
+      end: end.toISOString().slice(0, 10),
+      arrival: '16:00',
+      departure: '11:00',
+      adults: 2,
+      children: 1,
+      babies: 0,
+      reference: 'REF' + i,
+      welcome: 'À définir',
+      notes: '',
+      vehicleCount: 1,
+      optionIds: [],
+    };
+  });
+}
+
+const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+const preview = await startPreview(4803, 'dist-demo');
+const browser = await launchBrowser({ port: 9338 });
+const rows = [];
+try {
+  // Instant du premier rendu de l'application (apparition du titre de page), noté dans la page.
+  await browser.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `new MutationObserver((_, o) => { if (document.querySelector('h1')) { window.__firstRender = performance.now(); o.disconnect(); } }).observe(document, { childList: true, subtree: true });`,
+  });
+  // Enregistre une première fois pour obtenir des paramètres valides dans le stockage.
+  await browser.goto(preview.base + '/settings/branding');
+  await browser.evaluate(
+    `[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Enregistrer').click()`,
+  );
+  await sleep(300);
+  const stored = JSON.parse(await browser.evaluate(`localStorage.getItem('${KEY}')`));
+  const platforms = stored.settings.platforms.map((p) => p.id);
+  for (const n of SIZES) {
+    const data = {
+      schemaVersion: 2,
+      revision: 0,
+      settings: stored.settings,
+      bookings: bookings(n, platforms),
+    };
+    await browser.evaluate(
+      `localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(data))})`,
+    );
+    const loads = [];
+    for (let k = 0; k < REPEAT; k++) {
+      await browser.goto(preview.base + '/');
+      // Du début de la navigation au premier rendu de l'application (noté dans la page).
+      loads.push(await browser.evaluate('window.__firstRender'));
+    }
+    const switches = {};
+    for (const [label, section, title] of [
+      ['Calendrier', 'Calendrier', 'Calendrier'],
+      ['Réservations', 'Réservations', 'Réservations'],
+      ['Accueil', 'Accueil', 'Tableau de bord'],
+    ]) {
+      const times = [];
+      for (let k = 0; k < REPEAT; k++) {
+        if (k) {
+          await browser.evaluate(
+            `[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Paramètres').click()`,
+          );
+          await sleep(150);
+        }
+        times.push(
+          await browser.evaluate(`(async () => {
+            const t = performance.now();
+            [...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === '${section}').click();
+            // Navigation en transition : attendre le titre de la nouvelle page, puis l'affichage.
+            while (document.querySelector('h1')?.innerText !== '${title}') await new Promise((r) => setTimeout(r, 1));
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            return performance.now() - t;
+          })()`),
+        );
+      }
+      switches[label] = median(times);
+    }
+    rows.push({ n, load: median(loads), ...switches });
+  }
+} finally {
+  await browser.close();
+  preview.stop();
+}
+
+const fmt = (ms) => `${Math.round(ms)} ms`;
+console.log('| Réservations | Chargement initial | Calendrier | Réservations | Accueil |');
+console.log('|---|---|---|---|---|');
+for (const r of rows)
+  console.log(
+    `| ${r.n} | ${fmt(r.load)} | ${fmt(r.Calendrier)} | ${fmt(r.Réservations)} | ${fmt(r.Accueil)} |`,
+  );
+console.log(
+  `\nMédiane de ${REPEAT} mesures. Chargement : du début de la navigation au premier rendu de l'application. Changement de page : du clic à l'affichage de la nouvelle page.`,
+);
+const assets = readdirSync('dist/assets').map((f) => {
+  const file = 'dist/assets/' + f;
+  return `${f} : ${(statSync(file).size / 1024).toFixed(1)} Ko (gzip ${(gzipSync(readFileSync(file)).length / 1024).toFixed(1)} Ko)`;
+});
+console.log('\nBundle (build normal) :\n' + assets.join('\n'));

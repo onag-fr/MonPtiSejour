@@ -7,6 +7,7 @@ import {
   fmt,
   minimumDeparture,
   people,
+  staySituation,
   relativeDate,
   seed,
   selectableDate,
@@ -169,5 +170,66 @@ describe('cas complémentaires (couverture AUD-23)', () => {
     expect(changeArrivalDate('2026-12-19', { ...r, end: '2026-12-23' }, [], S).end).toBe(
       '2026-12-23',
     );
+  });
+});
+
+describe('situation actuelle optimisée (AUD-24)', () => {
+  // Implémentation d'origine, conservée comme référence (comparaison de toutes les paires).
+  const reference = (all: Booking[], now: string) => {
+    const startOf = (r: Booking) => r.start + 'T' + r.arrival;
+    const endOf = (r: Booking) => r.end + 'T' + r.departure;
+    const sorted = [...all].sort((a, b) => startOf(a).localeCompare(startOf(b)));
+    return sorted
+      .flatMap((r) =>
+        sorted
+          .filter((s) => r.id !== s.id && r.end === s.start && endOf(r) <= startOf(s))
+          .map((s) => ({ r, s })),
+      )
+      .find(({ r, s }) => endOf(r) <= now && now < startOf(s));
+  };
+  // Générateur pseudo-aléatoire déterministe.
+  let seedValue = 42;
+  const random = () => (seedValue = (seedValue * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = <T>(xs: T[]) => xs[Math.floor(random() * xs.length)];
+  const day = (n: number) => new Date(Date.UTC(2026, 11, 1 + n)).toISOString().slice(0, 10);
+  const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '15:00', '16:00', '17:00'];
+
+  it('donne exactement le même résultat que l’implémentation d’origine', () => {
+    let compared = 0;
+    for (let set = 0; set < 200; set++) {
+      const all: Booking[] = Array.from({ length: 2 + Math.floor(random() * 25) }, (_, i) => {
+        const start = Math.floor(random() * 20);
+        return {
+          ...seed[0],
+          id: 'b' + i,
+          start: day(start),
+          end: day(start + 1 + Math.floor(random() * 3)),
+          arrival: pick(hours),
+          departure: pick(hours),
+        };
+      });
+      for (let k = 0; k < 30; k++) {
+        const now = day(Math.floor(random() * 24)) + 'T' + pick([...hours, '00:00', '23:59']);
+        expect(staySituation(all, now).turn).toEqual(reference(all, now));
+        compared++;
+      }
+    }
+    expect(compared).toBe(6000);
+  });
+
+  it('reste rapide avec 5 000 réservations enchaînées', () => {
+    const all: Booking[] = Array.from({ length: 5000 }, (_, i) => ({
+      ...seed[0],
+      id: 'r' + i,
+      start: day(2 * i),
+      end: day(2 * i + 2),
+      arrival: '16:00',
+      departure: '11:00',
+    }));
+    const t = performance.now();
+    const x = staySituation(all, day(5000) + 'T13:00');
+    expect(performance.now() - t).toBeLessThan(100);
+    expect(x.turn?.r.id).toBe('r2499');
+    expect(x.remainingMinutes).toBe(180);
   });
 });

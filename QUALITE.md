@@ -25,6 +25,8 @@ Mode démonstration (depuis V0.2.8.5) : `npm run dev:demo` lance l'application a
 npm run test:browser                                    # builds normal et démonstration + test de fumée (navigation, historique, protection, enregistrement, modes)
 npm run styles:capture -- <fichier.json>                # build + capture du rendu réel de 38 vues (bureau, mobile, impression)
 npm run styles:compare -- <avant.json> <après.json>     # liste chaque différence de style, position ou texte
+npm run perf                                            # builds + temps de chargement et de changement de page (100, 1 000, 5 000 réservations) et taille du bundle
+npm run test:coverage                                   # couverture des modules métier (seuil 90 % par fichier ; inclus dans npm run check)
 ```
 
 Option `-- <fichier.json> --remove "<sélecteur>"` de `styles:capture` : retire des éléments avant la mesure (par exemple un bandeau ajouté) pour vérifier que le reste est inchangé. `styles:capture` et `styles:compare` servent à prouver qu'une réorganisation CSS ne change rien, ou à lister exactement ce qu'une correction visuelle modifie. Ces commandes ne font pas partie de `npm run quality` (navigateur requis) ; les exécuter pour tout changement d'interface. Elles ne remplacent pas la recette manuelle.

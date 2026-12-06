@@ -243,13 +243,22 @@ export function staySituation(all: Booking[], now: string) {
   const sorted = [...all].sort((a, b) => startOf(a).localeCompare(startOf(b)));
   const current = sorted.find((r) => status(r, now) === 'current');
   const next = sorted.find((r) => startOf(r) > now);
-  const turn = sorted
-    .flatMap((r) =>
-      sorted
-        .filter((s) => r.id !== s.id && r.end === s.start && endOf(r) <= startOf(s))
-        .map((s) => ({ r, s })),
-    )
-    .find(({ r, s }) => endOf(r) <= now && now < startOf(s));
+  // Rotation en cours : premier couple (départ r, arrivée s le même jour) encadrant l'instant,
+  // dans l'ordre des séjours. Index des arrivées par date : temps quasi linéaire au lieu de
+  // comparer toutes les paires (AUD-24) ; résultat identique (test d'équivalence).
+  const arrivals = new Map<string, Booking[]>();
+  for (const s of sorted) arrivals.set(s.start, [...(arrivals.get(s.start) ?? []), s]);
+  let turn: { r: Booking; s: Booking } | undefined;
+  for (const r of sorted) {
+    if (endOf(r) > now) continue;
+    const s = arrivals
+      .get(r.end)
+      ?.find((x) => r.id !== x.id && endOf(r) <= startOf(x) && now < startOf(x));
+    if (s) {
+      turn = { r, s };
+      break;
+    }
+  }
   return {
     current,
     next,
