@@ -103,9 +103,16 @@ const VIEWS = [
     click: "document.querySelector('.date-trigger')",
   },
   { name: 'paramètres', path: '/settings' },
-  ...['branding', 'accommodation', 'schedule', 'platforms', 'appearance', 'backup', 'options'].map(
-    (r) => ({ name: 'paramètres-' + r, path: '/settings/' + r }),
-  ),
+  ...[
+    'branding',
+    'accommodation',
+    'schedule',
+    'platforms',
+    'appearance',
+    'backup',
+    'options',
+    'pricing',
+  ].map((r) => ({ name: 'paramètres-' + r, path: '/settings/' + r })),
 ];
 const PRINT_VIEWS = ['détail', 'calendrier', 'accueil'];
 const VIEWPORTS = [

@@ -282,6 +282,7 @@ try {
       'appearance',
       'backup',
       'options',
+      'pricing',
     ].map((r) => '/settings/' + r),
   ]) {
     await goto(base + path);
@@ -295,7 +296,7 @@ try {
   }
   results.push({
     ok: audited.length === 0,
-    text: `accessibilité axe-core sur 13 pages : ${audited.length ? audited.join(' ; ') : 'aucune violation'}`,
+    text: `accessibilité axe-core sur 14 pages : ${audited.length ? audited.join(' ; ') : 'aucune violation'}`,
   });
 
   // Parcours complets (AUD-23).
@@ -329,6 +330,43 @@ try {
     ok: (await textOf()).includes('Nouvelle plateforme 4'),
     text: 'plateformes : ajout visible dans les filtres de la liste',
   });
+  // Tarification (V0.2.9.0) : saisie, enregistrement, conservation, saisie invalide bloquante.
+  const setInput = (label, value) =>
+    evaluate(
+      `(() => { const i = document.querySelector('input[aria-label="${label}"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+    );
+  await goto(base + '/settings/pricing');
+  const initialPricing = await evaluate(
+    `['Nuit en semaine (€)', 'Nuit en week-end (€)', 'Frais de ménage (€)', 'Commission Airbnb (%)', 'Commission Booking (%)', 'Commission Direct (%)'].map((l) => document.querySelector('input[aria-label="' + l + '"]').value)`,
+  );
+  await setInput('Nuit en week-end (€)', '');
+  await setInput('Commission Airbnb (%)', '12,5');
+  await evaluate(
+    `(() => { const s = document.querySelector('select[aria-label="Collecteur de la taxe de séjour Booking"]'); s.value = 'host'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+  );
+  await button('Enregistrer');
+  await goto(base + '/settings/pricing');
+  const savedPricing = await evaluate(
+    `({ weekend: document.querySelector('input[aria-label="Nuit en week-end (€)"]').value, airbnb: document.querySelector('input[aria-label="Commission Airbnb (%)"]').value, collector: document.querySelector('select[aria-label="Collecteur de la taxe de séjour Booking"]').value })`,
+  );
+  await setInput('Frais de ménage (€)', '70,123');
+  const blocked = await evaluate(
+    `({ disabled: [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Enregistrer').disabled, alert: document.body.innerText.includes('montants et taux de tarification valides'), invalid: document.querySelector('input[aria-label="Frais de ménage (€)"]').getAttribute('aria-invalid') })`,
+  );
+  results.push({
+    ok:
+      initialPricing.join('|') === '129|149|70|15,50|15|0' &&
+      savedPricing.weekend === '' &&
+      savedPricing.airbnb === '12,50' &&
+      savedPricing.collector === 'host' &&
+      blocked.disabled &&
+      blocked.alert &&
+      blocked.invalid === 'true',
+    text: `tarification : valeurs initiales (${initialPricing.join(' / ')}), enregistrement conservé, saisie invalide bloquante`,
+  });
+  answer = true;
+  await goto(base + '/settings');
+
   // Suppression d'une réservation (confirmation acceptée).
   await goto(base + '/reservations/2');
   await button('Supprimer');

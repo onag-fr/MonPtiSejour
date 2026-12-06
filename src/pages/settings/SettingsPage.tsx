@@ -1,6 +1,6 @@
 import { type ComponentType, useEffect, useState } from 'react';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
-import { BadgeCheck, Clock, Database, Globe, House, ListChecks, Palette } from 'lucide-react';
+import { BadgeCheck, Clock, Database, Euro, Globe, House, ListChecks, Palette } from 'lucide-react';
 import { validSettings, type Settings } from '../../settings';
 import type { Data } from '../../backup';
 import { SectionCard } from '../../components/SectionCard';
@@ -13,6 +13,7 @@ import { ScheduleSettings } from './ScheduleSettings';
 import { PlatformsSettings } from './PlatformsSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { BackupSettings } from './BackupSettings';
+import { PricingSettings } from './PricingSettings';
 
 type Rubric = {
   title: string;
@@ -70,6 +71,13 @@ const rubrics: Rubric[] = [
     Editor: AppearanceSettings,
   },
   { title: BACKUP, slug: 'backup', Icon: Database, description: 'Sauvegarde et récupération' },
+  {
+    title: 'Tarification',
+    slug: 'pricing',
+    Icon: Euro,
+    description: 'Tarifs, commissions et taxe de séjour',
+    Editor: PricingSettings,
+  },
   {
     title: 'Options de l’hébergement',
     slug: 'options',
@@ -161,7 +169,8 @@ export function SettingsPage({
               {!validSettings(s) && (
                 <p role="alert">
                   Vérifiez les valeurs : capacité et adultes positifs, adultes et enfants au maximum
-                  égaux à la capacité totale, durée minimale positive, couleurs et noms valides.
+                  égaux à la capacité totale, durée minimale positive, couleurs et noms valides,
+                  montants et taux de tarification valides.
                 </p>
               )}
             </>
