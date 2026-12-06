@@ -173,3 +173,12 @@ Recette : RECETTE.md, section V0.2.8.4.
 - Confidentialité : voir CONFIDENTIALITE.md ; la sauvegarde indique qu’elle contient des données personnelles non chiffrées.
 
 Recette : RECETTE.md, section V0.2.8.5.
+
+## V0.2.8.6 — Validation technique finale
+
+- Tests : les 100 assertions historiques sont dans Vitest (`src/historical/`) ; couverture ≥ 90 % par fichier des modules métier (`npm run test:coverage`).
+- Tests navigateur étendus : parcours complets, conflit entre deux onglets, audit d’accessibilité axe-core (`npm run test:browser`).
+- Calcul de la situation actuelle accéléré (5 000 réservations : 166 ms → 4 ms) ; mesures avec `npm run perf` (voir QUALITE.md).
+- Corrections d’accessibilité : contraste des jours hors du mois, nom des bandes du calendrier pour les lecteurs d’écran et la commande vocale.
+
+Recette : RECETTE.md, section V0.2.8.6.

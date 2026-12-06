@@ -1,7 +1,7 @@
 # ROADMAP.md — Plan de stabilisation et évolution
 
 ## Situation au 5 décembre 2026
-Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). V0.2.8.3 validée (commits 94c062e à 93e33e0). V0.2.8.4 validée (commits fac3383 à fcab0ab). V0.2.8.5 validée (commits 6254ba2 à 802157e). Prochain lot : V0.2.8.6, non démarré. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
+Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). V0.2.8.3 validée (commits 94c062e à 93e33e0). V0.2.8.4 validée (commits fac3383 à fcab0ab). V0.2.8.5 validée (commits 6254ba2 à 802157e). V0.2.8.6 réalisée, en recette : dernier lot de stabilisation. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
 
 | Version | Lot | Constats | Statut |
 |---|---|---|---|
@@ -12,7 +12,17 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.8.3 | Navigation | 11, 21 | Validée le 2026-12-06 |
 | 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | Validée le 2026-12-06 |
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | Validée le 2026-12-06 |
-| 0.2.8.6 | Validation technique finale | 23, 24, 25 | À faire |
+| 0.2.8.6 | Validation technique finale | 23, 24, 25 | En validation (recette navigateur) |
+
+## Lot courant : V0.2.8.6
+- [x] Constats confirmés : 100 assertions historiques hors Vitest justifiant un repli global ; pas de couverture mesurée ni de test des parcours paramètres, restauration, suppression, deux onglets ; situation actuelle quadratique (166 ms à 5 000 réservations) ; aucune mesure navigateur.
+- [x] Décisions du propriétaire : migration puis suppression des scripts et du repli global ; @vitest/coverage-v8 (90 % par fichier) ; tests navigateur maison plutôt que jsdom/React Testing Library ; axe-core avec exception documentée ; optimisation de la seule situation actuelle ; version 0.2.8.6.
+- [x] fa4b04b — 100 assertions migrées fidèlement (`src/historical/`, nombre d'appels assert identique par fichier), scripts et repli global supprimés.
+- [x] 8f2818d — couverture ≥ 90 % par fichier ; axe-core sur 13 pages (4 défauts corrigés : libellés de l'horloge de démonstration, contraste des jours hors du mois, nom accessible des bandes, niveaux de titres du formulaire) ; parcours paramètres, plateformes, suppression, restauration, deux onglets.
+- [x] aabb3e1 — `npm run perf` ; situation actuelle 166 ms → 4,2 ms (équivalence vérifiée sur 6 000 cas) ; mesures navigateur documentées.
+- [x] `npm ci` depuis le lockfile, `npm run quality`, `npm run test:browser` (37/37), `npm audit` : réussis.
+- [ ] Recette navigateur desktop/mobile (RECETTE.md, section V0.2.8.6).
+- [ ] Validation du lot et de la sortie de stabilisation par le propriétaire.
 
 ## Lot terminé : V0.2.8.5
 - [x] Constats confirmés : horloge figée au 3 décembre 2026 18:30, durées calculées dans le fuseau de l'appareil ; 5 réservations fictives chargées sur une installation vide et à la réinitialisation ; données personnelles en clair (stockage, copies, sauvegardes, exports), sans authentification ni conservation limitée.
@@ -97,13 +107,16 @@ Horloge réelle et simulée isolées, fuseau explicite, installation vide, exige
 Consolider tests unitaires dans Vitest, tests composants/intégration et E2E. React Testing Library, jsdom, Playwright, axe-core et Zod sont des propositions à évaluer, pas des dépendances obligatoires déjà approuvées. Mesurer performances avant optimisation. Objectif proposé : 90 % de couverture des modules métier/validation, pas un objectif global artificiel.
 
 ## Critères de sortie de la stabilisation
-- [ ] Build TypeScript/Vite, ESLint et Prettier conformes.
-- [ ] Installation reproductible et aucune vulnérabilité critique/élevée non traitée ; documenter les autres risques.
-- [ ] Tous les tests de non-régression réussis ; conserver les 100 assertions historiques ou leurs équivalents vérifiés.
-- [ ] Sauvegardes, migrations, récupération et conflits locaux testés.
-- [ ] Règles métier indépendantes de React/LocalStorage, Repository opérationnel.
-- [ ] Navigation et formulaires protégés ; recette desktop/mobile, clavier, thèmes et calendrier validée.
-- [ ] Documentation à jour, pas de régression significative, validation propriétaire.
+Bilan au 6 décembre 2026 (V0.2.8.6) :
+- [x] Build TypeScript/Vite, ESLint et Prettier conformes : `npm run quality` réussi.
+- [x] Installation reproductible (`npm ci` depuis le lockfile) et 0 vulnérabilité (`npm audit`, dont production). Risques restants documentés ci-dessous et dans TECHNICAL_AUDIT.md.
+- [x] Tests de non-régression réussis : 192 tests Vitest, dont les 100 assertions historiques migrées à l'identique ; 37 contrôles navigateur.
+- [x] Sauvegardes, migrations, récupération et conflits locaux testés (Vitest et navigateur, dont un conflit réel entre deux onglets).
+- [x] Règles métier indépendantes de React et de LocalStorage (paramètres explicites, aucun état global) ; Repository opérationnel.
+- [x] Navigation et formulaires protégés ; recettes desktop/mobile, clavier, thèmes et calendrier validées lot par lot (V0.2.8.3 et V0.2.8.4), à confirmer pour V0.2.8.6.
+- [ ] Documentation à jour (faite), pas de régression significative, **validation propriétaire** de V0.2.8.6 et de la sortie de stabilisation.
+
+Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair, sans authentification) jusqu'au backend ; contraste du texte des bandes Airbnb (3,05:1) accepté ; rendu de milliers de lignes (Accueil et liste à 5 000 réservations ≈ 1,5 s, décision d'interface à prendre si le volume le justifie ; ≈ 50 ms à 100 réservations) ; fenêtre de course de quelques millisecondes entre onglets (contrôle définitif au backend) ; zones tactiles du calendrier entre 24 et 44 px ; avertissement de build React Router ; décision restante sur les personnes ayant accès aux données.
 
 ## Après stabilisation (versions indicatives)
 | Version | Phase |
@@ -133,5 +146,6 @@ Consolider tests unitaires dans Vitest, tests composants/intégration et E2E. Re
 | 2026-12-06 | Validation 0.2.8.4 | Décisions du propriétaire appliquées (fcab0ab) ; recette conforme. AUD-15, 17, 20, 22 clos. V0.2.8.5 lancé |
 | 2026-12-06 | Réalisation 0.2.8.5 | Cinq commits poussés, version 0.2.8.5. 100 assertions historiques, 116 tests Vitest, 31 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-06 | Validation 0.2.8.5 | Recette conforme selon le propriétaire ; décisions de confidentialité enregistrées. AUD-04, 05 clos ; AUD-06 préparé, ouvert jusqu’au backend. V0.2.8.6 à démarrer sur accord |
+| 2026-12-06 | Réalisation 0.2.8.6 | Quatre commits poussés, version 0.2.8.6. 192 tests Vitest (dont 100 historiques), couverture ≥ 90 % par fichier, 37 contrôles navigateur, axe-core sans violation, 0 vulnérabilité. Incident : `npm ci` interrompu (EPERM) par le serveur de développement en cours, relancé après son arrêt ; précaution ajoutée dans QUALITE.md. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

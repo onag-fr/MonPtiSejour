@@ -206,3 +206,13 @@ Contrôles automatiques préalables : `npm run test:browser` (31 contrôles, bui
 - Mode démonstration (`npm run dev:demo`) : bandeau « Mode démonstration », réservations fictives, horloge réglable ; créer une réservation en démonstration puis revenir en mode normal : elle n’y apparaît pas (stockages distincts).
 - Rubrique Sauvegarde : mention « données personnelles des voyageurs, non chiffrées ».
 - Lire CONFIDENTIALITE.md, en particulier les décisions à prendre (durée de conservation, contenu des notes).
+
+## V0.2.8.6 — Validation technique finale
+
+Contrôles automatiques préalables : `npm ci` (serveur de développement arrêté), `npm run quality`, `npm run test:browser` (37 contrôles), `npm audit`. Facultatif : `npm run perf`.
+
+- Rejouer rapidement l’ensemble : Accueil, Calendrier, Réservations, détail, formulaire, paramètres, sauvegarde/restauration, desktop et mobile. Aucun changement de comportement attendu.
+- Calendrier : numéros des jours hors du mois légèrement plus foncés ; bandes inchangées visuellement.
+- Formulaire de réservation : aspect inchangé (titres de section devenus de niveau 2 pour les lecteurs d’écran).
+- Accueil : affichage de la situation actuelle (séjour en cours, prochain séjour, temps de préparation) identique.
+- Facultatif : un lecteur d’écran (Narrateur de Windows) sur une bande du calendrier annonce « Séjour <nom> », les heures, puis les dates d’arrivée et de départ.

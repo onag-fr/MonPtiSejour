@@ -11,6 +11,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - V0.2.8.3 : navigation par adresses et protection des modifications non enregistrées validée.
 - V0.2.8.4 : qualité de l’interface (textes génériques, confidentialité des exports, contrastes et clavier, CSS organisé) validée.
 - V0.2.8.5 : préparation de l’usage réel (horloge réelle et fuseau, installation vide, mode démonstration, exigences de confidentialité) validée.
+- V0.2.8.6 : validation technique finale (tests migrés et couverture, parcours de bout en bout, accessibilité automatique, performances) réalisée, en recette ; dernier lot de stabilisation.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, horloge réelle de l'hébergement (Europe/Paris) et installation vide ; mode démonstration séparé (`npm run dev:demo`) ; pas encore d'API ni d'authentification (voir CONFIDENTIALITE.md).
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 

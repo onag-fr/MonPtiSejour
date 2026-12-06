@@ -1,6 +1,6 @@
-# V0.2.8.0 — Socle de qualité
+# QUALITE.md — Outillage et contrôles
 
-Base : V0.2.7.10. Aucun changement fonctionnel ni de modèle de données.
+Socle mis en place en V0.2.8.0 et complété pendant la stabilisation (jusqu'à V0.2.8.6).
 
 ## Installation sur le poste de développement
 
@@ -12,6 +12,8 @@ npm run quality
 npm audit
 npm audit --omit=dev
 ```
+
+Sous Windows, arrêter `npm run dev` (et tout `vite preview`) avant `npm ci` : un serveur en cours verrouille `esbuild.exe` et l'installation s'interrompt avec EPERM, laissant `node_modules` incomplet (relancer `npm ci` une fois le serveur arrêté).
 
 `npm run format` réécrit les fichiers ; `npm run format:check` vérifie sans modifier. Ne pas utiliser `npm audit fix --force` sans analyser les changements.
 
@@ -44,24 +46,36 @@ Le fichier `.gitattributes` impose LF dans le dépôt et la copie de travail (`*
 | @eslint/js | 10.0.1 | |
 | typescript-eslint | 8.74.0 | corrige les 7 vulnérabilités modérées (`minimatch`) des versions ≤ 8.72.2 |
 | eslint-plugin-react-hooks | 7.1.1 | seules les règles `rules-of-hooks` et `exhaustive-deps` sont activées |
-| Vitest | 5.1.2 | |
+| Vitest | 5.1.2 | 192 tests, dont les 100 assertions historiques migrées (`src/historical/`) |
+| @vitest/coverage-v8 | 5.1.2 | seuil de 90 % par fichier sur les modules métier, validation et persistance (`vitest.config.ts`) |
+| axe-core | 4.14.1 | audit d'accessibilité WCAG 2.1 A/AA des 13 pages dans `npm run test:browser` |
 
 La série ESLint 9.x (y compris 9.39.5) est marquée non supportée par npm ; la migration vers ESLint 10 a été testée sans modification de la configuration.
 
-## État des contrôles (5 décembre 2026, poste Windows, Node 24.9.0, npm 11.6.0)
+## État des contrôles (6 décembre 2026, fin de stabilisation V0.2.8.6, poste Windows, Node 24.9.0, npm 11.6.0)
 
 | Commande | Résultat |
 |---|---|
-| `npm ci` | réussi, 230 paquets |
+| `npm ci` | réussi depuis le lockfile (installation reproductible) |
 | `npm run format:check` | conforme |
 | `npm run lint` | 0 erreur, 0 avertissement |
 | `npm run typecheck` | réussi |
-| `npm run check` | 100 assertions historiques (64 métier, 5 exports, 8 paramètres, 11 options, 12 URL), 6 tests Vitest, build réussi |
-| `npm run quality` | réussi |
+| `npm run check` | 192 tests Vitest (dont 100 assertions historiques), couverture ≥ 90 % par fichier (domaine 100 %, branches 97 % au total), build réussi |
+| `npm run test:browser` | 37/37 contrôles (navigation, historique, protection, parcours complets, deux onglets, modes normal/démonstration, clavier, axe-core sans violation sur 13 pages) |
 | `npm audit` / `npm audit --omit=dev` | 0 vulnérabilité |
 
-Neutralité du formatage : bundle de production comparé avant/après `npm run format`. Différences limitées à 5 séparations de nœuds texte JSX (`{' '}`, texte affiché identique) et 26 espaces dans des valeurs de propriétés personnalisées CSS. Aucune différence de logique.
+Mesures (`npm run perf`, médiane de 5) :
+
+| Réservations | Chargement initial | Calendrier | Réservations | Accueil |
+|---|---|---|---|---|
+| 100 | 53 ms | 31 ms | 41 ms | 51 ms |
+| 1 000 | 254 ms | 34 ms | 296 ms | 320 ms |
+| 5 000 | 1 173 ms | 52 ms | 1 447 ms | 1 490 ms |
+
+Bundle du build normal : JavaScript 403 Ko (127 Ko compressé), CSS 29 Ko (6 Ko compressé). Avertissement de build connu et sans effet : directives `"use client"` de React Router ignorées par Rollup.
+
+Historique V0.2.8.0 : neutralité du formatage vérifiée sur le bundle de production (5 séparations de nœuds texte JSX, 26 espaces dans des propriétés personnalisées CSS, aucune différence de logique).
 
 ## Validation
 
-Recette navigateur et validation par le propriétaire le 5 décembre 2026 ; commits 3c22bcc et a350d93.
+V0.2.8.0 validée le 5 décembre 2026 (3c22bcc, a350d93). Lots suivants : voir ROADMAP.md.
