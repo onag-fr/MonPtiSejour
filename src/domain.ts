@@ -1,3 +1,4 @@
+import { minutesBetween } from './clock';
 import { settings as legacySettings, defaults, validOptionIds, type Settings } from './settings';
 /**
  * Paramètres de l'hébergement passés explicitement (AUD-09). Le paramètre est obligatoire pour
@@ -208,8 +209,8 @@ export function monthMetrics(all: Booking[], y: number, m: number, s: Settings) 
     })),
   };
 }
-export const rotationMinutes = (r: Booking, s: Booking) =>
-  (Date.parse(startOf(s)) - Date.parse(endOf(r))) / 60000;
+/** Temps entre deux séjours, en minutes réelles dans le fuseau de l'hébergement (AUD-04). */
+export const rotationMinutes = (r: Booking, s: Booking) => minutesBetween(endOf(r), startOf(s));
 export type StayEvent = {
   r: Booking;
   kind: 'arrival' | 'departure';
@@ -259,9 +260,7 @@ export function staySituation(all: Booking[], now: string) {
     current,
     next,
     turn,
-    remainingMinutes: turn
-      ? Math.ceil((Date.parse(startOf(turn.s)) - Date.parse(now)) / 60000)
-      : null,
+    remainingMinutes: turn ? minutesBetween(now, startOf(turn.s)) : null,
   };
 }
 // Half-day occupancy follows the main calendar convention, independently of exact times.
