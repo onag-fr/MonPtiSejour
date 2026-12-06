@@ -195,3 +195,14 @@ Contrôles automatiques préalables : `npm run test:browser` (27 contrôles). Re
 - Contrastes : texte blanc sur les bandes du calendrier pour toutes les plateformes (décision du propriétaire) ; thème Terracotta légèrement plus foncé ; dans Apparence, saisir une couleur claire (par exemple `#dddddd`) affiche un avertissement sans bloquer l’enregistrement.
 - Clavier dans le sélecteur de dates : une tabulation entre dans la grille sur la date choisie ; flèches, Début/Fin, Page précédente/suivante ; Entrée choisit et rend le focus au bouton ; Échap ferme et rend le focus.
 - Styles : aucune différence visuelle attendue ailleurs (thèmes, calendrier, paramètres, impression, mobile).
+
+## V0.2.8.5 — Préparation de l’usage réel
+
+Contrôles automatiques préalables : `npm run test:browser` (31 contrôles, builds normal et démonstration).
+
+- Mode normal (`npm run dev`), dans ton navigateur habituel : tes données existantes s’affichent ; plus de « Date et heure de démonstration » sur l’Accueil ; le statut des séjours suit l’heure réelle ; le calendrier s’ouvre sur le mois courant, bouton « Aujourd’hui » ; une nouvelle réservation propose la date du jour.
+- Laisser l’Accueil ouvert quelques minutes autour d’une heure d’arrivée ou de départ : le statut change sans recharger.
+- Installation vide : ouvrir l’application dans une fenêtre de navigation privée : aucune réservation, paramètres initiaux (Les Chambres des Secrets, 16 h / 11 h, Airbnb, Booking, Direct).
+- Mode démonstration (`npm run dev:demo`) : bandeau « Mode démonstration », réservations fictives, horloge réglable ; créer une réservation en démonstration puis revenir en mode normal : elle n’y apparaît pas (stockages distincts).
+- Rubrique Sauvegarde : mention « données personnelles des voyageurs, non chiffrées ».
+- Lire CONFIDENTIALITE.md, en particulier les décisions à prendre (durée de conservation, contenu des notes).

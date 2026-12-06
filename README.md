@@ -164,3 +164,12 @@ Recette : RECETTE.md, section V0.2.8.3.
 - Tests navigateur : `npm run test:browser`, `npm run styles:capture`, `npm run styles:compare` (voir QUALITE.md).
 
 Recette : RECETTE.md, section V0.2.8.4.
+
+## V0.2.8.5 — Préparation de l’usage réel
+
+- Horloge réelle de l’hébergement (Europe/Paris), y compris sur un appareil réglé sur un autre fuseau ; durées exactes aux changements d’heure.
+- Installation vide au premier lancement ; vos données existantes sont conservées.
+- Mode démonstration séparé : `npm run dev:demo` (données fictives, horloge simulée, stockage distinct).
+- Confidentialité : voir CONFIDENTIALITE.md ; la sauvegarde indique qu’elle contient des données personnelles non chiffrées.
+
+Recette : RECETTE.md, section V0.2.8.5.
