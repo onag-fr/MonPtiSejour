@@ -47,7 +47,7 @@ export function ReservationDetailPage({
             {labels[status(selected, now)]}
           </span>
           <dl className="detail-grid">
-            <div data-private>
+            <div>
               <dt>Référence</dt>
               <dd>{selected.reference || 'Non renseignée'}</dd>
             </div>
@@ -96,7 +96,7 @@ export function ReservationDetailPage({
               <b>Accueil :</b> {selected.welcome}
             </span>
           </div>
-          <div className="detail-extra" data-private>
+          <div className="detail-extra">
             <StickyNote size={16} aria-hidden="true" />
             <span className="detail-notes">
               <b>Note :</b> {selected.notes?.trim() ? selected.notes : 'Aucune'}

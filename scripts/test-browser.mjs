@@ -82,36 +82,23 @@ try {
   await check('retour du détail', '/reservations');
   await goto(base + '/reservations/1');
   await check('lien direct vers le détail', '/reservations/1', (s) => s.h1 === 'Réservation');
-  // Confidentialité de l'impression (AUD-17) : état de la page pendant printSection().
-  const privacy = await evaluate(`(async () => {
-    const toggles = document.querySelectorAll('.private-toggle input');
-    const shown = () => [...document.querySelectorAll('.print-target [data-private]')].map((e) => getComputedStyle(e).display !== 'none');
-    document.querySelector('.section-card').classList.add('print-target');
-    document.body.classList.add('printing-section', 'print-hide-private');
-    return { toggles: toggles.length, checked: toggles[0]?.checked, marked: document.querySelectorAll('[data-private]').length, classes: true };
+  // Exports (décision du propriétaire, V0.2.8.4) : référence et note toujours incluses, sans case.
+  await button('Modifier');
+  await evaluate(`(() => {
+    const set = (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+    set([...document.querySelectorAll('label.field')].find((l) => l.innerText.startsWith('Référence')).querySelector('input'), 'REF-TEST');
+    set(document.querySelector('.booking-form textarea'), 'Note de test');
   })()`);
-  await browser.send('Emulation.setEmulatedMedia', { media: 'print' });
-  const hidden = await evaluate(
-    `[...document.querySelectorAll('.print-target [data-private]')].every((e) => getComputedStyle(e).display === 'none')`,
+  await sleep(300);
+  await button('Enregistrer');
+  await click(`document.querySelector('[aria-label="Partager les informations"]')`);
+  const exported = await evaluate(
+    `({ toggles: document.querySelectorAll('.section-actions input, .share-dialog input[type=checkbox]').length, share: document.querySelector('[aria-label="Aperçu du partage"]').value })`,
   );
-  await evaluate(`document.body.classList.remove('print-hide-private')`);
-  const visible = await evaluate(
-    `[...document.querySelectorAll('.print-target [data-private]')].every((e) => getComputedStyle(e).display !== 'none')`,
-  );
-  await browser.send('Emulation.setEmulatedMedia', { media: 'screen' });
+  const included = exported.share.includes('REF-TEST') && exported.share.includes('Note de test');
   results.push({
-    ok:
-      privacy.toggles === 1 &&
-      privacy.checked === false &&
-      privacy.marked === 2 &&
-      hidden &&
-      visible,
-    text: `impression du détail : case décochée par défaut (${privacy.checked === false}), référence et note masquées (${hidden}), affichées si incluses (${visible})`,
-  });
-  await goto(base + '/reservations');
-  results.push({
-    ok: (await evaluate(`document.querySelectorAll('.private-toggle').length`)) === 0,
-    text: 'pas de case de données privées hors du détail',
+    ok: exported.toggles === 0 && included,
+    text: `exports du détail : aucune case, référence et note incluses dans le partage (${included})`,
   });
   // Accessibilité (AUD-22) : sélecteur de dates au clavier.
   const codes = {
@@ -172,15 +159,14 @@ try {
     ok: !k5.open && k5.trigger && chosen === '2 mars 2027',
     text: `sélection au clavier : ${chosen}, sélecteur fermé, focus sur le bouton (${k5.trigger})`,
   });
-  // Contraste du texte des bandes du calendrier.
+  // Texte blanc sur les bandes de toutes les plateformes (décision du propriétaire, V0.2.8.4).
   await goto(base + '/calendar');
-  const bands = await evaluate(`(() => {
-    const lum = (rgb) => rgb.match(/\\d+/g).slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
-    return [...document.querySelectorAll('.calendar-band')].map((b) => { const cs = getComputedStyle(b); const [h, l] = [lum(cs.backgroundColor), lum(cs.color)].sort((x, y) => y - x); return (h + 0.05) / (l + 0.05); });
-  })()`);
+  const bandColors = await evaluate(
+    `[...document.querySelectorAll('.calendar-band')].map((b) => getComputedStyle(b).color)`,
+  );
   results.push({
-    ok: bands.length > 0 && bands.every((r) => r >= 4.5),
-    text: `contraste des ${bands.length} bandes du calendrier ≥ 4,5:1 (minimum ${Math.min(...bands).toFixed(2)})`,
+    ok: bandColors.length > 0 && bandColors.every((c) => c === 'rgb(255, 255, 255)'),
+    text: `texte blanc sur les ${bandColors.length} bandes du calendrier`,
   });
   // Avertissement de contraste du thème.
   await goto(base + '/settings/appearance');

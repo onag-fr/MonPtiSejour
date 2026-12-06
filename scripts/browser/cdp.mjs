@@ -117,7 +117,13 @@ export async function launchBrowser({ port = 9333 } = {}) {
       ws.close();
       proc.kill();
       await sleep(500);
-      rmSync(profile, { recursive: true, force: true });
+      // Le navigateur peut tarder à libérer ses fichiers (EBUSY sous Windows) : nouvelles
+      // tentatives, puis abandon silencieux (dossier temporaire) plutôt qu'un test interrompu.
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      } catch {
+        // dossier temporaire laissé au nettoyage du système
+      }
     },
   };
 }

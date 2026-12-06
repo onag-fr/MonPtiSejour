@@ -1,6 +1,5 @@
 import { useSettings } from '../app/SettingsContext';
 import { platformColor } from '../settings';
-import { readableTextColor } from '../colors';
 import { type Booking, type Platform, calendarSegment, nextDay, fmt } from '../domain';
 export function CalendarGrid({
   firstDay,
@@ -70,8 +69,9 @@ export function CalendarGrid({
                       className={`calendar-band ${short ? 'short' : ''} ${s.arrival ? 'starts' : ''} ${s.departure ? 'ends' : ''}`}
                       style={{
                         background: platformColor(r.platform, settings),
-                        // Texte lisible quelle que soit la couleur de la plateforme (AUD-22).
-                        color: readableTextColor(platformColor(r.platform, settings)),
+                        // Texte blanc pour toutes les plateformes : décision du propriétaire
+                        // (V0.2.8.4), contraste Airbnb 3,05:1 accepté (AUD-22).
+                        color: 'white',
                         left: `${(s.left / 14) * 100}%`,
                         width: `${((s.right - s.left) / 14) * 100}%`,
                       }}

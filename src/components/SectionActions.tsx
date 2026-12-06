@@ -7,18 +7,18 @@ export function SectionActions({
   printSection,
 }: {
   data: SectionData;
-  printSection: (includePrivate: boolean) => void;
+  printSection: () => void;
 }) {
   const settings = useSettings();
   const [preview, setPreview] = useState(false),
-    [privateData, setPrivateData] = useState(false),
     [message, setMessage] = useState('');
-  const hasPrivate = !!data.privateColumns?.length;
+  // Décision du propriétaire (V0.2.8.4) : référence et notes toujours incluses dans les exports.
+  const includePrivate = true;
   const dialog = useRef<HTMLDialogElement>(null),
-    text = shareText(data, privateData, settings);
+    text = shareText(data, includePrivate, settings);
   const download = () => {
     const url = URL.createObjectURL(
-      new Blob([csv(data, privateData)], { type: 'text/csv;charset=utf-8' }),
+      new Blob([csv(data, includePrivate)], { type: 'text/csv;charset=utf-8' }),
     );
     const a = document.createElement('a');
     a.href = url;
@@ -56,22 +56,11 @@ export function SectionActions({
   return (
     <>
       <div className="section-actions">
-        {hasPrivate && (
-          // Choix commun à l'impression, au CSV et au partage ; exclusion par défaut (AUD-17).
-          <label className="private-toggle">
-            <input
-              type="checkbox"
-              checked={privateData}
-              onChange={(e) => setPrivateData(e.target.checked)}
-            />
-            Inclure la référence et les notes
-          </label>
-        )}
         <button
           type="button"
           title="Imprimer la section"
           aria-label="Imprimer la section"
-          onClick={() => printSection(privateData)}
+          onClick={printSection}
         >
           <Printer size={18} />
         </button>
@@ -105,16 +94,6 @@ export function SectionActions({
         </div>
         {preview && (
           <>
-            {hasPrivate && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={privateData}
-                  onChange={(e) => setPrivateData(e.target.checked)}
-                />{' '}
-                Inclure la référence et les notes privées
-              </label>
-            )}
             <textarea aria-label="Aperçu du partage" readOnly value={text} rows={12} />
             <div className="bar">
               <button onClick={copy}>

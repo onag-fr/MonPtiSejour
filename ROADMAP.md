@@ -16,13 +16,14 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 
 ## Lot courant : V0.2.8.4
 - [x] Constats confirmés : « gîte » ×9, « lit bébé », « deux nuits minimum » écrits en dur, code de plateformes propre au gîte ; CSV et impression du détail toujours avec référence et notes ; CSS de 2 304 lignes, 17 classes mortes, 40 sélecteurs dupliqués ; contraste Airbnb 3,05:1 et Terracotta 3,94:1, sélecteur de dates sans flèches.
-- [x] Décisions du propriétaire : « l'hébergement » ; exclusion par défaut des données privées pour les trois exports avec case commune ; texte automatique sur les couleurs de plateforme, Terracotta ajusté et avertissement ; CSS complet (code mort, doublons, découpage) ; tests navigateur ajoutés au dépôt ; version 0.2.8.4.
+- [x] Décisions du propriétaire : « l'hébergement » ; Terracotta ajusté et avertissement de contraste. Après essai : référence et notes toujours incluses dans les exports (case retirée), texte blanc sur toutes les bandes du calendrier (contraste Airbnb 3,05:1 accepté) ; CSS complet (code mort, doublons, découpage) ; tests navigateur ajoutés au dépôt ; version 0.2.8.4.
 - [x] fac3383 — tests navigateur sans dépendance (`npm run test:browser`, `styles:capture`, `styles:compare`).
 - [x] 4d2c847 — textes génériques et durée minimale dynamique (AUD-15).
 - [x] 86ac19b — confidentialité homogène des exports (AUD-17).
 - [x] 35aef41 — contrastes et sélecteur de dates au clavier (AUD-22).
 - [x] f9c911e — CSS nettoyé et découpé en 24 fichiers, rendu identique sur 38 vues (AUD-20).
-- [x] `npm run quality` et `npm run test:browser` réussis à chaque commit ; état final : 100 assertions historiques, 111 tests Vitest, 28 contrôles navigateur.
+- [x] `npm run quality` et `npm run test:browser` réussis à chaque commit ; état final après les décisions du propriétaire : 100 assertions historiques, 110 tests Vitest, 27 contrôles navigateur.
+- [x] Décisions du propriétaire après essai : référence et notes toujours incluses dans les exports (case retirée) ; texte blanc sur toutes les bandes du calendrier ; fonction de couleur de texte automatique retirée ; test navigateur adapté (27 contrôles) ; nettoyage du profil temporaire du navigateur fiabilisé.
 - [ ] Recette navigateur desktop/mobile (RECETTE.md, section V0.2.8.4).
 - [ ] Validation du lot par le propriétaire avant V0.2.8.5.
 

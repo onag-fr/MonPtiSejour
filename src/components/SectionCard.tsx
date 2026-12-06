@@ -20,13 +20,11 @@ export function SectionCard({
 }) {
   const settings = useSettings();
   const ref = useRef<HTMLElement>(null);
-  /** Imprime la section ; les éléments [data-private] sont masqués sauf inclusion (AUD-17). */
-  const printSection = (includePrivate: boolean) => {
+  const printSection = () => {
     const el = ref.current;
     if (!el) return;
     el.classList.add('print-target');
     document.body.classList.add('printing-section');
-    document.body.classList.toggle('print-hide-private', !includePrivate);
     const style = document.createElement('style');
     style.textContent = `@page {size:A4 ${className.includes('calendar-card') ? 'landscape' : 'portrait'};margin:12mm}`;
     document.head.append(style);
@@ -34,7 +32,7 @@ export function SectionCard({
       window.print();
     } finally {
       el.classList.remove('print-target');
-      document.body.classList.remove('printing-section', 'print-hide-private');
+      document.body.classList.remove('printing-section');
       style.remove();
     }
   };

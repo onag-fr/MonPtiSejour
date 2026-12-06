@@ -158,8 +158,8 @@ Recette : RECETTE.md, section V0.2.8.3.
 ## V0.2.8.4 — Qualité de l’interface
 
 - Textes génériques (« l’hébergement »), durée minimale affichée selon les paramètres.
-- Référence et notes exclues par défaut des exports (impression, CSV, partage), case commune sur le détail.
-- Contrastes : texte des bandes du calendrier adapté à la couleur de la plateforme, avertissement pour les couleurs de thème trop claires ; sélecteur de dates utilisable au clavier.
+- Exports (impression, CSV, partage) : référence et notes toujours incluses.
+- Contrastes : avertissement pour les couleurs de thème trop claires, thème Terracotta ajusté ; sélecteur de dates utilisable au clavier.
 - CSS nettoyé et découpé en fichiers (`src/styles/`), sans changement visuel.
 - Tests navigateur : `npm run test:browser`, `npm run styles:capture`, `npm run styles:compare` (voir QUALITE.md).
 

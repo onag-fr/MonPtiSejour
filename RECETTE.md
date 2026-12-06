@@ -188,10 +188,10 @@ Adresses à vérifier (barre d’adresse du navigateur) : `/`, `/calendar`, `/re
 
 ## V0.2.8.4 — Qualité de l’interface
 
-Contrôles automatiques préalables : `npm run test:browser` (28 contrôles). Recette manuelle sur ordinateur et mobile :
+Contrôles automatiques préalables : `npm run test:browser` (27 contrôles). Recette manuelle sur ordinateur et mobile :
 
 - Textes : « L’hébergement est actuellement », « pour préparer l’hébergement », « Temps minimal de préparation de l’hébergement » ; plus aucune mention de « gîte » ni de « lit bébé » dans l’application. Sélecteur de dates : la durée minimale affichée suit le paramètre (la modifier, rouvrir le sélecteur).
-- Exports du détail d’une réservation (avec référence et note renseignées) : case « Inclure la référence et les notes » décochée par défaut ; impression, CSV et partage sans référence ni note ; case cochée : les trois les incluent. Autres sections : pas de case, exports inchangés.
-- Contrastes : bande Airbnb du calendrier en texte foncé lisible ; thème Terracotta légèrement plus foncé ; dans Apparence, saisir une couleur claire (par exemple `#dddddd`) affiche un avertissement sans bloquer l’enregistrement.
+- Exports du détail d’une réservation (avec référence et note renseignées) : impression, CSV et partage incluent toujours la référence et la note ; aucune case à cocher (décision du propriétaire).
+- Contrastes : texte blanc sur les bandes du calendrier pour toutes les plateformes (décision du propriétaire) ; thème Terracotta légèrement plus foncé ; dans Apparence, saisir une couleur claire (par exemple `#dddddd`) affiche un avertissement sans bloquer l’enregistrement.
 - Clavier dans le sélecteur de dates : une tabulation entre dans la grille sur la date choisie ; flèches, Début/Fin, Page précédente/suivante ; Entrée choisit et rend le focus au bouton ; Échap ferme et rend le focus.
 - Styles : aucune différence visuelle attendue ailleurs (thèmes, calendrier, paramètres, impression, mobile).
