@@ -1,0 +1,58 @@
+/* Panneaux d’information partagés. */
+/* V0.2.5.4 — shared information panels */
+.info-panel {
+  border: 1px solid #d5dad3;
+  border-radius: 8px;
+  min-width: 0;
+  background: #fff;
+  margin: 0 0 12px;
+}
+.info-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #f0f3ef;
+  border-bottom: 1px solid #d5dad3;
+  border-radius: 7px 7px 0 0;
+  font:
+    600 16px/1.4 system-ui,
+    sans-serif;
+  color: var(--brand-nav, #24332c);
+}
+.info-panel-header svg {
+  color: #244537;
+  flex-shrink: 0;
+}
+.info-panel-body {
+  padding: 14px;
+  min-width: 0;
+}
+.info-panel-body > :last-child {
+  margin-bottom: 0;
+}
+.situation .info-panel {
+  margin-top: 16px;
+}
+.situation .stay-summary {
+  padding: 0;
+  border-radius: 4px;
+}
+.booking-form .info-panel {
+  margin-bottom: 16px;
+}
+.booking-form .info-panel-body {
+  overflow: visible;
+}
+.info-panel .detail-grid {
+  margin-bottom: 0;
+}
+@media (max-width: 600px) {
+  .info-panel-body {
+    padding: 10px;
+  }
+  .info-panel-header {
+    padding: 10px;
+  }
+}

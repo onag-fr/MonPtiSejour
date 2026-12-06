@@ -1,0 +1,82 @@
+/* Métriques de réservation (voyageurs, nuits, véhicules). */
+/* V0.2.5.8 — shared reservation metrics */
+.reservation-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 14px;
+  min-width: 0;
+  color: #626b65;
+  font:
+    400 13px/1.5 system-ui,
+    sans-serif;
+}
+.reservation-metric {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.reservation-metric svg,
+.metric-field-label svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: #626b65;
+}
+.reservation-metric > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reservation-metric.metric-guests {
+  flex-basis: 100%;
+}
+.metric-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.form-summary .reservation-metrics {
+  flex: 1 1 240px;
+}
+.detail-grid .reservation-metrics {
+  display: inline-flex;
+}
+
+.reservation-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.reservation-heading .stay-state {
+  white-space: nowrap;
+}
+.event-rotation strong {
+  font-weight: 700;
+}
+
+.detail-extra {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.detail-extra svg {
+  flex-shrink: 0;
+  color: #626b65;
+  margin-top: 3px;
+}
+.detail-extra span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.detail-extra b {
+  font-weight: 600;
+}
+.rotation-remaining strong {
+  font-weight: 700;
+}

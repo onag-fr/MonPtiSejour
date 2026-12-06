@@ -1,0 +1,46 @@
+/* Barre de filtres et cases de plateformes. */
+.list-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.list-filter-bar .reservation-filters {
+  margin: 0;
+  flex-shrink: 1;
+}
+
+.platform-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 16px !important;
+  height: 16px;
+  padding: 0;
+  margin: 0 3px 0 0;
+  vertical-align: middle;
+  border: 1px solid #a0a0a0;
+  border-radius: 3px;
+  background: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.platform-checkbox:checked {
+  background: #244537;
+  border-color: #244537;
+}
+.platform-checkbox:checked::after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid white;
+  border-bottom: 2px solid white;
+  transform: rotate(-45deg) translateY(-1px);
+}
+.platform-checkbox:focus-visible {
+  outline: 2px solid #b69a60;
+  outline-offset: 2px;
+}

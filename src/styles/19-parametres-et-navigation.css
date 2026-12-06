@@ -1,0 +1,231 @@
+/* Paramètres et navigation. */
+/* V0.2.7.1 — settings and navigation */
+@media (min-width: 601px) {
+  nav {
+    background: #f5f2eb;
+  }
+  nav button {
+    background: transparent;
+    border: 1px solid #c5cbc3;
+    border-color: color-mix(in srgb, var(--brand-nav, #24332c) 30%, transparent);
+    color: var(--brand-nav);
+    box-shadow: none;
+  }
+  nav button.active {
+    background: var(--brand-nav);
+    border-color: var(--brand-nav);
+    color: white;
+  }
+  nav button:not(.active):hover {
+    background: #e8e9e3;
+  }
+}
+.settings-page .section-header {
+  flex-wrap: nowrap;
+}
+.settings-page .section-title {
+  min-width: 0;
+}
+.settings-back,
+.settings-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-primary);
+  white-space: nowrap;
+}
+.settings-back:hover,
+.settings-icon:hover {
+  background: #f0f3ef;
+}
+.settings-menu-item {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  gap: 12px;
+  padding: 12px;
+  margin: 0 0 12px;
+  border: 1px solid #d5dad3;
+  border-radius: 8px;
+  background: #f7f9f6;
+  color: var(--brand-nav);
+}
+.settings-menu-item:hover {
+  background: #edf1ed;
+}
+.settings-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 8px;
+  background: #e7ede7;
+  color: var(--brand-primary);
+}
+.settings-menu-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.settings-menu-text small {
+  color: #626b65;
+  font-size: 13px;
+}
+.settings-menu-item > svg {
+  flex: none;
+}
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.settings-page button.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.platform-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: end;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #d5dad3;
+  border-radius: 8px;
+  background: #f7f9f6;
+}
+.platform-editor .field {
+  margin: 0;
+  min-width: 0;
+}
+.platform-active {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  white-space: nowrap;
+}
+.platform-active input {
+  width: auto;
+  accent-color: var(--brand-primary);
+}
+.delete-platform {
+  color: #b45353;
+  min-height: 42px;
+}
+.settings-label {
+  display: block;
+  margin-bottom: 4px;
+}
+.color-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.color-picker input[type='color'] {
+  width: 48px;
+  height: 42px;
+  padding: 4px;
+  flex: none;
+  cursor: pointer;
+}
+.color-picker input[type='text'] {
+  width: 105px;
+  min-width: 0;
+}
+.color-picker input[aria-invalid='true'] {
+  border-color: #b45353;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.theme-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  text-align: center;
+}
+.theme-card.selected {
+  outline: 2px solid var(--brand-primary);
+}
+.theme-swatches {
+  display: flex;
+  height: 32px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.theme-swatches i {
+  flex: 1;
+}
+.appearance-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.appearance-colors > div {
+  display: grid;
+  gap: 6px;
+}
+.theme-preview {
+  background: #f5f2eb;
+  padding: 12px;
+  border-radius: 8px;
+}
+.preview-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.preview-nav span,
+.preview-action {
+  padding: 8px;
+  border-radius: 5px;
+  display: inline-block;
+}
+.preview-panel {
+  background: white;
+  border: 1px solid #d5dad3;
+  padding: 12px;
+  margin-top: 12px;
+  border-radius: 8px;
+}
+.settings-page input[hidden] {
+  display: none;
+}
+.settings-page .field input[type='number'] {
+  max-width: 120px;
+}
+@media (max-width: 600px) {
+  .platform-editor {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+  .platform-editor .field {
+    grid-column: 1/-1;
+  }
+  .platform-editor .color-picker {
+    flex-wrap: wrap;
+  }
+  .settings-menu-item {
+    padding: 10px;
+  }
+  .settings-back {
+    padding: 6px;
+  }
+  .settings-page .section-title {
+    font-size: 16px;
+  }
+}

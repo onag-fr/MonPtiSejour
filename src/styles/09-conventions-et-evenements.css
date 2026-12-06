@@ -1,0 +1,123 @@
+/* Conventions visuelles partagées et prochains événements. */
+/* Shared visual conventions */
+:root {
+  --control-border: #c9d0c9;
+  --section-divider: #c9cfc8;
+  --control-radius: 7px;
+  --card-padding: 20px;
+  --card-gap: 12px;
+  --section-title-size: 18px;
+  --section-title-gap: 16px;
+}
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-weight: 600;
+  min-width: 0;
+}
+.date-trigger {
+  border-color: var(--control-border);
+  border-radius: var(--control-radius);
+  font-weight: 400;
+}
+.date-popup {
+  max-width: calc(100vw - 36px);
+  font-weight: 400;
+}
+.detail-grid .confirmation {
+  margin: 0;
+}
+.date-popup .date-days button:focus-visible {
+  outline-offset: 0;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #b69a60;
+  outline-offset: 2px;
+}
+
+.upcoming-events .event-day {
+  padding: 12px 0;
+}
+.event-day + .event-day {
+  border-top: 2px solid var(--section-divider);
+}
+.event-day h3 {
+  font-size: 14px;
+  color: #52635a;
+  margin: 0 0 10px;
+  text-transform: capitalize;
+}
+.event-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+  color: inherit;
+}
+.event-row:hover {
+  background: #f7f8f5;
+}
+.event-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 76px;
+  padding: 12px 8px;
+  border-radius: 8px;
+  background: #f3f0e7;
+  color: #946018;
+}
+.event-time.arrival-event {
+  background: #eaf0ea;
+  color: #244537;
+}
+.event-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.event-info .confirmation {
+  margin: 0;
+}
+.event-rotation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #244537;
+  font-size: 13px;
+  padding: 8px;
+  border-top: 1px solid #e4e8e1;
+  border-bottom: 1px solid #e4e8e1;
+}
+.event-rotation small {
+  display: block;
+  font-weight: 400;
+}
+.event-rotation.short {
+  color: #946018;
+  background: #fff7e8;
+}
+@media (max-width: 600px) {
+  .event-row {
+    gap: 9px;
+  }
+  .event-time {
+    min-width: 62px;
+  }
+  .event-info {
+    font-size: 13px;
+  }
+}

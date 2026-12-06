@@ -1,0 +1,43 @@
+/* Cartes de section : typographie et espacements. */
+/* Shared card typography and spacing */
+.panel,
+.panel.situation {
+  padding: var(--card-padding);
+  margin: var(--card-gap) 0;
+  background: #fff;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+}
+.section-title,
+.situation .section-title,
+.booking-form legend {
+  font-family: inherit;
+  font-size: var(--section-title-size);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--brand-nav, #24332c);
+  text-align: left;
+  margin: 0 0 var(--section-title-gap);
+}
+.booking-form legend {
+  padding: 0 8px 0 0;
+}
+.occupation-card .month-summary {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 16px 0 0;
+  background: transparent;
+}
+.month-label {
+  font-size: 16px;
+  text-transform: capitalize;
+}
+.calendar-card .calendar-filters {
+  margin: 0 0 12px;
+}
+@media (max-width: 600px) {
+  :root {
+    --card-padding: 13px;
+  }
+}

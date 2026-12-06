@@ -1,0 +1,30 @@
+/* Action de réservation et lien de plateforme indépendants. */
+/* Independent reservation action and platform link (no nested interactive elements). */
+.reservation-clickable {
+  position: relative;
+  cursor: pointer;
+}
+.reservation-clickable .reservation-open-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  z-index: 1;
+  cursor: pointer;
+}
+.reservation-clickable .reservation-open-overlay:hover {
+  background: transparent;
+}
+.reservation-clickable .reservation-open-overlay:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+}
+.reservation-clickable a.platform-badge {
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+}

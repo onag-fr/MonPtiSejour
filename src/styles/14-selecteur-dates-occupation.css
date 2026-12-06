@@ -1,0 +1,55 @@
+/* Sélecteur de dates : demi-journées occupées. */
+/* Date picker: reserved halves remain visible even on disabled dates. */
+.date-popup .date-days button {
+  border-radius: 5px;
+  min-height: 32px;
+}
+.date-popup .date-days button.occupied-full,
+.date-legend .occupied-full {
+  background: #dce1dc;
+}
+.date-popup .date-days button.occupied-am,
+.date-legend .occupied-am {
+  background: linear-gradient(90deg, #dce1dc 50%, #fff 50%);
+}
+.date-popup .date-days button.occupied-pm,
+.date-legend .occupied-pm {
+  background: linear-gradient(90deg, #fff 50%, #dce1dc 50%);
+}
+.date-popup .date-days button:disabled {
+  color: #929992;
+  cursor: not-allowed;
+}
+.date-popup .date-days button.selected {
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px #244537;
+}
+.date-popup .date-days button.selected.occupied-am,
+.date-popup .date-days button.selected.occupied-pm {
+  color: var(--brand-nav, #24332c);
+}
+.date-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 10px;
+  font-size: 10px;
+  color: #626b65;
+}
+.date-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.date-legend i {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  border: 1px solid #c9cfc8;
+  border-radius: 3px;
+}
+.date-legend small {
+  width: 100%;
+  font-size: 10px;
+  line-height: 1.4;
+}

@@ -1,0 +1,57 @@
+/* Champs de paramètres partagés. */
+/* V0.2.7.2 — shared settings fields */
+.settings-fields {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 16px;
+}
+.settings-field {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #d5dad3;
+}
+.settings-field > svg {
+  color: var(--primary, #52715f);
+}
+.settings-field-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.settings-field-text strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.settings-field-text small {
+  font-size: 13px;
+  color: #626b65;
+}
+.settings-field-control {
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+.settings-field-control input,
+.settings-field-control select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.settings-field-control input[type='number'] {
+  max-width: 90px;
+}
+@media (max-width: 480px) {
+  .settings-field {
+    grid-template-columns: 20px minmax(0, 1fr) 108px;
+    gap: 8px;
+  }
+  .settings-field-control select {
+    font-size: 13px;
+  }
+  .settings-field-text strong {
+    font-size: 14px;
+  }
+}

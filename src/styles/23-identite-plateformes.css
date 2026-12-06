@@ -1,0 +1,51 @@
+/* Identité des plateformes : contour neutre et pastille colorée. */
+/* Shared platform identity: neutral outline, configured color dot. */
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-decoration: none;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+.platform-badge-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.platform-badge > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.platform-badge > svg {
+  flex: none;
+  color: var(--brand-primary);
+}
+a.platform-badge:hover {
+  background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
+  border-color: var(--brand-primary);
+}
+a.platform-badge:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+.platform-badge.platform-badge-large {
+  font-size: 16px;
+  padding: 12px 15px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.platform-badge-large .platform-badge-dot {
+  width: 13px;
+  height: 13px;
+}

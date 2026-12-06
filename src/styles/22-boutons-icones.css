@@ -1,0 +1,33 @@
+/* Alignement des boutons avec icône et libellé. */
+/* Alignement des boutons avec icône et libellé, hors navigation mobile. */
+main button:has(> svg):not(.settings-menu-item):not(.theme-card) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+main button:has(> svg) > svg {
+  flex-shrink: 0;
+}
+
+.platform-url {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid #d5dad3;
+  padding-top: 10px;
+}
+.platform-url .field {
+  flex: 1;
+  min-width: 0;
+}
+.platform-url a {
+  color: var(--brand-primary);
+  display: inline-flex;
+}
+.url-error {
+  width: 100%;
+  color: #a33;
+}

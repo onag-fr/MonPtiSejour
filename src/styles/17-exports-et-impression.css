@@ -1,0 +1,134 @@
+/* Actions de section, partage et impression. */
+.section-header-actions,
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-header-actions {
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.private-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #626b65;
+  font-size: 13px;
+  cursor: pointer;
+}
+.section-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-primary, #52715f);
+}
+.section-actions button:hover,
+.section-actions button:focus-visible {
+  background: #f0f3ef;
+}
+.share-dialog {
+  width: min(560px, calc(100% - 32px));
+  border: 1px solid #d5dad3;
+  border-radius: 12px;
+  padding: 20px;
+  color: var(--brand-nav, #24332c);
+}
+.share-dialog::backdrop {
+  background: #0006;
+}
+.share-dialog textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 12px 0;
+  resize: vertical;
+}
+.share-dialog button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.print-heading {
+  display: none;
+}
+@media (max-width: 600px) {
+  .section-actions button {
+    width: 44px;
+    height: 44px;
+  }
+  .section-header-actions {
+    gap: 4px;
+  }
+  .section-actions {
+    gap: 2px;
+  }
+}
+@media print {
+  body.printing-section header,
+  body.printing-section nav,
+  body.printing-section footer,
+  body.printing-section main > :not(.print-target),
+  body.printing-section .toast {
+    display: none !important;
+  }
+  body.printing-section main {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  body.printing-section .print-target {
+    display: block !important;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    overflow: visible;
+  }
+  .print-target .print-heading {
+    display: block;
+    margin-bottom: 12px;
+  }
+  body.print-hide-private .print-target [data-private] {
+    display: none !important;
+  }
+  .print-target .section-header-actions,
+  .print-target .list-filter-bar,
+  .print-target .field,
+  .print-target .calendar-filters,
+  .print-target .calendar-free,
+  .print-target .delete-reservation,
+  .print-target .share-dialog,
+  .print-target > .bar {
+    display: none !important;
+  }
+  .print-target .cal-scroll {
+    overflow: visible;
+  }
+  .print-target .calendar-grid {
+    min-width: 0;
+  }
+  .print-target .calendar-week,
+  .print-target .event-day,
+  .print-target .info-panel {
+    break-inside: avoid;
+  }
+  .print-target button {
+    color: inherit;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .print-target {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

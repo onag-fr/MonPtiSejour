@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
-import './styles.css';
+import './styles/index.css';
 import { defaults } from './settings';
 import { SCHEMA_VERSION } from './migrations';
 import { createLocalStorageRepository } from './repositories/localStorageRepository';

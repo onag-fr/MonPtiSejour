@@ -1,0 +1,135 @@
+/* Calendrier : en-tête des jours et bandes de réservation continues. */
+/* V0.2.5: fixed day header and continuous weekly reservation bands. */
+.month-summary {
+  margin: 16px 0 0;
+}
+.calendar-filters {
+  margin: 24px 0 12px;
+}
+.calendar-grid {
+  min-width: 560px;
+  border-left: 1px solid #ddd;
+  border-top: 1px solid #ddd;
+}
+.calendar-weekdays,
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.calendar-week {
+  position: relative;
+}
+.calendar-week .day {
+  position: relative;
+  min-height: 105px;
+  padding: 5px 0;
+  overflow: hidden;
+}
+.calendar-week .day > b {
+  height: 26px;
+  line-height: 26px;
+}
+.calendar-band {
+  position: absolute;
+  top: 33px;
+  height: 40px;
+  border: 0;
+  border-radius: 0;
+  color: white;
+  padding: 0;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+}
+.calendar-band.starts {
+  border-radius: 5px 0 0 5px;
+}
+.calendar-band.ends {
+  border-radius: 0 5px 5px 0;
+}
+.calendar-band.starts.ends {
+  border-radius: 5px;
+}
+.band-label {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calendar-band.starts .band-label {
+  left: 36px;
+}
+.calendar-band.ends .band-label {
+  right: 36px;
+}
+.band-arrival,
+.band-departure {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  width: 35px;
+  text-align: center;
+}
+.band-arrival {
+  left: 0;
+}
+.band-departure {
+  right: 0;
+}
+.calendar-band.short .band-label {
+  top: 10px;
+  left: 2px;
+  right: 2px;
+  font-size: 10px;
+  transform: none;
+}
+.calendar-band.short .band-arrival,
+.calendar-band.short .band-departure {
+  top: auto;
+  bottom: 4px;
+  transform: none;
+}
+.calendar-band.short:not(.starts):not(.ends) .band-label {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.calendar-band.short.starts:not(.ends),
+.calendar-band.short.ends:not(.starts) {
+  font-size: 9px;
+}
+.calendar-band:focus-visible {
+  outline: 2px solid #151d19;
+  outline-offset: -2px;
+  z-index: 2;
+}
+.calendar-free {
+  position: absolute;
+  top: 33px;
+  left: 0;
+  width: 100%;
+  height: 40px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: transparent;
+  padding: 0;
+}
+.calendar-free.half {
+  left: 50%;
+  width: 50%;
+}
+.calendar-free:hover,
+.calendar-free:focus-visible {
+  background: #e5eee5;
+  color: #626b65;
+  outline: 1px dashed #82978a;
+  outline-offset: -2px;
+}

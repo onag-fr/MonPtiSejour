@@ -1,0 +1,135 @@
+/* Occupation, situation actuelle, rotations et horloge de démonstration. */
+.occupancy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+  min-height: 44px;
+  background: none;
+}
+.occupancy .arrival {
+  grid-column: 2;
+  border-radius: 5px 0 0 5px;
+}
+.occupancy .departure {
+  grid-column: 1;
+  border-radius: 0 5px 5px 0;
+}
+.occupancy .stay {
+  grid-column: 1 / 3;
+}
+.cal-scroll {
+  overflow-x: auto;
+}
+.cal {
+  min-width: 560px;
+}
+@media (max-width: 600px) {
+  .cal {
+    min-width: 560px;
+  }
+}
+
+.situation {
+  padding: 12px 16px;
+}
+.situation h2 {
+  font-size: 14px;
+  color: #626b65;
+  margin: 0 0 5px;
+}
+.situation .state-title {
+  font-size: 19px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.situation .state {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.situation .details {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  font-size: 13px;
+}
+.situation .details p {
+  margin: 0;
+}
+.situation .tag {
+  padding: 2px 6px;
+}
+.relative {
+  font: bold 30px Georgia;
+  margin: 12px 0 5px;
+}
+.confirmation {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0;
+  color: #86631d;
+}
+.rotation {
+  border: 1px solid #e2ded3;
+  border-radius: 9px;
+  padding: 14px;
+  margin-top: 12px;
+}
+.rotation.warning {
+  border-color: #b78a37;
+}
+.rotation.warning .gap {
+  background: #a52532;
+}
+.rotation.warning .duration {
+  color: #a52532;
+}
+.rotation .note {
+  margin-bottom: 0;
+}
+.demo-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.demo-clock input {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.day.weekend:not(.outside) {
+  background: #f0ebdd;
+}
+.weekday.weekend {
+  background: #e2dbca;
+}
+.day.today > b {
+  color: white;
+  background: #244537;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  margin-left: 4px;
+  padding: 0;
+}
+.month-summary {
+  border: 1px solid #e2ded3;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #fff;
+}
+@media (max-width: 600px) {
+  .month-summary {
+    padding: 7px 4px;
+  }
+}

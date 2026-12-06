@@ -1,0 +1,22 @@
+/* Couleurs du thème (navigation et bouton principal). */
+header,
+nav {
+  background: var(--brand-nav, #24332c);
+}
+header {
+  color: white;
+}
+.brand-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.primary {
+  background: var(--brand-primary, #52715f) !important;
+  color: white;
+}
+.print-heading img {
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 8px;
+}

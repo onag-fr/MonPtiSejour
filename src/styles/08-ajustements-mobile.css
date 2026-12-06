@@ -1,0 +1,81 @@
+/* Ajustements du sélecteur de dates et mise en page mobile. */
+.date-wrap {
+  min-width: 0;
+}
+.date-trigger {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  body {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  nav {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: white;
+    border-top: 1px solid #c9cfc8;
+    box-shadow: 0 -3px 14px #0001;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  nav button {
+    min-width: 0;
+    min-height: 54px;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+  }
+  nav .nav-icon,
+  nav button.primary .nav-icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  nav button.primary {
+    gap: 3px;
+  }
+  nav button:not(.active):not(.primary) {
+    border-color: transparent;
+  }
+  .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    right: 16px;
+    left: 16px;
+  }
+  main {
+    padding-bottom: 12px;
+  }
+  .booking-form input:not([type='checkbox']),
+  .booking-form select,
+  .booking-form textarea,
+  .date-trigger {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .date-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(320px, 90vw);
+    z-index: 50;
+  }
+  .date-popup .date-days button {
+    min-height: 36px;
+  }
+  .list-row {
+    padding: 12px 9px;
+  }
+  .booking-form .checks label {
+    min-height: 36px;
+  }
+}

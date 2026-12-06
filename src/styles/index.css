@@ -1,0 +1,29 @@
+/*
+ * Styles de l'application (AUD-20). Fichiers découpés dans l'ordre d'origine : l'ordre des
+ * imports détermine la cascade et ne doit pas être modifié sans comparaison des styles
+ * (npm run styles:capture / styles:compare).
+ */
+@import './01-base.css';
+@import './02-occupation-et-situation.css';
+@import './03-reservations-liste-et-detail.css';
+@import './04-filtres-plateformes.css';
+@import './05-formulaire-reservation.css';
+@import './06-selecteur-dates.css';
+@import './07-navigation-et-notifications.css';
+@import './08-ajustements-mobile.css';
+@import './09-conventions-et-evenements.css';
+@import './10-calendrier.css';
+@import './11-cartes.css';
+@import './12-voyageurs-et-entete-calendrier.css';
+@import './13-panneaux-information.css';
+@import './14-selecteur-dates-occupation.css';
+@import './15-indicateurs-mensuels.css';
+@import './16-metriques-reservation.css';
+@import './17-exports-et-impression.css';
+@import './18-theme.css';
+@import './19-parametres-et-navigation.css';
+@import './20-champs-parametres.css';
+@import './21-identite-visuelle.css';
+@import './22-boutons-icones.css';
+@import './23-identite-plateformes.css';
+@import './24-actions-reservation.css';

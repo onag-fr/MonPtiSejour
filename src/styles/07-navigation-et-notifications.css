@@ -1,0 +1,44 @@
+/* Navigation principale, focus et notifications. */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #f5f2eb;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+nav .nav-icon {
+  display: none;
+}
+nav button.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+nav button.primary .nav-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+nav button:focus-visible,
+button:focus-visible {
+  outline: 2px solid #b69a60;
+  outline-offset: 2px;
+}
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 60;
+  background: #244537;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px #0002;
+  max-width: calc(100vw - 32px);
+}
+.toast[hidden] {
+  display: none;
+}

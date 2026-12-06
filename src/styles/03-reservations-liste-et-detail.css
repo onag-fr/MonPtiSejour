@@ -1,0 +1,81 @@
+/* Liste des réservations, statuts et détail. */
+.reservation-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.reservation-filters button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.list-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 5px solid #b9a16c;
+  border-bottom: 2px solid #c9cfc8;
+  border-radius: 0;
+  padding: 12px;
+  background: white;
+}
+.list-row:last-child {
+  border-bottom: 0;
+}
+.list-row:hover {
+  background: #f8f7f2;
+}
+.list-row p {
+  margin: 7px 0;
+}
+.list-row .meta {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stay-state {
+  font-size: 12px;
+  font-weight: 600;
+  color: #626b65;
+}
+.stay-state.current {
+  color: #245ba6;
+}
+.stay-state.future {
+  color: #247650;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.detail-grid dt {
+  font-size: 13px;
+  color: #626b65;
+}
+.detail-grid dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.detail-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .reservation-filters button {
+    padding: 7px 8px;
+  }
+  .detail-grid {
+    gap: 10px;
+  }
+}
+.delete-reservation {
+  color: #a52532;
+  border-color: #d8b5b9;
+  margin-left: auto;
+}
+.delete-reservation:hover {
+  background: #fff1f1;
+}

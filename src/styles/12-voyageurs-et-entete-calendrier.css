@@ -1,0 +1,48 @@
+/* Typographie des voyageurs et en-tête compact du calendrier. */
+/* V0.2.5.2: shared guest typography and compact calendar header */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+.section-header .section-title {
+  margin: 0;
+}
+.guest-name {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand-nav, #24332c);
+  line-height: 1.5;
+}
+.guest-info {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  color: #626b65;
+  line-height: 1.5;
+}
+.date-popup .date-days button:disabled {
+  background: #f5f5f5;
+  opacity: 1;
+  outline: none;
+}
+.date-popup .date-head button:disabled {
+  cursor: not-allowed;
+}
+.situation .stay-summary {
+  border: 0;
+}
+.situation .stay-summary .tag {
+  padding: 4px 8px;
+}
+.situation .rotation-remaining {
+  margin: 0 0 6px;
+}
+.situation .stay-summary:focus-visible {
+  outline: 2px solid #244537;
+  outline-offset: 2px;
+}
