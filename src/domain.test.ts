@@ -1,5 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { blank, canSave, checks, minimumDeparture, people, seed, type Booking } from './domain';
+import {
+  blank,
+  canSave,
+  changeArrivalDate,
+  checks,
+  fmt,
+  minimumDeparture,
+  people,
+  relativeDate,
+  seed,
+  selectableDate,
+  upcomingEvents,
+  vehicleLabel,
+  type Booking,
+} from './domain';
 import { defaults, type Settings } from './settings';
 
 const S: Settings = defaults;
@@ -99,5 +113,61 @@ describe('Réservations existantes après changement des paramètres (AUD-14)', 
     const r = thomas(all());
     expect(checks({ ...r, adults: -1 }, all(), s).guestError).not.toBe('');
     expect(checks({ ...r, arrival: '25:00' }, all(), s).dateError).not.toBe('');
+  });
+});
+
+describe('cas complémentaires (couverture AUD-23)', () => {
+  const r = { ...blank('2026-12-20', S), name: 'Test', platform: 'Direct' };
+
+  it('formate les dates avec ou sans année', () => {
+    expect(fmt('2026-12-20')).toBe('20 décembre');
+    expect(fmt('2026-12-20', true)).toBe('20 décembre 2026');
+  });
+
+  it('accorde le libellé des véhicules', () => {
+    expect(vehicleLabel({ ...r, vehicleCount: 1 })).toBe('1 véhicule');
+    expect(vehicleLabel({ ...r, vehicleCount: 3 })).toBe('3 véhicules');
+  });
+
+  it('refuse une plateforme désactivée pour une nouvelle réservation, pas pour une existante', () => {
+    const s = {
+      ...defaults,
+      platforms: defaults.platforms.map((p) => ({ ...p, active: p.id !== 'Direct' })),
+    };
+    expect(canSave(r, [], s)).toBe(false);
+    const existing = { ...r, id: 'x' };
+    expect(canSave({ ...existing, notes: 'Note' }, [existing], s)).toBe(true);
+    expect(canSave({ ...r, optionIds: undefined }, [], defaults)).toBe(true);
+  });
+
+  it('exprime les dates relatives', () => {
+    expect(relativeDate('2026-12-20', '2026-12-20')).toBe('Aujourd’hui');
+    expect(relativeDate('2026-12-23', '2026-12-20')).toBe('Dans 3 jours');
+    expect(relativeDate('2026-12-18', '2026-12-20')).toBe('18 décembre');
+  });
+
+  it('ordonne les événements simultanés', () => {
+    const a = { ...r, id: '10', start: '2026-12-20', end: '2026-12-22' };
+    const b = { ...r, id: '9', start: '2026-12-20', end: '2026-12-22' };
+    expect(upcomingEvents([a, b], '2026-12-19T00:00').map((e) => [e.kind, e.r.id])).toEqual([
+      ['arrival', '9'],
+      ['arrival', '10'],
+      ['departure', '9'],
+      ['departure', '10'],
+    ]);
+    const leaving = { ...r, id: 'l', start: '2026-12-18', end: '2026-12-20', departure: '16:00' };
+    expect(
+      upcomingEvents([a, leaving], '2026-12-19T00:00')
+        .slice(0, 2)
+        .map((e) => e.kind),
+    ).toEqual(['departure', 'arrival']);
+  });
+
+  it('refuse un départ sur une matinée déjà occupée et conserve un départ compatible', () => {
+    const other = { ...r, id: 'o', start: '2026-12-24', end: '2026-12-27' };
+    expect(selectableDate('2026-12-25', 'departure', r, [other], S)).toBe(false);
+    expect(changeArrivalDate('2026-12-19', { ...r, end: '2026-12-23' }, [], S).end).toBe(
+      '2026-12-23',
+    );
   });
 });

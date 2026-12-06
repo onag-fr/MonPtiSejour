@@ -73,7 +73,7 @@ export function BookingForm({
           save();
         }}
       >
-        <InfoPanel title="Informations générales" icon="info">
+        <InfoPanel level={2} title="Informations générales" icon="info">
           <div className="grid">
             {select('platform', 'Plateforme', [
               '',
@@ -83,7 +83,7 @@ export function BookingForm({
           </div>
           {field('name', 'Nom du voyageur')}
         </InfoPanel>
-        <InfoPanel title="Séjour" icon="calendar">
+        <InfoPanel level={2} title="Séjour" icon="calendar">
           <div className="grid">
             <DateField
               label="Date d’arrivée"
@@ -115,7 +115,7 @@ export function BookingForm({
             {dateError || 'Dates disponibles selon les horaires renseignés.'}
           </p>
         </InfoPanel>
-        <InfoPanel title="Voyageurs et véhicules" icon="users">
+        <InfoPanel level={2} title="Voyageurs et véhicules" icon="users">
           <div className="grid guest-grid">
             {select(
               'adults',
@@ -160,7 +160,7 @@ export function BookingForm({
             </select>
           </label>
         </InfoPanel>
-        <InfoPanel title="Options de l’hébergement" icon="options">
+        <InfoPanel level={2} title="Options de l’hébergement" icon="options">
           <div className="booking-options">
             {settings.options
               .filter((o) => o.active || r.optionIds?.includes(o.id))
@@ -189,7 +189,7 @@ export function BookingForm({
             </p>
           )}
         </InfoPanel>
-        <InfoPanel title="Informations complémentaires" icon="notes">
+        <InfoPanel level={2} title="Informations complémentaires" icon="notes">
           {select('welcome', 'Accueil', ['À définir', 'Personnalisé', 'Autonome'])}
           <label className="field">
             Notes

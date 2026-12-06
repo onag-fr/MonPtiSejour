@@ -57,11 +57,13 @@ export function HomePage({
           Date et heure de démonstration :{' '}
           <input
             type="date"
+            aria-label="Date de démonstration"
             value={date}
             onChange={(e) => e.target.value && adjustClock({ date: e.target.value })}
           />
           <input
             type="time"
+            aria-label="Heure de démonstration"
             value={time}
             onChange={(e) => e.target.value && adjustClock({ time: e.target.value })}
           />

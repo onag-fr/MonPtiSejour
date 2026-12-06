@@ -1,6 +1,9 @@
 // Test de fumée navigateur (Chrome/Edge headless) : navigation, historique, liens directs,
 // protection des modifications et enregistrement. Prérequis : `npm run build` (fait par
 // `npm run test:browser`). Données de démonstration uniquement (profil temporaire vide).
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { launchBrowser, sleep, startPreview } from './browser/cdp.mjs';
 
 // Suite principale sur le build de démonstration (données fictives, horloge simulée).
@@ -258,6 +261,154 @@ try {
     '/reservations',
     () => dialogs.length === 6,
   );
+
+  // Audit d'accessibilité axe-core (WCAG 2.1 A/AA et bonnes pratiques) sur toutes les pages.
+  // Exception acceptée par le propriétaire : contraste du texte blanc des bandes du calendrier.
+  answer = true;
+  const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
+  const audited = [];
+  for (const path of [
+    '/',
+    '/calendar',
+    '/reservations',
+    '/reservations/1',
+    '/reservations/new',
+    '/settings',
+    ...[
+      'branding',
+      'accommodation',
+      'schedule',
+      'platforms',
+      'appearance',
+      'backup',
+      'options',
+    ].map((r) => '/settings/' + r),
+  ]) {
+    await goto(base + path);
+    await evaluate(axe);
+    const found =
+      await evaluate(`axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }).then((r) => r.violations
+      .map((v) => ({ ...v, nodes: v.nodes.filter((n) => !(v.id === 'color-contrast' && n.target.join(' ').includes('calendar-band'))) }))
+      .filter((v) => v.nodes.length)
+      .map((v) => \`\${v.impact} \${v.id} ×\${v.nodes.length} (\${v.nodes[0].target.join(' ')})\`))`);
+    audited.push(...found.map((v) => `${path} : ${v}`));
+  }
+  results.push({
+    ok: audited.length === 0,
+    text: `accessibilité axe-core sur 13 pages : ${audited.length ? audited.join(' ; ') : 'aucune violation'}`,
+  });
+
+  // Parcours complets (AUD-23).
+  const fill = (tab, label, value) =>
+    tab.evaluate(`(() => {
+      const el = [...document.querySelectorAll('label.field, .settings-field')].find((l) => l.innerText.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input, textarea');
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, ${JSON.stringify(value)});
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      const platform = document.querySelector('.booking-form select');
+      if (platform && !platform.value) { platform.value = platform.options[1].value; platform.dispatchEvent(new Event('change', { bubbles: true })); }
+    })()`);
+  const textOf = (tab = browser) => tab.evaluate('document.body.innerText');
+  // Paramètres : enregistrement.
+  await goto(base + '/settings/branding');
+  await evaluate(
+    `(() => { const i = document.querySelector('input[aria-label="Nom de l’hébergement"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Maison Test'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+  );
+  await button('Enregistrer');
+  results.push({
+    ok:
+      (await textOf()).includes('Paramètres enregistrés.') &&
+      (await evaluate(`document.querySelector('header small').innerText`)).includes('Maison Test'),
+    text: 'paramètres : enregistrement et nom de l’hébergement mis à jour dans l’en-tête',
+  });
+  // Plateformes : ajout visible dans les filtres.
+  await goto(base + '/settings/platforms');
+  await button('+ Ajouter une plateforme');
+  await button('Enregistrer');
+  await goto(base + '/reservations');
+  results.push({
+    ok: (await textOf()).includes('Nouvelle plateforme 4'),
+    text: 'plateformes : ajout visible dans les filtres de la liste',
+  });
+  // Suppression d'une réservation (confirmation acceptée).
+  await goto(base + '/reservations/2');
+  await button('Supprimer');
+  await sleep(300);
+  await button('Toutes');
+  results.push({
+    ok: !(await textOf()).includes('Dupont') && (await state()).path === '/reservations',
+    text: 'suppression d’une réservation : retour à la liste, réservation absente',
+  });
+  // Restauration d'un fichier de sauvegarde.
+  const backupFile = join(tmpdir(), 'monptisejour-test-restauration.json');
+  const current = JSON.parse(
+    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
+  );
+  writeFileSync(
+    backupFile,
+    JSON.stringify({
+      schemaVersion: 2,
+      settings: current.settings,
+      bookings: [{ ...current.bookings[0], id: 'restaure-1', name: 'Restauré' }],
+    }),
+  );
+  await browser.send('Page.setDownloadBehavior', { behavior: 'deny' });
+  await goto(base + '/settings/backup');
+  const { root } = (await browser.send('DOM.getDocument')).result;
+  const { nodeId } = (
+    await browser.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' })
+  ).result;
+  await browser.send('DOM.setFileInputFiles', { nodeId, files: [backupFile] });
+  await sleep(600);
+  const summary = await textOf();
+  await button('Confirmer la restauration');
+  await sleep(400);
+  const restored = await textOf();
+  await goto(base + '/reservations');
+  await button('Toutes');
+  results.push({
+    ok:
+      summary.includes('1 réservation(s)') &&
+      restored.includes('Données restaurées') &&
+      (await textOf()).includes('Restauré'),
+    text: 'restauration d’un fichier : résumé, confirmation, données remplacées',
+  });
+  // Deux onglets (AUD-02) : mise à jour automatique puis refus d'un enregistrement obsolète.
+  const tabB = await browser.openTab(base + '/');
+  const dialogsB = [];
+  tabB.on((m) => {
+    if (m.method === 'Page.javascriptDialogOpening') {
+      dialogsB.push(m.params.message);
+      tabB.send('Page.handleJavaScriptDialog', { accept: true });
+    }
+  });
+  await goto(base + '/reservations/new?date=2026-12-14');
+  await fill(browser, 'Nom du voyageur', 'Onglet A');
+  await button('Enregistrer');
+  await sleep(800);
+  const bSeesA = (await textOf(tabB)).includes('Onglet A');
+  await tabB.goto(base + '/reservations/new?date=2026-12-29');
+  await fill(tabB, 'Nom du voyageur', 'Onglet B');
+  await goto(base + '/reservations/new?date=2026-12-30');
+  await fill(browser, 'Nom du voyageur', 'Onglet A2');
+  await button('Enregistrer');
+  await sleep(800);
+  const banner = (await textOf(tabB)).includes('modifiées dans un autre onglet');
+  await tabB.evaluate(
+    `[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Enregistrer').click()`,
+  );
+  await sleep(500);
+  const saved = JSON.parse(
+    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
+  ).bookings.map((r) => r.name);
+  results.push({
+    ok:
+      bSeesA &&
+      banner &&
+      dialogsB.some((d) => d.includes('Enregistrement refusé')) &&
+      saved.includes('Onglet A2') &&
+      !saved.includes('Onglet B'),
+    text: `deux onglets : mise à jour automatique (${bSeesA}), bandeau (${banner}), enregistrement obsolète refusé sans écraser l’autre onglet`,
+  });
 
   // Mode normal (AUD-04, AUD-05) : installation vide, horloge réelle de l'hébergement.
   normal = await startPreview(4798, 'dist');

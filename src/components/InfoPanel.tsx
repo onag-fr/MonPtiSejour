@@ -11,19 +11,23 @@ export function InfoPanel({
   title,
   icon,
   children,
+  level = 3,
 }: {
   title: string;
   icon: keyof typeof icons;
   children: ReactNode;
+  /** Niveau du titre : 2 directement sous le titre de page (formulaire), sinon 3. */
+  level?: 2 | 3;
 }) {
+  const Heading = level === 2 ? 'h2' : 'h3';
   const id = useId(),
     Icon = icons[icon];
   return (
     <section className="info-panel" aria-labelledby={id}>
-      <h3 id={id} className="info-panel-header">
+      <Heading id={id} className="info-panel-header">
         <Icon size={18} aria-hidden="true" />
         {title}
-      </h3>
+      </Heading>
       <div className="info-panel-body">{children}</div>
     </section>
   );

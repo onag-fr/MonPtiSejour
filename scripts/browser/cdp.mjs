@@ -74,7 +74,39 @@ export async function launchBrowser({ port = 9333 } = {}) {
     }
   }
   if (!target) throw Error('Navigateur headless indisponible.');
-  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  const main = await connect(target.webSocketDebuggerUrl);
+  const tabs = [];
+  return {
+    ...main,
+    /** Ouvre un onglet supplémentaire (même profil, même stockage) : tests à plusieurs onglets. */
+    async openTab(url) {
+      const { result } = await main.send('Target.createTarget', { url: 'about:blank' });
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      const t = list.find((x) => x.id === result.targetId);
+      const tab = await connect(t.webSocketDebuggerUrl);
+      tabs.push(tab);
+      if (url) await tab.goto(url);
+      return tab;
+    },
+    async close() {
+      tabs.forEach((t) => t.ws.close());
+      main.ws.close();
+      proc.kill();
+      await sleep(500);
+      // Le navigateur peut tarder à libérer ses fichiers (EBUSY sous Windows) : nouvelles
+      // tentatives, puis abandon silencieux (dossier temporaire) plutôt qu'un test interrompu.
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      } catch {
+        // dossier temporaire laissé au nettoyage du système
+      }
+    },
+  };
+}
+
+/** Session DevTools sur un onglet : commandes, évaluation, événements, navigation. */
+async function connect(url) {
+  const ws = new WebSocket(url);
   await new Promise((r) => ws.addEventListener('open', r));
   let seq = 0;
   const pending = new Map();
@@ -104,34 +136,23 @@ export async function launchBrowser({ port = 9333 } = {}) {
   await send('Runtime.enable');
   await send('Page.enable');
   return {
+    ws,
     send,
     evaluate,
     on: (listener) => listeners.push(listener),
     /** Navigation complète puis attente du premier titre de page. */
-    async goto(url) {
-      await send('Page.navigate', { url });
+    async goto(target) {
+      await send('Page.navigate', { url: target });
       for (let i = 0; i < 50; i++) {
         await sleep(200);
         if (
           await evaluate(
-            `location.href.startsWith(${JSON.stringify(url.split('?')[0])}) && !!document.querySelector('h1')`,
+            `location.href.startsWith(${JSON.stringify(target.split('?')[0])}) && !!document.querySelector('h1')`,
           )
         )
           break;
       }
       await sleep(300);
-    },
-    async close() {
-      ws.close();
-      proc.kill();
-      await sleep(500);
-      // Le navigateur peut tarder à libérer ses fichiers (EBUSY sous Windows) : nouvelles
-      // tentatives, puis abandon silencieux (dossier temporaire) plutôt qu'un test interrompu.
-      try {
-        rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-      } catch {
-        // dossier temporaire laissé au nettoyage du système
-      }
     },
   };
 }

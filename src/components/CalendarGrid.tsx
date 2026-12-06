@@ -76,12 +76,17 @@ export function CalendarGrid({
                         width: `${((s.right - s.left) / 14) * 100}%`,
                       }}
                       title={`${r.name} · ${fmt(r.start, true)} ${r.arrival} → ${fmt(r.end, true)} ${r.departure}`}
-                      aria-label={`Séjour ${r.name}, arrivée ${fmt(r.start, true)} ${r.arrival}, départ ${fmt(r.end, true)} ${r.departure}`}
                       onClick={() => open(r)}
                     >
-                      <span className="band-label">Séjour {r.name}</span>
-                      {s.arrival && <span className="band-arrival">{r.arrival}</span>}
+                      {/* Nom accessible = texte visible complété des dates (WCAG 2.5.3, AUD-23). */}
+                      <span className="band-label">Séjour {r.name}</span>{' '}
+                      {s.arrival && <span className="band-arrival">{r.arrival}</span>}{' '}
                       {s.departure && <span className="band-departure">{r.departure}</span>}
+                      <span className="visually-hidden">
+                        {' '}
+                        : arrivée le {fmt(r.start, true)} à {r.arrival}, départ le{' '}
+                        {fmt(r.end, true)} à {r.departure}
+                      </span>
                     </button>
                   );
                 })}

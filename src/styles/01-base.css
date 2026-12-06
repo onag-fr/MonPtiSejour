@@ -130,7 +130,20 @@ p {
 }
 .outside {
   background: #f6f6f6;
-  color: #888;
+  /* #888 → #717171 : contraste 3,3:1 → 4,5:1 (AUD-23, audit axe-core). */
+  color: #717171;
+}
+/* Texte réservé aux technologies d'assistance. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 label.field {
   display: flex;
