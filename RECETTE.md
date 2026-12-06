@@ -185,3 +185,13 @@ Adresses à vérifier (barre d’adresse du navigateur) : `/`, `/calendar`, `/re
 - Adresse inconnue (exemples : `/unknown` → Accueil, `/settings/unknown` → menu des paramètres). Identifiant inconnu : message « Cette réservation n’existe plus ».
 - Protection (formulaire et paramètres, modifications non enregistrées) : confirmation en cliquant sur une entrée du menu, sur « Retour », sur le bouton Précédent du navigateur ; alerte du navigateur au rechargement ou à la fermeture. Annuler conserve la saisie ; confirmer l’abandonne. Aucune confirmation après enregistrement.
 - Mobile en HTTP local : adresses directes et rechargement fonctionnent.
+
+## V0.2.8.4 — Qualité de l’interface
+
+Contrôles automatiques préalables : `npm run test:browser` (28 contrôles). Recette manuelle sur ordinateur et mobile :
+
+- Textes : « L’hébergement est actuellement », « pour préparer l’hébergement », « Temps minimal de préparation de l’hébergement » ; plus aucune mention de « gîte » ni de « lit bébé » dans l’application. Sélecteur de dates : la durée minimale affichée suit le paramètre (la modifier, rouvrir le sélecteur).
+- Exports du détail d’une réservation (avec référence et note renseignées) : case « Inclure la référence et les notes » décochée par défaut ; impression, CSV et partage sans référence ni note ; case cochée : les trois les incluent. Autres sections : pas de case, exports inchangés.
+- Contrastes : bande Airbnb du calendrier en texte foncé lisible ; thème Terracotta légèrement plus foncé ; dans Apparence, saisir une couleur claire (par exemple `#dddddd`) affiche un avertissement sans bloquer l’enregistrement.
+- Clavier dans le sélecteur de dates : une tabulation entre dans la grille sur la date choisie ; flèches, Début/Fin, Page précédente/suivante ; Entrée choisit et rend le focus au bouton ; Échap ferme et rend le focus.
+- Styles : aucune différence visuelle attendue ailleurs (thèmes, calendrier, paramètres, impression, mobile).

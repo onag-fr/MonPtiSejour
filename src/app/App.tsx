@@ -107,7 +107,7 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
         )}
         <div>
           <b>{config.appName}</b>
-          <small>{config.propertyName} · V0.2.8.3</small>
+          <small>{config.propertyName} · V0.2.8.4</small>
         </div>
       </header>
       <nav aria-label="Navigation principale">

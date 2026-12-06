@@ -1,7 +1,7 @@
 # ROADMAP.md — Plan de stabilisation et évolution
 
 ## Situation au 5 décembre 2026
-Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). V0.2.8.3 validée (commits 94c062e à 93e33e0). Prochain lot : V0.2.8.4, non démarré. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
+Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). V0.2.8.3 validée (commits 94c062e à 93e33e0). V0.2.8.4 réalisée, en recette. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
 
 | Version | Lot | Constats | Statut |
 |---|---|---|---|
@@ -10,9 +10,21 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.8.1 | Intégrité des données | 01, 03, 12, 13, 14, 16 | Validée le 2026-12-05 |
 | 0.2.8.2 | Architecture applicative | 02, 08, 09, 10 | Validée le 2026-12-05 |
 | 0.2.8.3 | Navigation | 11, 21 | Validée le 2026-12-06 |
-| 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | À faire |
+| 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | En validation (recette navigateur) |
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | À faire |
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | À faire |
+
+## Lot courant : V0.2.8.4
+- [x] Constats confirmés : « gîte » ×9, « lit bébé », « deux nuits minimum » écrits en dur, code de plateformes propre au gîte ; CSV et impression du détail toujours avec référence et notes ; CSS de 2 304 lignes, 17 classes mortes, 40 sélecteurs dupliqués ; contraste Airbnb 3,05:1 et Terracotta 3,94:1, sélecteur de dates sans flèches.
+- [x] Décisions du propriétaire : « l'hébergement » ; exclusion par défaut des données privées pour les trois exports avec case commune ; texte automatique sur les couleurs de plateforme, Terracotta ajusté et avertissement ; CSS complet (code mort, doublons, découpage) ; tests navigateur ajoutés au dépôt ; version 0.2.8.4.
+- [x] fac3383 — tests navigateur sans dépendance (`npm run test:browser`, `styles:capture`, `styles:compare`).
+- [x] 4d2c847 — textes génériques et durée minimale dynamique (AUD-15).
+- [x] 86ac19b — confidentialité homogène des exports (AUD-17).
+- [x] 35aef41 — contrastes et sélecteur de dates au clavier (AUD-22).
+- [x] f9c911e — CSS nettoyé et découpé en 24 fichiers, rendu identique sur 38 vues (AUD-20).
+- [x] `npm run quality` et `npm run test:browser` réussis à chaque commit ; état final : 100 assertions historiques, 111 tests Vitest, 28 contrôles navigateur.
+- [ ] Recette navigateur desktop/mobile (RECETTE.md, section V0.2.8.4).
+- [ ] Validation du lot par le propriétaire avant V0.2.8.5.
 
 ## Lot terminé : V0.2.8.3
 - [x] Constats confirmés : React Router déclaré mais inutilisé, navigation par état (Précédent quitte l'application, pas de lien direct, rechargement vers l'Accueil) ; paramètres non protégés lors d'un changement de page ou d'une fermeture, Précédent jamais intercepté.
@@ -106,5 +118,6 @@ Consolider tests unitaires dans Vitest, tests composants/intégration et E2E. Re
 | 2026-12-05 | Validation 0.2.8.2 | Recette navigateur et scénarios deux onglets conformes selon le propriétaire. AUD-02, 08, 09, 10 clos. V0.2.8.3 à démarrer sur accord |
 | 2026-12-05 | Réalisation 0.2.8.3 | Deux commits poussés, version 0.2.8.3. 100 assertions historiques, 98 tests Vitest, build réussis. Recette navigateur et validation propriétaire en attente |
 | 2026-12-06 | Recette et validation 0.2.8.3 | Plantage « destroy is not a function » corrigé (c0fa607) et vérifié par test Chrome headless ; recette conforme selon le propriétaire. AUD-11, 21 clos. V0.2.8.4 à démarrer sur accord |
+| 2026-12-06 | Réalisation 0.2.8.4 | Six commits poussés, version 0.2.8.4. 100 assertions historiques, 111 tests Vitest, 28 contrôles navigateur, build réussis. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

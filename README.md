@@ -154,3 +154,13 @@ Recette : RECETTE.md, section V0.2.8.2.
 - Hébergement : réécriture des adresses vers `index.html` nécessaire (voir DEPLOYMENT.md).
 
 Recette : RECETTE.md, section V0.2.8.3.
+
+## V0.2.8.4 — Qualité de l’interface
+
+- Textes génériques (« l’hébergement »), durée minimale affichée selon les paramètres.
+- Référence et notes exclues par défaut des exports (impression, CSV, partage), case commune sur le détail.
+- Contrastes : texte des bandes du calendrier adapté à la couleur de la plateforme, avertissement pour les couleurs de thème trop claires ; sélecteur de dates utilisable au clavier.
+- CSS nettoyé et découpé en fichiers (`src/styles/`), sans changement visuel.
+- Tests navigateur : `npm run test:browser`, `npm run styles:capture`, `npm run styles:compare` (voir QUALITE.md).
+
+Recette : RECETTE.md, section V0.2.8.4.
