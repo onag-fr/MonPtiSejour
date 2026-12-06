@@ -14,6 +14,7 @@ Préparation du constat AUD-06 (V0.2.8.5, 6 décembre 2026). Ce document décrit
 | Prestations | Options choisies, mode d'accueil | |
 | Notes libres | Texte saisi librement (5 000 caractères maximum) | **Risque principal** : peut contenir des données sensibles (santé, régime, situation personnelle) ou des coordonnées |
 | Hébergement | Nom, logo, couleurs, URL de gestion des plateformes | Pas de donnée sur les voyageurs |
+| Finances (V0.2.9.x) | Tarification, commission, taxe de séjour, versements (montants et dates) par réservation | Rattachées à un voyageur nommé : données personnelles. Les exports de revenus agrégés ne contiennent pas de noms |
 
 Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de paiement ne figure dans le modèle de données. Les notes libres peuvent néanmoins en contenir.
 

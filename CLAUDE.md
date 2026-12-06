@@ -7,6 +7,7 @@
 @PROJECT.md
 @TECHNICAL_AUDIT.md
 @ROADMAP.md
+@REVENUE_SPECIFICATION.md
 
 ## Méthodologie de travail
 

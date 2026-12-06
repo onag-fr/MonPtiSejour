@@ -1,7 +1,7 @@
 # ROADMAP.md — Plan de stabilisation et évolution
 
 ## Situation au 5 décembre 2026
-Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). V0.2.8.3 validée (commits 94c062e à 93e33e0). V0.2.8.4 validée (commits fac3383 à fcab0ab). V0.2.8.5 validée (commits 6254ba2 à 802157e). V0.2.8.6 validée (commits fa4b04b à 37619bb) : stabilisation terminée et validée le 2026-12-06. Phase 0.3.x non démarrée : en attente de nouvelles instructions du propriétaire. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
+Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). V0.2.8.3 validée (commits 94c062e à 93e33e0). V0.2.8.4 validée (commits fac3383 à fcab0ab). V0.2.8.5 validée (commits 6254ba2 à 802157e). V0.2.8.6 validée (commits fa4b04b à 37619bb) : stabilisation terminée et validée le 2026-12-06. Extension du périmètre décidée le 6 décembre 2026 : tarification et revenus (V0.2.9.x, REVENUE_SPECIFICATION.md) avant le backend 0.3.x. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
 
 | Version | Lot | Constats | Statut |
 |---|---|---|---|
@@ -13,6 +13,26 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | Validée le 2026-12-06 |
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | Validée le 2026-12-06 |
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | Validée le 2026-12-06 |
+| 0.2.9.0 | Format de données 3, rubrique Tarification, moteur de calcul financier | — | À faire |
+| 0.2.9.1 | Tarification dans le formulaire, synthèse, instantané, taxe manuelle | — | À faire |
+| 0.2.9.2 | Détail financier, page de tarification, versements, statuts financiers | — | À faire |
+| 0.2.9.3 | Menu Revenus : filtres, graphiques, totaux, exports | — | À faire |
+| 0.2.9.4 | Indicateurs et comparaison des plateformes, exports | — | À faire |
+| 0.2.9.5 | Taxe de séjour automatique (après validation des règles fiscales) | — | À faire, facultatif |
+| 0.2.9.6 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | À faire |
+
+## Évolution V0.2.9.x — Tarification et revenus
+Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié) ; taxe de séjour automatique isolée en V0.2.9.5 après validation des règles fiscales.
+
+Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fichier, dont le moteur financier) ; `npm run test:browser` étendu aux nouvelles pages, audit axe-core sans violation ; comparaison des styles prouvant l'absence de changement des écrans existants ; compatibilité des sauvegardes (formats 1, 2 et 3) ; recette du propriétaire avant le lot suivant.
+
+- **0.2.9.0** — Format de données 3 (types, migration non destructive, validation conservant les nouveaux champs, limites) ; rubrique Paramètres « Tarification » (tarifs par défaut, commission dans la configuration des plateformes, configuration de la taxe désactivée) ; moteur de calcul pur en centimes (nuits semaine/week-end, remises, commission, répartition mensuelle au centime près) ; test de conversion aller-retour vers des entités compatibles Table Storage. Critère : exemple 497 € / 74,55 € / 422,45 € et séjour du 29 décembre au 3 janvier (3 + 2 nuits) exacts.
+- **0.2.9.1** — Section Tarification du formulaire (maquette soumise avant implémentation) : deux modes, montants calculés/saisis, comportement sur changement de dates ou de plateforme, synthèse du séjour, instantané, taxe manuelle.
+- **0.2.9.2** — Détail financier, page `/reservations/:id/pricing`, versements multiples (remboursements négatifs), statuts financiers, avertissement de suppression si versements.
+- **0.2.9.3** — Menu Revenus (navigation desktop/mobile vérifiée), filtres année/plateforme, modes activité/encaissements, barres sur 12 mois, répartition par plateforme, totaux toutes années (réalisé/futur), exports sans données personnelles inutiles. Graphiques SVG sans nouvelle dépendance, accessibles et imprimables.
+- **0.2.9.4** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs) et comparaison des plateformes, y compris désactivées avec historique.
+- **0.2.9.5** — Taxe de séjour automatique (proportionnelle/forfaitaire, majoration, plafond, exonérations, collecteur), seulement après validation des règles par le propriétaire.
+- **0.2.9.6** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
 
 ## Lot terminé : V0.2.8.6
 - [x] Constats confirmés : 100 assertions historiques hors Vitest justifiant un repli global ; pas de couverture mesurée ni de test des parcours paramètres, restauration, suppression, deux onglets ; situation actuelle quadratique (166 ms à 5 000 réservations) ; aucune mesure navigateur.
@@ -148,5 +168,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-06 | Validation 0.2.8.5 | Recette conforme selon le propriétaire ; décisions de confidentialité enregistrées. AUD-04, 05 clos ; AUD-06 préparé, ouvert jusqu’au backend. V0.2.8.6 à démarrer sur accord |
 | 2026-12-06 | Réalisation 0.2.8.6 | Quatre commits poussés, version 0.2.8.6. 192 tests Vitest (dont 100 historiques), couverture ≥ 90 % par fichier, 37 contrôles navigateur, axe-core sans violation, 0 vulnérabilité. Incident : `npm ci` interrompu (EPERM) par le serveur de développement en cours, relancé après son arrêt ; précaution ajoutée dans QUALITE.md. Recette et validation propriétaire en attente |
 | 2026-12-06 | Validation 0.2.8.6 et sortie de stabilisation | Recette conforme selon le propriétaire. AUD-23, 24, 25 clos ; 24 constats clos sur 25, AUD-06 ouvert jusqu’au backend. Phase 0.3.x non démarrée : nouvelles instructions attendues |
+| 2026-12-06 | Extension du périmètre : tarification et revenus | REVENUE_SPECIFICATION.md analysée ; décisions A1 à A13 validées (A8 : pas de statut annulée) ; découpage V0.2.9.0 à V0.2.9.6 validé ; documents de référence mis à jour avant V0.2.9.0 |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
