@@ -182,3 +182,11 @@ Recette : RECETTE.md, section V0.2.8.5.
 - Corrections d’accessibilité : contraste des jours hors du mois, nom des bandes du calendrier pour les lecteurs d’écran et la commande vocale.
 
 Recette : RECETTE.md, section V0.2.8.6.
+
+## V0.2.9.0 — Fondations financières
+
+- Nouvelle rubrique Paramètres « Tarification » : tarifs par défaut (nuit en semaine, nuit en week-end, ménage), commission et collecteur de la taxe de séjour par plateforme. Valeurs initiales indicatives, à vérifier.
+- Format de données 3 : vos données et sauvegardes existantes sont converties sans perte ; les réservations existantes restent sans tarification.
+- Moteur de calcul financier (centimes, remises, commission, revenu net, répartition par mois) prêt pour les lots suivants ; modèle de données compatible Azure Table Storage.
+
+Recette : RECETTE.md, section V0.2.9.0.

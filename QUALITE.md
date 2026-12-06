@@ -46,7 +46,7 @@ Le fichier `.gitattributes` impose LF dans le dépôt et la copie de travail (`*
 | @eslint/js | 10.0.1 | |
 | typescript-eslint | 8.74.0 | corrige les 7 vulnérabilités modérées (`minimatch`) des versions ≤ 8.72.2 |
 | eslint-plugin-react-hooks | 7.1.1 | seules les règles `rules-of-hooks` et `exhaustive-deps` sont activées |
-| Vitest | 5.1.2 | 192 tests, dont les 100 assertions historiques migrées (`src/historical/`) |
+| Vitest | 5.1.2 | 221 tests (V0.2.9.0), dont les 100 assertions historiques migrées (`src/historical/`) |
 | @vitest/coverage-v8 | 5.1.2 | seuil de 90 % par fichier sur les modules métier, validation et persistance (`vitest.config.ts`) |
 | axe-core | 4.14.1 | audit d'accessibilité WCAG 2.1 A/AA des 13 pages dans `npm run test:browser` |
 

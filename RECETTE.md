@@ -216,3 +216,16 @@ Contrôles automatiques préalables : `npm ci` (serveur de développement arrêt
 - Formulaire de réservation : aspect inchangé (titres de section devenus de niveau 2 pour les lecteurs d’écran).
 - Accueil : affichage de la situation actuelle (séjour en cours, prochain séjour, temps de préparation) identique.
 - Facultatif : un lecteur d’écran (Narrateur de Windows) sur une bande du calendrier annonce « Séjour <nom> », les heures, puis les dates d’arrivée et de départ.
+
+## V0.2.9.0 — Fondations financières
+
+Contrôles automatiques préalables : `npm run quality` (221 tests), `npm run test:browser` (38 contrôles).
+
+- Faire une sauvegarde avant de lancer la version (conversion au format 3).
+- Paramètres : la rubrique « Tarification » apparaît en dernier dans le menu (ordre alphabétique). Valeurs initiales : 129, 149, 70 € ; commissions Airbnb 15,50 %, Booking 15 %, Direct 0 % ; collecteur de taxe : Direct « Hébergeur », autres « Non renseigné ».
+- Modifier un tarif (« 135,50 »), vider un champ (non renseigné), mettre « 0 » au ménage, modifier une commission, choisir un collecteur ; enregistrer, recharger : valeurs conservées.
+- Saisir « 12,345 » ou « abc » : champ signalé, bouton Enregistrer désactivé, message d’erreur.
+- Ajouter une plateforme dans « Plateformes de réservation » : elle apparaît dans Tarification avec commission et collecteur non renseignés.
+- Désactiver une plateforme : elle reste visible dans Tarification avec la mention « (inactive) ».
+- Sauvegarde puis restauration : les paramètres de tarification sont conservés. Restaurer une ancienne sauvegarde (V0.2.8.x) : acceptée, tarifs initiaux ajoutés.
+- Aucun autre écran ne change (Accueil, Calendrier, Réservations, formulaire, autres rubriques), sur ordinateur et mobile.
