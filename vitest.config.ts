@@ -10,6 +10,7 @@ export default defineConfig({
         'src/domain.ts',
         'src/finance.ts',
         'src/money.ts',
+        'src/pricingForm.ts',
         'src/validation.ts',
         'src/migrations.ts',
         'src/dataContent.ts',

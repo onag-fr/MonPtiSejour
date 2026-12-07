@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { centsToInput, parseEuros, parsePercent } from '../money';
+import { centsToInput, parseEuros, parsePercent, rateToInput } from '../money';
 
 /**
  * Saisie d'un montant en euros ou d'un taux en pourcentage, au format français (« 129,50 »,
@@ -18,8 +18,16 @@ export function AmountInput({
   kind: 'euros' | 'percent';
   label: string;
 }) {
-  const [text, setText] = useState(() => centsToInput(value));
+  const toText = kind === 'euros' ? centsToInput : rateToInput;
   const parse = kind === 'euros' ? parseEuros : parsePercent;
+  const [text, setText] = useState(() => toText(value));
+  // Valeur modifiée hors saisie (retour aux paramètres, changement de plateforme) : le texte suit.
+  const [shown, setShown] = useState(value);
+  if (!Object.is(value, shown)) {
+    setShown(value);
+    const current = parse(text);
+    if (!Number.isNaN(value) && current !== value) setText(toText(value));
+  }
   const parsed = parse(text);
   const invalid = parsed === undefined || (parsed !== null && parsed < 0);
   return (

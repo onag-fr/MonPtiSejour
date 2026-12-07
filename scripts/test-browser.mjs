@@ -355,9 +355,9 @@ try {
   );
   results.push({
     ok:
-      initialPricing.join('|') === '129|149|70|15,50|15|0' &&
+      initialPricing.join('|') === '129|149|70|15,5|15|0' &&
       savedPricing.weekend === '' &&
-      savedPricing.airbnb === '12,50' &&
+      savedPricing.airbnb === '12,5' &&
       savedPricing.collector === 'host' &&
       blocked.disabled &&
       blocked.alert &&

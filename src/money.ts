@@ -74,3 +74,9 @@ export function parsePercent(text: string): number | null | undefined {
 /** Valeur d'un champ de saisie à partir de centimes (« 129,50 ») ; vide si non renseigné. */
 export const centsToInput = (cents: number | null | undefined) =>
   cents == null ? '' : (cents / 100).toFixed(2).replace('.', ',').replace(/,00$/, '');
+
+/** Valeur d'un champ de taux à partir de points de base, sans zéro superflu (« 15,5 »). */
+export const rateToInput = (basisPoints: number | null | undefined) =>
+  basisPoints == null
+    ? ''
+    : (basisPoints / 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');

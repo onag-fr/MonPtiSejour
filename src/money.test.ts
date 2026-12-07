@@ -7,6 +7,7 @@ import {
   parseEuros,
   parsePercent,
   percentOf,
+  rateToInput,
 } from './money';
 
 describe('montants en centimes (A1)', () => {
@@ -50,5 +51,19 @@ describe('montants en centimes (A1)', () => {
     expect(centsToInput(12900)).toBe('129');
     expect(centsToInput(12950)).toBe('129,50');
     expect(centsToInput(null)).toBe('');
+  });
+});
+
+describe('affichage des taux', () => {
+  it('retire les zéros superflus', () => {
+    expect([1550, 1500, 0, 1225, 1205, 10000].map(rateToInput)).toEqual([
+      '15,5',
+      '15',
+      '0',
+      '12,25',
+      '12,05',
+      '100',
+    ]);
+    expect(rateToInput(null)).toBe('');
   });
 });

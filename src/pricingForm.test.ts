@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import {
+  defaultBookingPricing,
+  hasManualValues,
+  reapplyCurrentRates,
+  settingsValue,
+  syncPricing,
+} from './pricingForm';
+import { defaults, type Settings } from './settings';
+import { computeStay } from './finance';
+
+const S: Settings = defaults; // Airbnb 15,5 % ; Booking 15 % ; Direct 0 % et collecteur hébergeur.
+const stay = { start: '2026-12-10', end: '2026-12-13' };
+
+describe('pré-remplissage (A6)', () => {
+  it('reprend les tarifs des paramètres et le taux de la plateforme', () => {
+    const p = defaultBookingPricing(S, 'Booking');
+    expect(p).toMatchObject({
+      mode: 'auto',
+      weekdayRateCents: 12900,
+      weekendRateCents: 14900,
+      cleaningCents: 7000,
+      commissionRateBp: 1500,
+      taxStatus: 'unknown',
+      taxCollector: null,
+    });
+    expect(computeStay(stay, p).netCents).toBe(42245);
+    expect(defaultBookingPricing(S, 'Direct').taxCollector).toBe('host');
+  });
+
+  it('laisse le taux non renseigné sans plateforme connue', () => {
+    expect(defaultBookingPricing(S, '').commissionRateBp).toBeNull();
+    expect(defaultBookingPricing(S, 'inconnue').taxCollector).toBeNull();
+  });
+});
+
+describe('changement de plateforme ou de dates (A5)', () => {
+  it('fait suivre les valeurs calculées à la nouvelle plateforme', () => {
+    const { pricing, review } = syncPricing(
+      defaultBookingPricing(S, 'Booking'),
+      { platformFrom: 'Booking', platformTo: 'Direct', datesChanged: false },
+      S,
+    );
+    expect([pricing.commissionRateBp, pricing.taxCollector]).toEqual([0, 'host']);
+    expect(review).toEqual([]);
+  });
+
+  it('conserve les valeurs saisies et les signale à vérifier', () => {
+    const p = {
+      ...defaultBookingPricing(S, 'Booking'),
+      commissionRateBp: 1200,
+      commissionRateSource: 'manual' as const,
+      commissionCents: 6000,
+      commissionSource: 'manual' as const,
+      taxCollector: 'host' as const,
+    };
+    const { pricing, review } = syncPricing(
+      p,
+      { platformFrom: 'Booking', platformTo: 'Airbnb', datesChanged: false },
+      S,
+    );
+    expect([pricing.commissionRateBp, pricing.commissionCents, pricing.taxCollector]).toEqual([
+      1200,
+      6000,
+      'host',
+    ]);
+    expect(review).toEqual(['commission', 'taxe de séjour']);
+  });
+
+  it('recompte les nuits sans changer l’instantané et signale les montants saisis', () => {
+    const auto = defaultBookingPricing(S, 'Booking');
+    expect(
+      syncPricing(auto, { platformFrom: 'Booking', platformTo: 'Booking', datesChanged: true }, S),
+    ).toEqual({
+      pricing: auto,
+      review: [],
+    });
+    const manual = {
+      ...auto,
+      weekendRateCents: 17900,
+      weekendRateSource: 'manual' as const,
+      commissionSource: 'manual' as const,
+      commissionCents: 5000,
+      taxStatus: 'amount' as const,
+      taxCents: 1000,
+    };
+    expect(
+      syncPricing(manual, { platformFrom: 'Booking', platformTo: 'Booking', datesChanged: true }, S)
+        .review,
+    ).toEqual(['tarifs des nuits', 'commission', 'taxe de séjour']);
+    const actual = { ...auto, mode: 'actual' as const, actualNightsCents: 40000 };
+    expect(
+      syncPricing(actual, { platformFrom: 'Booking', platformTo: 'Booking', datesChanged: true }, S)
+        .review,
+    ).toEqual(['montant des nuitées']);
+  });
+
+  it('ne double pas un signalement quand plateforme et dates changent ensemble', () => {
+    const p = {
+      ...defaultBookingPricing(S, 'Booking'),
+      commissionSource: 'manual' as const,
+      commissionCents: 1,
+    };
+    expect(
+      syncPricing(p, { platformFrom: 'Booking', platformTo: 'Airbnb', datesChanged: true }, S)
+        .review,
+    ).toEqual(['commission']);
+  });
+});
+
+describe('réapplication des tarifs actuels', () => {
+  it('remet les valeurs calculées et conserve mode, remise, prestations et taxe', () => {
+    const edited = {
+      ...defaultBookingPricing(S, 'Booking'),
+      weekdayRateCents: 9900,
+      weekdayRateSource: 'manual' as const,
+      cleaningCents: 0,
+      cleaningSource: 'manual' as const,
+      commissionSource: 'manual' as const,
+      commissionCents: 1,
+      discountKind: 'percent' as const,
+      discountValue: 1000,
+      extrasCents: 2500,
+      taxStatus: 'amount' as const,
+      taxCents: 1518,
+    };
+    expect(hasManualValues(edited)).toBe(true);
+    const back = reapplyCurrentRates(edited, S, 'Airbnb');
+    expect(back).toMatchObject({
+      weekdayRateCents: 12900,
+      cleaningCents: 7000,
+      commissionRateBp: 1550,
+      commissionSource: 'auto',
+      commissionCents: null,
+      discountValue: 1000,
+      extrasCents: 2500,
+      taxCents: 1518,
+    });
+    expect(hasManualValues(back)).toBe(false);
+  });
+
+  it('fournit la valeur des paramètres pour un retour individuel', () => {
+    expect(settingsValue('weekendRateCents', S, 'Booking')).toBe(14900);
+    expect(settingsValue('commissionRateBp', S, 'Airbnb')).toBe(1550);
+    expect(settingsValue('commissionRateBp', S, '')).toBeNull();
+  });
+});
