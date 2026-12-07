@@ -172,3 +172,196 @@ export function annualEvolution(
   }
   return [...years].map(([year, v]) => ({ year, ...v })).sort((a, b) => a.year - b.year);
 }
+
+/** Nuits calendaires d'une année (365 ou 366) : nuits disponibles, sans indisponibilités (A11). */
+export const daysInYear = (year: number) =>
+  (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
+
+/** Quotient arrondi au centime (0,5 vers le haut) ; null si le dénominateur est nul (« — »). */
+export const ratio = (numerator: number, denominator: number) =>
+  denominator
+    ? Math.sign(numerator) * Math.floor((Math.abs(numerator) * 2 + denominator) / (2 * denominator))
+    : null;
+
+export type YearIndicators = {
+  year: number;
+  /** Nuits du calendrier de l'année. */
+  availableNights: number;
+  /** Nuits réservées dans l'année, toutes réservations (même sans tarification). */
+  bookedNights: number;
+  /** Taux d'occupation (0 à 1). */
+  occupancy: number;
+  grossCents: number;
+  commissionCents: number;
+  netCents: number;
+  /** Prix moyen par nuit : nuitées remisées / nuits tarifées de l'année. */
+  adrCents: number | null;
+  /** Revenu net par séjour : séjours tarifés arrivés dans l'année. */
+  netPerStayCents: number | null;
+  /** RevPAR : nuitées remisées / nuits du calendrier. */
+  revparCents: number | null;
+  /** Encaissements de l'année, hors taxe de séjour. */
+  receivedCents: number;
+  /** Revenu net des nuits de l'année encore à venir, et nombre de séjours concernés. */
+  futureNetCents: number;
+  futureStays: number;
+  /** Réservations de l'année à tarification incomplète (comptées dans l'occupation seulement). */
+  incomplete: number;
+};
+
+/**
+ * Indicateurs d'une année (V0.2.9.6, spécification §6.3, A11, I1 à I4) : année civile, nuits
+ * calendaires, nuits affectées à leur année, séjours comptés à leur arrivée.
+ */
+export function yearIndicators(
+  bookings: Booking[],
+  year: number,
+  platform: string | null,
+  today: string,
+): YearIndicators {
+  const prefix = `${year}-`;
+  const list = byPlatform(bookings, platform);
+  const booked = new Set<string>();
+  let nightsCents = 0,
+    pricedNights = 0,
+    arrivedNet = 0,
+    arrived = 0,
+    futureNetCents = 0,
+    futureStays = 0;
+  const totals = zero();
+  for (const b of list) {
+    for (const n of stayNightDates(b)) if (n.startsWith(prefix)) booked.add(n);
+    const shares = activityNights(b);
+    if (!shares) continue;
+    let future = false;
+    for (const n of shares)
+      if (n.date.startsWith(prefix)) {
+        add(totals, n);
+        nightsCents += n.nightsCents;
+        pricedNights++;
+        if (n.date >= today) {
+          futureNetCents += n.netCents;
+          future = true;
+        }
+      }
+    if (future) futureStays++;
+    if (b.start.startsWith(prefix)) {
+      arrived++;
+      arrivedNet += shares.reduce((t, n) => t + n.netCents, 0);
+    }
+  }
+  const availableNights = daysInYear(year);
+  return {
+    year,
+    availableNights,
+    bookedNights: booked.size,
+    occupancy: booked.size / availableNights,
+    ...totals,
+    adrCents: ratio(nightsCents, pricedNights),
+    netPerStayCents: ratio(arrivedNet, arrived),
+    revparCents: ratio(nightsCents, availableNights),
+    receivedCents: total(monthlyCollections(bookings, year, platform)),
+    futureNetCents,
+    futureStays,
+    incomplete: incompleteCount(bookings, year, platform),
+  };
+}
+
+/** Dates des nuits d'un séjour (de l'arrivée à la veille du départ). */
+function stayNightDates(b: Booking): string[] {
+  const out: string[] = [];
+  for (
+    let t = Date.parse(b.start + 'T00:00:00Z');
+    t < Date.parse(b.end + 'T00:00:00Z');
+    t += 86_400_000
+  )
+    out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
+
+/** Évolution relative (« +12,8 % ») ; null si l'année précédente est vide ou nulle (I2). */
+export const relativeChange = (current: number | null, previous: number | null) =>
+  current === null || previous === null || previous === 0
+    ? null
+    : (current - previous) / Math.abs(previous);
+
+export type PlatformRow = {
+  platform: string;
+  /** Réservations arrivées dans l'année et nuits de l'année, toutes réservations. */
+  stays: number;
+  nights: number;
+  grossCents: number;
+  commissionCents: number;
+  netCents: number;
+  /** Calculés sur les réservations tarifées uniquement. */
+  netPerStayCents: number | null;
+  netPerNightCents: number | null;
+};
+
+/**
+ * Comparaison des plateformes d'une année (spécification §6.4, I5) : nuits et montants à la date
+ * de chaque nuit ; réservations et revenu net par séjour à la date d'arrivée ; montants issus des
+ * seules réservations tarifées. Lignes triées par revenu net, puis ligne Total.
+ */
+export function platformComparison(bookings: Booking[], year: number, platforms: string[]) {
+  const prefix = `${year}-`;
+  const acc = new Map<
+    string,
+    Amounts & {
+      stays: number;
+      nights: number;
+      pricedNights: number;
+      arrived: number;
+      arrivedNet: number;
+    }
+  >();
+  const at = (p: string) => {
+    let v = acc.get(p);
+    if (!v) {
+      v = { ...zero(), stays: 0, nights: 0, pricedNights: 0, arrived: 0, arrivedNet: 0 };
+      acc.set(p, v);
+    }
+    return v;
+  };
+  for (const p of platforms) at(p);
+  for (const b of bookings) {
+    const v = at(b.platform);
+    v.nights += stayNightDates(b).filter((n) => n.startsWith(prefix)).length;
+    if (b.start.startsWith(prefix)) v.stays++;
+    const shares = activityNights(b);
+    if (!shares) continue;
+    for (const n of shares)
+      if (n.date.startsWith(prefix)) {
+        add(v, n);
+        v.pricedNights++;
+      }
+    if (b.start.startsWith(prefix)) {
+      v.arrived++;
+      v.arrivedNet += shares.reduce((t, n) => t + n.netCents, 0);
+    }
+  }
+  const row = (platform: string, v: NonNullable<ReturnType<typeof acc.get>>): PlatformRow => ({
+    platform,
+    stays: v.stays,
+    nights: v.nights,
+    grossCents: v.grossCents,
+    commissionCents: v.commissionCents,
+    netCents: v.netCents,
+    netPerStayCents: ratio(v.arrivedNet, v.arrived),
+    netPerNightCents: ratio(v.netCents, v.pricedNights),
+  });
+  const rows = [...acc]
+    .filter(([p, v]) => platforms.includes(p) || v.stays || v.nights)
+    .map(([p, v]) => row(p, v))
+    .sort((a, b) => b.netCents - a.netCents || a.platform.localeCompare(b.platform));
+  const sum = { ...zero(), stays: 0, nights: 0, pricedNights: 0, arrived: 0, arrivedNet: 0 };
+  for (const v of acc.values()) {
+    add(sum, v);
+    sum.stays += v.stays;
+    sum.nights += v.nights;
+    sum.pricedNights += v.pricedNights;
+    sum.arrived += v.arrived;
+    sum.arrivedNet += v.arrivedNet;
+  }
+  return { rows, total: row('', sum) };
+}

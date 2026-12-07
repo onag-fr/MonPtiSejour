@@ -6,14 +6,19 @@ import { defaults } from './settings';
 import {
   allTimeSummary,
   annualEvolution,
+  daysInYear,
   incompleteCount,
   monthlyActivity,
   monthlyAverage,
   monthlyCollections,
   monthlyValues,
   platformBreakdown,
+  platformComparison,
+  ratio,
+  relativeChange,
   revenueYears,
   total,
+  yearIndicators,
 } from './revenue';
 
 // Données fictives : 100 € par nuit, sans ménage, commission ni taxe (revenu net = 100 € / nuit).
@@ -171,5 +176,107 @@ describe('moyenne mensuelle (R7)', () => {
     expect(monthlyAverage(18)).toBe(2);
     expect(monthlyAverage(-18)).toBe(-2);
     expect(monthlyAverage(0)).toBe(0);
+  });
+});
+
+describe('indicateurs de l’année (V0.2.9.6, I1 à I4)', () => {
+  const airbnbNet = computeStay(airbnb, airbnb.pricing!).netCents ?? 0;
+  const ind = yearIndicators(all, 2026, null, '2026-12-31');
+
+  it('compte les nuits du calendrier (365 ou 366) et les nuits réservées sans doublon', () => {
+    expect([daysInYear(2026), daysInYear(2028)]).toEqual([365, 366]);
+    // 2 nuits (newYear) + 2 nuits sans tarification + 3 nuits Airbnb.
+    expect([ind.availableNights, ind.bookedNights]).toEqual([365, 7]);
+    expect(ind.occupancy).toBeCloseTo(7 / 365);
+    const twin = booking({ start: '2026-12-30', end: '2027-01-01', id: 'jumeau' });
+    expect(yearIndicators([newYear, twin], 2026, null, '2026-01-01').bookedNights).toBe(2);
+  });
+
+  it('calcule prix moyen, RevPAR et revenu net par séjour à l’arrivée', () => {
+    // Nuitées remisées : 200 € (newYear 2026) + 3 × 111,11 € (Airbnb) = 533,33 € sur 5 nuits.
+    expect(ind.adrCents).toBe(10667);
+    expect(ind.revparCents).toBe(146);
+    // newYear compte entièrement (3 nuits, 300 €) : arrivé en 2026.
+    expect(ind.netPerStayCents).toBe(Math.round((30000 + airbnbNet) / 2));
+    expect(yearIndicators(all, 2027, null, '2026-12-31').netPerStayCents).toBeNull();
+  });
+
+  it('isole les revenus futurs, l’encaissé et les réservations incomplètes', () => {
+    expect([ind.futureNetCents, ind.futureStays]).toEqual([10000, 1]);
+    expect(ind.receivedCents).toBe(41500);
+    expect(ind.incomplete).toBe(1);
+    expect(ind.netCents).toBe(20000 + airbnbNet);
+  });
+
+  it('renvoie « — » (null) sans dénominateur', () => {
+    const empty = yearIndicators([], 2030, null, '2026-12-31');
+    expect([empty.adrCents, empty.netPerStayCents, empty.revparCents]).toEqual([null, null, 0]);
+    expect(ratio(5, 0)).toBeNull();
+    expect([ratio(3, 2), ratio(-3, 2)]).toEqual([2, -2]);
+  });
+});
+
+describe('évolution vs année précédente (I2)', () => {
+  it('compare en relatif et renvoie « — » si l’année précédente est vide', () => {
+    expect(relativeChange(110, 100)).toBeCloseTo(0.1);
+    expect(relativeChange(90, -100)).toBeCloseTo(1.9);
+    expect(relativeChange(100, 0)).toBeNull();
+    expect(relativeChange(null, 100)).toBeNull();
+  });
+});
+
+describe('comparaison des plateformes (I5)', () => {
+  const airbnbNet = computeStay(airbnb, airbnb.pricing!).netCents ?? 0;
+  const { rows, total } = platformComparison(all, 2026, [
+    'Airbnb',
+    'Booking',
+    'Direct',
+    'Ancienne',
+  ]);
+
+  it('détaille chaque plateforme, y compris sans activité, triée par revenu net', () => {
+    expect(rows.map((r) => r.platform)).toEqual(
+      airbnbNet > 20000
+        ? ['Airbnb', 'Direct', 'Ancienne', 'Booking']
+        : ['Direct', 'Airbnb', 'Ancienne', 'Booking'],
+    );
+    const direct = rows.find((r) => r.platform === 'Direct')!;
+    expect(direct).toMatchObject({
+      stays: 1,
+      nights: 2,
+      netCents: 20000,
+      netPerStayCents: 30000,
+      netPerNightCents: 10000,
+    });
+    const unpricedRow = rows.find((r) => r.platform === 'Booking')!;
+    expect(unpricedRow).toMatchObject({
+      stays: 1,
+      nights: 2,
+      netCents: 0,
+      netPerStayCents: null,
+      netPerNightCents: null,
+    });
+    expect(rows.find((r) => r.platform === 'Ancienne')).toMatchObject({
+      stays: 0,
+      nights: 0,
+      netPerStayCents: null,
+    });
+  });
+
+  it('donne un total égal aux indicateurs de l’année', () => {
+    const ind = yearIndicators(all, 2026, null, '2026-12-31');
+    expect([total.grossCents, total.commissionCents, total.netCents]).toEqual([
+      ind.grossCents,
+      ind.commissionCents,
+      ind.netCents,
+    ]);
+    expect([total.stays, total.nights]).toEqual([3, 7]);
+  });
+
+  it('ajoute une plateforme absente de la liste si elle a des réservations', () => {
+    const other = booking({ platform: 'Supprimée', start: '2026-05-01', end: '2026-05-03' });
+    expect(platformComparison([other], 2026, []).rows.map((r) => r.platform)).toEqual([
+      'Supprimée',
+    ]);
   });
 });

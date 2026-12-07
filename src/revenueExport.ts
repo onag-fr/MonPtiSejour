@@ -4,7 +4,7 @@
  * indiqués ; montants au format des tableurs français.
  */
 import { amountCell, type SectionData } from './sectionExport';
-import type { AllTimeSummary, Amounts, RevenueMode } from './revenue';
+import type { AllTimeSummary, Amounts, PlatformRow, RevenueMode } from './revenue';
 import { monthlyAverage, total } from './revenue';
 
 export const MONTHS = [
@@ -57,19 +57,6 @@ export function shareCell(cents: number, totalCents: number) {
   return totalCents > 0
     ? (Math.round((cents * 1000) / totalCents) / 10).toFixed(1).replace('.', ',')
     : '';
-}
-
-export function summaryData(
-  title: string,
-  context: string,
-  items: { label: string; cents: number | null }[],
-): SectionData {
-  return {
-    title,
-    context,
-    headers: ['Indicateur', 'Montant (€)'],
-    rows: items.map((x) => [x.label, amountCell(x.cents)]),
-  };
 }
 
 /** Revenus mensuels du mode choisi, avec total et moyenne mensuelle (total ÷ 12). */
@@ -194,5 +181,88 @@ export function annualData(
       amountCell(r.futureCents),
       amountCell(r.realizedCents + r.futureCents),
     ]),
+  };
+}
+
+const decimal = (x: number, digits = 1) =>
+  x.toFixed(digits).replace('.', ',').replace('-0,0', '0,0');
+/** Taux affiché avec une décimale (« 50,0 % »). */
+export const percentText = (fraction: number) => decimal(fraction * 100) + '\u00a0%';
+/** Évolution relative signée (« +12,8 % ») ; « — » si incalculable (I2). */
+export const changeText = (change: number | null) =>
+  change === null ? '—' : (change > 0 ? '+' : '') + decimal(change * 100) + '\u00a0%';
+/** Écart de taux en points (« +4,1 pts »). */
+export const pointsText = (diff: number) =>
+  (diff > 0 ? '+' : '') + decimal(diff * 100) + '\u00a0pts';
+
+export type IndicatorRow = {
+  label: string;
+  /** Montant en centimes ou taux (0 à 1) selon le type. */
+  kind: 'cents' | 'rate' | 'count';
+  current: number | null;
+  previous?: number | null;
+  /** Évolution : relative (montants) ou en points (taux) ; null : non comparée ou incalculable. */
+  change?: number | null;
+};
+
+/** Indicateurs de l'année et de l'année précédente (I7) ; évolution en % ou en points. */
+export function indicatorsData(
+  title: string,
+  context: string,
+  year: number,
+  rows: IndicatorRow[],
+): SectionData {
+  const cell = (r: IndicatorRow, v: number | null | undefined) =>
+    v == null
+      ? ''
+      : r.kind === 'cents'
+        ? amountCell(v)
+        : r.kind === 'rate'
+          ? decimal(v * 100)
+          : String(v);
+  return {
+    title,
+    context,
+    headers: ['Indicateur', String(year), String(year - 1), 'Évolution (% ou points)'],
+    rows: rows.map((r) => [
+      r.label,
+      cell(r, r.current),
+      cell(r, r.previous),
+      r.change == null ? '' : decimal(r.change * 100),
+    ]),
+  };
+}
+
+/** Comparaison des plateformes (I5, I7) avec ligne Total. */
+export function comparisonData(
+  title: string,
+  context: string,
+  rows: (PlatformRow & { name: string })[],
+  total: PlatformRow,
+): SectionData {
+  const line = (name: string, r: PlatformRow) => [
+    name,
+    String(r.stays),
+    String(r.nights),
+    amountCell(r.grossCents),
+    amountCell(r.commissionCents),
+    amountCell(r.netCents),
+    amountCell(r.netPerStayCents),
+    amountCell(r.netPerNightCents),
+  ];
+  return {
+    title,
+    context,
+    headers: [
+      'Plateforme',
+      'Réservations',
+      'Nuits',
+      'CA brut (€)',
+      'Commissions TTC (€)',
+      'Revenu net (€)',
+      'Revenu net par séjour (€)',
+      'Revenu net par nuit (€)',
+    ],
+    rows: [...rows.map((r) => line(r.name, r)), line('Total', total)],
   };
 }

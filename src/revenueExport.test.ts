@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   allTimeData,
   annualData,
+  changeText,
+  comparisonData,
   detailMonthlyData,
+  indicatorsData,
   monthlyData,
+  percentText,
   platformData,
+  pointsText,
   revenueContext,
   shareCell,
-  summaryData,
 } from './revenueExport';
 import { csv, shareText } from './sectionExport';
 import { defaults } from './settings';
@@ -73,9 +77,73 @@ describe('exports des revenus (R8)', () => {
     expect(t.rows[5]).toEqual(['Restant à encaisser', '', '', '0,55']);
     const y = annualData('Évolution', ctx, [{ year: 2027, realizedCents: 100, futureCents: 200 }]);
     expect(y.rows).toEqual([['2027', '1,00', '2,00', '3,00']]);
-    const k = summaryData('Synthèse', ctx, [{ label: 'Revenu net 2026', cents: null }]);
-    expect(k.rows).toEqual([['Revenu net 2026', '']]);
     const text = shareText(t, false, defaults);
     expect(text).toContain('Revenu net');
+  });
+});
+
+describe('exports des indicateurs et de la comparaison (V0.2.9.6, I7)', () => {
+  // Espaces insécables du format français remplacés pour la comparaison.
+  const sp = (t: string) => t.replace(/\u00a0/g, ' ');
+  it('formate taux, évolutions et points', () => {
+    expect(sp(percentText(0.5))).toBe('50,0 %');
+    expect(sp(changeText(0.128))).toBe('+12,8 %');
+    expect(sp(changeText(-0.032))).toBe('-3,2 %');
+    expect(changeText(null)).toBe('—');
+    expect(sp(pointsText(0.041))).toBe('+4,1 pts');
+    expect(sp(pointsText(-0.0001))).toBe('0,0 pts');
+  });
+
+  it('exporte les indicateurs avec l’année précédente et l’évolution', () => {
+    const d = indicatorsData('Indicateurs', ctx, 2027, [
+      {
+        label: 'Prix moyen par nuit (€)',
+        kind: 'cents',
+        current: 13750,
+        previous: 13324,
+        change: 0.032,
+      },
+      {
+        label: 'Taux d’occupation (%)',
+        kind: 'rate',
+        current: 0.5,
+        previous: 0.459,
+        change: 0.041,
+      },
+      { label: 'Séjours à venir', kind: 'count', current: 7 },
+      {
+        label: 'Revenu net par séjour (€)',
+        kind: 'cents',
+        current: null,
+        previous: null,
+        change: null,
+      },
+    ]);
+    expect(d.headers).toEqual(['Indicateur', '2027', '2026', 'Évolution (% ou points)']);
+    expect(d.rows).toEqual([
+      ['Prix moyen par nuit (€)', '137,50', '133,24', '3,2'],
+      ['Taux d’occupation (%)', '50,0', '45,9', '4,1'],
+      ['Séjours à venir', '7', '', ''],
+      ['Revenu net par séjour (€)', '', '', ''],
+    ]);
+  });
+
+  it('exporte la comparaison des plateformes avec son total', () => {
+    const r = {
+      platform: 'Airbnb',
+      stays: 2,
+      nights: 5,
+      grossCents: 50000,
+      commissionCents: 9300,
+      netCents: 40700,
+      netPerStayCents: 20350,
+      netPerNightCents: null,
+    };
+    const d = comparisonData('Comparaison', ctx, [{ ...r, name: 'Airbnb' }], r);
+    expect(d.rows).toEqual([
+      ['Airbnb', '2', '5', '500,00', '93,00', '407,00', '203,50', ''],
+      ['Total', '2', '5', '500,00', '93,00', '407,00', '203,50', ''],
+    ]);
+    expect(csv(d, true)).not.toContain('Voyageur');
   });
 });
