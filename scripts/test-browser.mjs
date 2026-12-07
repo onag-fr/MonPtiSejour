@@ -39,7 +39,8 @@ const nav = (label) =>
   );
 const button = (text) =>
   click(
-    `[...document.querySelectorAll('button')].find((b) => b.innerText.trim().startsWith('${text}'))`,
+    // Libellé exact en priorité, sinon début du libellé.
+    `((bs) => bs.find((b) => b.innerText.trim() === '${text}') ?? bs.find((b) => b.innerText.trim().startsWith('${text}')))([...document.querySelectorAll('button')])`,
   );
 const back = async () => {
   await evaluate('history.back()');
@@ -425,21 +426,115 @@ try {
       stored.commissionVatBp === 2000,
     text: 'tarification du formulaire : saisie invalide bloquante, instantané enregistré avec la réservation',
   });
-  // Détail : section Tarification en lecture seule avec le revenu net attendu.
+  // Détail (V0.2.9.2) : tarification et versements en lecture seule, statut financier.
   const tarifId = JSON.parse(
     await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
   ).bookings.find((b) => b.name === 'Tarif')?.id;
+  const flat = async () => (await textOf()).replace(/\s+/g, ' ');
+  const axeViolations = async () => {
+    await evaluate(axe);
+    return evaluate(
+      `axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }).then((r) => r.violations.map((v) => v.id + ' ×' + v.nodes.length))`,
+    );
+  };
   await goto(base + '/reservations/' + tarifId);
-  const detail = (await textOf()).replace(/\s+/g, ' ');
+  const detail = await flat();
   results.push({
     ok:
       detail.includes('Revenu net attendu : 401,00 €') &&
-      detail.includes('TVA sur commission (20 %) − 16,00 €') &&
-      !(await evaluate(
-        `!!document.querySelector('.pricing-detail input, .pricing-detail select')`,
-      )),
-    text: 'détail de la réservation : tarification en lecture seule, revenu net attendu 401,00 €',
+      detail.includes('En attente') &&
+      detail.includes('Restant à encaisser : 401,00 €') &&
+      detail.includes('Aucun versement.'),
+    text: 'détail de la réservation : revenu net attendu 401,00 €, statut « En attente »',
   });
+  // Page dédiée : TVA réelle, versements, remboursement, statuts, enregistrement.
+  await button('Modifier la tarification et les versements');
+  await check(
+    'page Tarification et versements',
+    '/reservations/' + tarifId + '/pricing',
+    (st) => st.h1 === 'Tarification et versements',
+  );
+  const vatBox = `[...document.querySelectorAll('label.pricing-check')].find((l) => l.innerText.includes('montant réel de la TVA')).querySelector('input')`;
+  await click(vatBox);
+  await setInput('TVA réelle sur commission (€)', '15');
+  await sleep(200);
+  const vatManual = await summaryText();
+  await click(vatBox);
+  const setLabel = (n, value) =>
+    evaluate(
+      `(() => { const i = document.querySelector('[aria-label="Versement n° ${n}"] input:not([inputmode])'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+    );
+  const amountOf = (n) =>
+    evaluate(
+      `document.querySelector('input[aria-label="Montant du versement n° ${n} (€)"]').value`,
+    );
+  await button('+ Ajouter un versement');
+  const prefilled = await amountOf(1);
+  await setInput('Montant du versement n° 1 (€)', '200');
+  await setLabel(1, 'Acompte');
+  await sleep(200);
+  const partial = await flat();
+  await button('+ Ajouter un versement');
+  const prefilled2 = await amountOf(2);
+  const paid = await flat();
+  await button('+ Ajouter un versement');
+  await setInput('Montant du versement n° 3 (€)', '-50');
+  await sleep(200);
+  const refundBlocked = await evaluate(
+    `({ disabled: [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Enregistrer').disabled, alert: document.querySelector('[role="alert"]')?.innerText ?? '' })`,
+  );
+  await setLabel(3, 'Geste commercial');
+  await sleep(200);
+  const refunded = await flat();
+  const pricingAxe = await axeViolations();
+  results.push({
+    ok:
+      vatManual.includes('− 15,00 €') &&
+      vatManual.includes('402,00 €') &&
+      prefilled === '401' &&
+      partial.includes('Partiellement encaissé') &&
+      partial.includes('Restant à encaisser : 201,00 €') &&
+      prefilled2 === '201' &&
+      paid.includes('Encaissé (hors taxe) : 401,00 €') &&
+      paid.includes('Restant à encaisser : 0,00 €') &&
+      refundBlocked.disabled &&
+      refundBlocked.alert.includes('motif du remboursement manquant') &&
+      refunded.includes('Restant à encaisser : 50,00 €') &&
+      pricingAxe.length === 0,
+    text: `versements : TVA réelle, montant proposé (${prefilled}, ${prefilled2}), statuts partiel puis encaissé, remboursement avec motif obligatoire, axe-core : ${pricingAxe.join(', ') || 'aucune violation'}`,
+  });
+  await button('Enregistrer');
+  const savedPayments = JSON.parse(
+    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
+  ).bookings.find((b) => b.id === tarifId)?.payments;
+  const detailPaid = await flat();
+  const detailAxe = await axeViolations();
+  results.push({
+    ok:
+      (await state()).path === '/reservations/' + tarifId &&
+      JSON.stringify(savedPayments?.map((x) => [x.amountCents, x.label])) ===
+        JSON.stringify([
+          [20000, 'Acompte'],
+          [20100, ''],
+          [-5000, 'Geste commercial'],
+        ]) &&
+      detailPaid.includes('Partiellement encaissé') &&
+      detailPaid.includes('Encaissé (hors taxe) : 351,00 €') &&
+      detailPaid.includes('Geste commercial') &&
+      detailAxe.length === 0,
+    text: `versements enregistrés et affichés dans le détail, axe-core : ${detailAxe.join(', ') || 'aucune violation'}`,
+  });
+  // Suppression : la confirmation signale les versements (B8) ; annulée ici.
+  answer = false;
+  await button('Supprimer');
+  await sleep(300);
+  results.push({
+    ok:
+      (dialogs.at(-1) ?? '').startsWith('Cette réservation a 3 versements') &&
+      (await state()).path === '/reservations/' + tarifId,
+    text: 'suppression : confirmation signalant les 3 versements, annulation sans effet',
+  });
+  answer = true;
   await goto(base + '/reservations/new?date=2027-04-01');
   const dialogsBefore = dialogs.length;
   await chooseSelect(modeSelect, 'none');

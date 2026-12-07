@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { Info, CalendarDays, Users, ClipboardList, ListChecks, Euro } from 'lucide-react';
+import { Info, CalendarDays, Users, ClipboardList, ListChecks, Euro, Wallet } from 'lucide-react';
 const icons = {
   info: Info,
   calendar: CalendarDays,
@@ -7,6 +7,7 @@ const icons = {
   notes: ClipboardList,
   options: ListChecks,
   pricing: Euro,
+  payments: Wallet,
 };
 export function InfoPanel({
   title,

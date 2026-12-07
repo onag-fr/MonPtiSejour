@@ -48,9 +48,108 @@
   font-size: 17px;
   margin: 0 0 4px;
 }
-/* Détail : la tarification n'est pas encore incluse dans l'impression (décision V0.2.9.2). */
+/* Versements et statut financier (V0.2.9.2). */
+.payment-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 2fr auto;
+  gap: 10px;
+  align-items: end;
+  padding: 10px 0;
+  border-bottom: 1px solid #e3e6e1;
+}
+.payment-row .field {
+  margin: 0;
+}
+.payment-remove {
+  margin-bottom: 4px;
+}
+.payment-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 14px 0 6px;
+}
+.finance-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+.finance-unknown {
+  color: #4b5563;
+  background: #f3f4f6;
+}
+.finance-pending {
+  color: #8a4b00;
+  background: #fff4e0;
+}
+.finance-partial {
+  color: #1d4f91;
+  background: #e8f0fb;
+}
+.finance-paid {
+  color: #1f6b3a;
+  background: #e6f4ea;
+}
+.finance-overpaid {
+  color: #9b1c1c;
+  background: #fdecec;
+}
+@media (max-width: 600px) {
+  .payment-row {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .payment-date {
+    grid-column: 1 / -1;
+  }
+  .payment-row > label:nth-of-type(3) {
+    grid-column: 1 / 3;
+  }
+}
+.payment-list-title {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+.payment-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.payment-list li {
+  display: grid;
+  grid-template-columns: 9em 1fr auto;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #e3e6e1;
+}
+.payment-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pricing-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 8px 0;
+}
+/* Impression du détail : synthèse incluse même repliée (B7). */
 @media print {
-  .pricing-detail {
-    display: none;
+  .pricing-details::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+  .pricing-details summary {
+    list-style: none;
+  }
+}
+@media (max-width: 600px) {
+  .payment-list li {
+    grid-template-columns: 1fr auto;
+  }
+  .payment-list li > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
   }
 }

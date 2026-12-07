@@ -8,13 +8,15 @@ import { SectionCard } from '../components/SectionCard';
 import { ReservationMetrics } from '../components/ReservationMetrics';
 import { Tag } from '../components/Reservation';
 import { PricingSummary } from '../components/PricingSummary';
-import { computeStay } from '../finance';
+import { computeStay, paymentSummary } from '../finance';
+import { PaymentTotals } from '../components/PaymentsEditor';
 import { formatEuros } from '../money';
 
 export function ReservationDetailPage({
   booking: selected,
   now,
   onEdit,
+  onEditPricing,
   onBack,
   onDelete,
 }: {
@@ -22,12 +24,15 @@ export function ReservationDetailPage({
   booking: Booking | undefined;
   now: string;
   onEdit: (r: Booking) => void;
+  onEditPricing: (r: Booking) => void;
   onBack: () => void;
   onDelete: (r: Booking) => void;
 }) {
   const config = useSettings();
   const finance = selected?.pricing ? computeStay(selected, selected.pricing) : null;
-  if (!selected)
+  const payments = selected?.payments ?? [];
+  const summary = selected ? paymentSummary(selected, selected.pricing, payments) : null;
+  if (!selected || !summary)
     return (
       <>
         <h1>Réservation</h1>
@@ -93,30 +98,58 @@ export function ReservationDetailPage({
             ))}
           {!selected.optionIds?.length && <p className="muted">Aucune option sélectionnée.</p>}
         </InfoPanel>
-        {/* Tarification en lecture seule (V0.2.9.1) ; hors impression et exports jusqu'en V0.2.9.2. */}
-        <div className="pricing-detail">
-          <InfoPanel title="Tarification" icon="pricing">
-            {selected.pricing && finance ? (
-              <>
-                <p className="pricing-net">
-                  <b>Revenu net attendu :</b>{' '}
-                  {finance.netCents === null ? 'non calculable' : formatEuros(finance.netCents)}
-                </p>
-                <p className="muted">
-                  {selected.pricing.mode === 'auto'
-                    ? 'Calcul automatique à partir des tarifs'
-                    : 'Montants réels de la plateforme'}
-                </p>
+        {/* Tarification et versements en lecture seule (V0.2.9.2) ; modification sur la page dédiée. */}
+        <InfoPanel title="Tarification et versements" icon="pricing">
+          <p className="pricing-net">
+            <b>Revenu net attendu :</b>{' '}
+            {summary.expectedCents === null ? 'non renseigné' : formatEuros(summary.expectedCents)}
+          </p>
+          <PaymentTotals summary={summary} />
+          {selected.pricing && finance ? (
+            <>
+              <p className="muted">
+                {selected.pricing.mode === 'auto'
+                  ? 'Calcul automatique à partir des tarifs'
+                  : 'Montants réels de la plateforme'}{' '}
+                · Taxe de séjour{' '}
+                {selected.pricing.taxCollector === 'host'
+                  ? 'collectée par l’hébergeur'
+                  : selected.pricing.taxCollector === 'platform'
+                    ? 'collectée par la plateforme'
+                    : ': collecteur non renseigné'}
+              </p>
+              {!!finance.missing.length && (
+                <p className="muted">Tarification incomplète : {finance.missing.join(', ')}.</p>
+              )}
+              <details className="pricing-details">
+                <summary>Synthèse du séjour</summary>
                 <PricingSummary p={selected.pricing} f={finance} />
-                {!!finance.missing.length && (
-                  <p className="muted">Tarification incomplète : {finance.missing.join(', ')}.</p>
-                )}
-              </>
-            ) : (
-              <p className="muted">Non renseignée.</p>
-            )}
-          </InfoPanel>
-        </div>
+              </details>
+            </>
+          ) : (
+            <p className="muted">Tarification non renseignée.</p>
+          )}
+          <h4 className="payment-list-title">Versements</h4>
+          {payments.length ? (
+            <ul className="payment-list">
+              {payments.map((x) => (
+                <li key={x.id}>
+                  <span>{fmt(x.date, true)}</span>
+                  <span>{x.label || (x.amountCents < 0 ? 'Remboursement' : 'Versement')}</span>
+                  <span className="payment-amount">
+                    {formatEuros(x.amountCents)}
+                    {x.taxCents ? ` (dont taxe ${formatEuros(x.taxCents)})` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Aucun versement.</p>
+          )}
+          <button type="button" onClick={() => onEditPricing(selected)}>
+            Modifier la tarification et les versements
+          </button>
+        </InfoPanel>
         <InfoPanel title="Informations complémentaires" icon="notes">
           <div className="detail-extra">
             <Handshake size={16} aria-hidden="true" />
@@ -139,7 +172,12 @@ export function ReservationDetailPage({
           <button
             className="delete-reservation"
             onClick={() => {
-              if (confirm('Supprimer définitivement cette réservation ?')) onDelete(selected);
+              // B8 : la confirmation signale les versements, supprimés avec la réservation.
+              const warning = payments.length
+                ? `Cette réservation a ${payments.length} versement${payments.length > 1 ? 's' : ''} (${formatEuros(summary.receivedCents)} encaissés hors taxe). ${payments.length > 1 ? 'Ils seront supprimés' : 'Il sera supprimé'} avec elle.\n\n`
+                : '';
+              if (confirm(warning + 'Supprimer définitivement cette réservation ?'))
+                onDelete(selected);
             }}
           >
             Supprimer

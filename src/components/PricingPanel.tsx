@@ -230,6 +230,34 @@ export function PricingPanel({
           <div className="grid">
             {rateField('TVA sur la commission', 'commissionVatBp', 'commissionVatSource')}
           </div>
+          <label className="pricing-check">
+            <input
+              type="checkbox"
+              checked={p.commissionVatAmountSource === 'manual'}
+              onChange={(e) =>
+                update(
+                  e.target.checked
+                    ? {
+                        commissionVatAmountSource: 'manual',
+                        commissionVatCents: f.commissionVatCents,
+                      }
+                    : { commissionVatAmountSource: 'auto', commissionVatCents: null },
+                )
+              }
+            />{' '}
+            Saisir le montant réel de la TVA sur commission
+          </label>
+          {p.commissionVatAmountSource === 'manual' && (
+            <label className="field">
+              TVA réelle sur commission
+              <AmountInput
+                kind="euros"
+                label="TVA réelle sur commission (€)"
+                value={p.commissionVatCents}
+                onChange={(v) => update({ commissionVatCents: v })}
+              />
+            </label>
+          )}
           <div className="grid">
             <label className="field">
               Taxe de séjour

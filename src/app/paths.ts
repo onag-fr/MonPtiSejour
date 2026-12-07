@@ -14,6 +14,8 @@ export const paths = {
     '/reservations/new' + (date ? '?date=' + encodeURIComponent(date) : ''),
   reservation: (id: string) => `/reservations/${encodeURIComponent(id)}`,
   editReservation: (id: string) => `/reservations/${encodeURIComponent(id)}/edit`,
+  /** Tarification et versements d'une réservation (A12, V0.2.9.2). */
+  reservationPricing: (id: string) => `/reservations/${encodeURIComponent(id)}/pricing`,
   settings: (rubric?: string) => '/settings' + (rubric ? '/' + encodeURIComponent(rubric) : ''),
 };
 

@@ -24,6 +24,7 @@ import { CalendarPage } from '../pages/CalendarPage';
 import { ReservationsPage } from '../pages/ReservationsPage';
 import { ReservationDetailPage } from '../pages/ReservationDetailPage';
 import { ReservationFormPage } from '../pages/ReservationFormPage';
+import { ReservationPricingPage } from '../pages/ReservationPricingPage';
 import { SettingsPage, rubricSlugs } from '../pages/settings/SettingsPage';
 
 const menu: { p: Section; I: typeof House }[] = [
@@ -217,6 +218,17 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
             />
           ))}
           <Route
+            path="/reservations/:id/pricing"
+            element={
+              <ReservationPricingPage
+                all={all}
+                today={date}
+                save={saveReservation}
+                onDirtyChange={setFormDirty}
+              />
+            }
+          />
+          <Route
             path="/reservations/:id"
             element={
               <DetailRoute
@@ -274,6 +286,7 @@ function DetailRoute({
       booking={all.find((r) => r.id === id)}
       now={now}
       onEdit={(r) => navigate(paths.editReservation(r.id))}
+      onEditPricing={(r) => navigate(paths.reservationPricing(r.id))}
       onBack={back}
       onDelete={(r) => {
         if (remove(r)) back();

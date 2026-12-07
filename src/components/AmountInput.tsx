@@ -11,12 +11,15 @@ export function AmountInput({
   onChange,
   kind,
   label,
+  signed = false,
 }: {
   /** Centimes (euros) ou points de base (pourcentage) ; null : non renseigné. */
   value: number | null;
   onChange: (value: number | null) => void;
   kind: 'euros' | 'percent';
   label: string;
+  /** Accepte les montants négatifs (remboursements, V0.2.9.2). */
+  signed?: boolean;
 }) {
   const toText = kind === 'euros' ? centsToInput : rateToInput;
   const parse = kind === 'euros' ? parseEuros : parsePercent;
@@ -29,7 +32,8 @@ export function AmountInput({
     if (!Number.isNaN(value) && current !== value) setText(toText(value));
   }
   const parsed = parse(text);
-  const invalid = parsed === undefined || (parsed !== null && parsed < 0);
+  const negative = (v: number | null | undefined) => !signed && v != null && v < 0;
+  const invalid = parsed === undefined || negative(parsed);
   return (
     <input
       type="text"
@@ -41,7 +45,7 @@ export function AmountInput({
       onChange={(e) => {
         setText(e.target.value);
         const next = parse(e.target.value);
-        onChange(next === undefined || (next !== null && next < 0) ? Number.NaN : next);
+        onChange(next === undefined || negative(next) ? Number.NaN : next);
       }}
     />
   );

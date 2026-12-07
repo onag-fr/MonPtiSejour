@@ -9,6 +9,7 @@ describe('adresses (AUD-11)', () => {
     expect(paths.newReservation('2027-01-10')).toBe('/reservations/new?date=2027-01-10');
     expect(paths.reservation('1796463324415')).toBe('/reservations/1796463324415');
     expect(paths.editReservation('a-b_c')).toBe('/reservations/a-b_c/edit');
+    expect(paths.reservationPricing('a-b_c')).toBe('/reservations/a-b_c/pricing');
     expect(paths.settings()).toBe('/settings');
     expect(paths.settings('platforms')).toBe('/settings/platforms');
   });
