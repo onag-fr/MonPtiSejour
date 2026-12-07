@@ -9,7 +9,10 @@ const KEY = 'lcds-host-manager-v1:demonstration';
 const SIZES = [100, 1000, 5000];
 const REPEAT = 5;
 
-/** Tarification complète (V0.2.9.4) : les revenus sont mesurés avec des données financières. */
+/**
+ * Tarification complète (V0.2.9.4) : les revenus sont mesurés avec des données financières ;
+ * suivi des versements activé (V0.2.9.7), cas le plus coûteux.
+ */
 const PRICING = {
   mode: 'auto',
   weekdayRateCents: 12900,
@@ -98,9 +101,9 @@ try {
   const platforms = stored.settings.platforms.map((p) => p.id);
   for (const n of SIZES) {
     const data = {
-      schemaVersion: 6,
+      schemaVersion: 7,
       revision: 0,
-      settings: stored.settings,
+      settings: { ...stored.settings, trackPayments: true },
       bookings: bookings(n, platforms),
     };
     await browser.evaluate(
@@ -140,6 +143,21 @@ try {
       }
       switches[label] = median(times);
     }
+    // Onglets des revenus (V0.2.9.7), depuis la Synthèse affichée par la dernière mesure.
+    const tabs = { 'Détail des revenus': [], 'Comparaison des plateformes': [] };
+    for (let k = 0; k < REPEAT; k++)
+      for (const title of [...Object.keys(tabs), 'Synthèse']) {
+        const t = await browser.evaluate(`(async () => {
+          const t = performance.now();
+          [...document.querySelectorAll('.revenue-tabs button')].find((b) => b.innerText.trim() === '${title}').click();
+          while (document.querySelector('.revenue-tabs [aria-current=page]')?.innerText.trim() !== '${title}') await new Promise((r) => setTimeout(r, 1));
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return performance.now() - t;
+        })()`);
+        tabs[title]?.push(t);
+      }
+    switches.Détail = median(tabs['Détail des revenus']);
+    switches.Comparaison = median(tabs['Comparaison des plateformes']);
     rows.push({ n, load: median(loads), ...switches });
   }
 } finally {
@@ -149,12 +167,12 @@ try {
 
 const fmt = (ms) => `${Math.round(ms)} ms`;
 console.log(
-  '| Réservations | Chargement initial | Calendrier | Réservations | Accueil | Revenus |',
+  '| Réservations | Chargement initial | Calendrier | Réservations | Accueil | Revenus | Détail des revenus | Comparaison |',
 );
-console.log('|---|---|---|---|---|---|');
+console.log('|---|---|---|---|---|---|---|---|');
 for (const r of rows)
   console.log(
-    `| ${r.n} | ${fmt(r.load)} | ${fmt(r.Calendrier)} | ${fmt(r.Réservations)} | ${fmt(r.Accueil)} | ${fmt(r.Revenus)} |`,
+    `| ${r.n} | ${fmt(r.load)} | ${fmt(r.Calendrier)} | ${fmt(r.Réservations)} | ${fmt(r.Accueil)} | ${fmt(r.Revenus)} | ${fmt(r.Détail)} | ${fmt(r.Comparaison)} |`,
   );
 console.log(
   `\nMédiane de ${REPEAT} mesures. Chargement : du début de la navigation au premier rendu de l'application. Changement de page : du clic à l'affichage de la nouvelle page.`,
