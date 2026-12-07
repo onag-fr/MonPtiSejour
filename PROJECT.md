@@ -19,7 +19,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - V0.2.9.3 : taxe de séjour calculée (règles par année, exonérés), commission HT/TVA/TTC et commission réelle TTC (format de données 6), après analyse de deux réservations réelles ; validée le 7 décembre 2026.
 - V0.2.9.4 : menu Revenus (synthèse, détail des revenus, filtres, graphiques, totaux toutes années, exports) ; validée le 7 décembre 2026.
 - V0.2.9.5 : harmonisation des filtres (listes déroulantes Plateforme et Statut, légende du calendrier), demandée lors de la recette de V0.2.9.4 ; validée le 7 décembre 2026.
-- V0.2.9.6 : indicateurs de performance (prix moyen par nuit, revenu net par séjour, RevPAR, taux d’occupation, revenus futurs, évolution vs année précédente) et comparaison des plateformes ; réalisée le 7 décembre 2026, recette du propriétaire en attente.
+- V0.2.9.6 : indicateurs de performance (prix moyen par nuit, revenu net par séjour, RevPAR, taux d’occupation, revenus futurs, évolution vs année précédente) et comparaison des plateformes ; suivi des versements facultatif (réglage, format de données 7) ; réalisée le 7 décembre 2026, recette du propriétaire en attente.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, horloge réelle de l'hébergement (Europe/Paris) et installation vide ; mode démonstration séparé (`npm run dev:demo`) ; pas encore d'API ni d'authentification (voir CONFIDENTIALITE.md).
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 
@@ -111,6 +111,11 @@ Décisions du propriétaire (7 décembre 2026, indicateurs, V0.2.9.6) :
 - I4 : réservations sans tarification complète comptées dans l’occupation, pas dans les montants ; nombre signalé.
 - I5 : comparaison des plateformes (filtre d’année appliqué, filtre de plateforme ignoré) : nuits et montants à la date des nuits, réservations et revenu net par séjour à l’arrivée, montants sur réservations tarifées, plateformes désactivées avec historique, ligne Total.
 - I6 : définitions des indicateurs repliables. I7 : export, impression et partage des nouvelles sections. I8 : nuits disponibles = nuits du calendrier, sans gestion des indisponibilités ; pas de statut financier dans la liste.
+
+Décisions du propriétaire (7 décembre 2026, suivi des versements, V0.2.9.6) :
+- E1 : réglage « Suivre les versements et les encaissements » (Paramètres → Tarification), désactivé par défaut et réactivable ; désactivé : ni saisie des versements, ni statut financier, ni encaissé, restant ou trop-perçus, ni mode Encaissements, ni colonnes d’encaissement dans le CSV du détail ; revenus d’activité, indicateurs et comparaison inchangés ; versements déjà saisis conservés et réaffichés à la réactivation ; avertissement de suppression maintenu.
+- E2 : format de données 7, conversion non destructive (réglage ajouté, désactivé).
+- E3 : ajout au lot V0.2.9.6 pendant sa recette, sans changement de version.
 
 ### Règles de configuration initiale
 Les Chambres des Secrets : capacité 8 adultes/enfants au total, 7 adultes maximum, bébé compté séparément ; nombre de véhicules facultatif, zéro distinct d'inconnu. Arrivée 16 h, départ 11 h par défaut, horaires personnalisables par pas de 15 minutes ; durée minimale initiale 2 nuits. Ces valeurs sont configurables, pas des invariants universels. Les réservations historiques doivent rester lisibles après modification des paramètres.

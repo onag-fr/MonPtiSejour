@@ -25,7 +25,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 ## Évolution V0.2.9.x — Tarification et revenus
 Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié). Révision du 7 décembre 2026 (décision C8, REVENUE_SPECIFICATION.md section 12) : taxe de séjour calculée et commission TTC avancées en V0.2.9.3, avant le menu Revenus, pour que les indicateurs s'appuient sur le modèle définitif ; Revenus et indicateurs décalés en V0.2.9.4 et V0.2.9.5 ; l'ancien lot V0.2.9.5 (taxe automatique) est absorbé par V0.2.9.3.
 
-Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fichier, dont le moteur financier) ; `npm run test:browser` étendu aux nouvelles pages, audit axe-core sans violation ; comparaison des styles prouvant l'absence de changement des écrans existants ; compatibilité des sauvegardes (formats 1 à 6) ; recette du propriétaire avant le lot suivant.
+Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fichier, dont le moteur financier) ; `npm run test:browser` étendu aux nouvelles pages, audit axe-core sans violation ; comparaison des styles prouvant l'absence de changement des écrans existants ; compatibilité des sauvegardes (formats 1 à 7) ; recette du propriétaire avant le lot suivant.
 
 - **0.2.9.0** — Format de données 3 (types, migration non destructive, validation conservant les nouveaux champs, limites) ; rubrique Paramètres « Tarification » (tarifs par défaut, commission et collecteur de taxe par défaut dans la configuration des plateformes ; règles de calcul de la taxe reportées en V0.2.9.5, décision du 6 décembre 2026) ; moteur de calcul pur en centimes (nuits semaine/week-end, remises, commission, répartition mensuelle au centime près) ; test de conversion aller-retour vers des entités compatibles Table Storage. Critère : exemple 497 € / 74,55 € / 422,45 € et séjour du 29 décembre au 3 janvier (3 + 2 nuits) exacts.
 - **0.2.9.1** — Section Tarification du formulaire (maquette soumise avant implémentation) : deux modes, montants calculés/saisis, comportement sur changement de dates ou de plateforme, synthèse du séjour, instantané, taxe manuelle.
@@ -41,6 +41,8 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - [x] cb7b51a — calculs purs (indicateurs de l'année, évolution vs année précédente, comparaison des plateformes) et exports.
 - [x] 512f3b5 — cartes et rangée d'indicateurs avec évolutions, définitions, onglet Comparaison des plateformes.
 - [x] `npm run quality` (302 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (53/53, axe-core sans violation), styles : seule la vue Synthèse des revenus change (42 vues identiques sur 44) ; `npm run perf` : Revenus 71 ms à 5 000 réservations, chargement 1,3 s (QUALITE.md).
+- [x] Pendant la recette : réglage « Suivre les versements » demandé (décisions E1 à E3, PROJECT.md), ajouté au lot sans changer de version.
+- [x] 0320954 — réglage désactivé par défaut, encaissements, statuts et versements masqués (données conservées) ; format de données 7 ; `npm run quality` (307 tests), `npm run test:browser` (54/54) ; styles : seules les vues détail, revenus et rubrique Tarification changent.
 - [ ] Recette navigateur du propriétaire (RECETTE.md, section V0.2.9.6).
 - [ ] Validation du lot par le propriétaire.
 
@@ -244,5 +246,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Réalisation 0.2.9.5 | Décisions H1 à H7 ; lot séparé (indicateurs en V0.2.9.6, recette finale en V0.2.9.7) ; deux commits poussés, version 0.2.9.5. 291 tests, 52 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-07 | Validation 0.2.9.5 | Recette conforme selon le propriétaire. V0.2.9.6 (indicateurs) à démarrer sur accord, maquette soumise avant implémentation |
 | 2026-12-07 | Réalisation 0.2.9.6 | Décisions I1 à I8 ; trois commits poussés, version 0.2.9.6. 302 tests, 53 contrôles navigateur ; performances revenues au niveau de V0.2.8.6 (écart de V0.2.9.4 dû à l’environnement de mesure). Recette et validation propriétaire en attente |
+| 2026-12-07 | Suivi des versements facultatif | Question du propriétaire sur les versements ; réglage « Suivre les versements » (E1 à E3), désactivé par défaut, format de données 7, ajouté à V0.2.9.6. 307 tests, 54 contrôles navigateur |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

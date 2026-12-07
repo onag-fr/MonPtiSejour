@@ -251,5 +251,6 @@ Recette : RECETTE.md, section V0.2.9.5.
 - Indicateurs de performance : prix moyen par nuit, revenu net par séjour, RevPAR (revenu par nuit disponible), encaissé et restant, revenus futurs ; définitions consultables sous les cartes.
 - Comparaison des plateformes : réservations, nuits, chiffre d’affaires, commissions, revenu net, revenu net par séjour et par nuit, avec une ligne Total.
 - Export CSV, impression et partage des nouvelles sections, sans donnée personnelle.
+- Nouveau réglage Paramètres → Tarification : « Suivre les versements et les encaissements », désactivé par défaut. Désactivé, l’application n’affiche ni versements, ni statut financier, ni encaissé ou restant à encaisser ; les revenus d’activité restent calculés et les versements déjà saisis sont conservés. Format de données 7 : conversion automatique sans perte.
 
 Recette : RECETTE.md, section V0.2.9.6.

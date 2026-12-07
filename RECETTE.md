@@ -321,7 +321,9 @@ Contrôles automatiques préalables : `npm run quality` (291 tests), `npm run te
 
 ## V0.2.9.6 — Indicateurs et comparaison des plateformes
 
-Contrôles automatiques préalables : `npm run quality` (302 tests), `npm run test:browser` (53 contrôles), `npm run perf`.
+Contrôles automatiques préalables : `npm run quality` (307 tests), `npm run test:browser` (54 contrôles), `npm run perf`.
+
+- Faire une sauvegarde avant de lancer la version (conversion au format 7).
 
 - Synthèse : quatre cartes (revenu net, chiffre d’affaires brut, commissions TTC avec part du CA, taux d’occupation « x nuits / 365 ») ; sous le revenu net, le CA et l’occupation : évolution « vs année précédente » (flèche et signe, vert en hausse, rouge en baisse) ou « — » si l’année précédente est vide.
 - Indicateurs de performance : prix moyen par nuit, revenu net par séjour, RevPAR, encaissé (restant à encaisser), revenus futurs (nombre de séjours à venir) ; « — » quand il n’y a rien à diviser ; « Définitions des indicateurs » se déplie.
@@ -332,3 +334,5 @@ Contrôles automatiques préalables : `npm run quality` (302 tests), `npm run te
 - Exports des sections Synthèse, Indicateurs et Comparaison : CSV avec l’année, l’année précédente et l’évolution ; impression ; partage ; aucun nom ni référence.
 - Smartphone : cartes sur deux colonnes, tableau de comparaison défilant horizontalement.
 - Les autres écrans ne changent pas (hormis le numéro de version).
+- Suivi des versements (Paramètres → Tarification) : case décochée par défaut. Décochée : détail d’une réservation avec une section « Tarification » (revenu net attendu, synthèse) sans statut, encaissé ni versements, bouton « Modifier la tarification » ; page de tarification sans versements ; Revenus sans « Encaissements » ni cartes Encaissé / Restant (rangée de 4 indicateurs) ; Détail des revenus sans colonne ni lignes d’encaissement ; CSV du détail sans colonnes Encaissé, Restant, Statut.
+- Cocher la case et enregistrer : tout réapparaît, y compris les versements saisis auparavant ; décocher à nouveau : ils sont masqués, pas supprimés (sauvegarde : versements présents).
