@@ -8,6 +8,8 @@ export type PlatformConfig = {
   managementUrl?: string;
   /** Taux de commission en points de base (1 550 = 15,50 %) ; null : non renseigné (V0.2.9.0). */
   commissionRateBp: number | null;
+  /** Taux de TVA sur la commission en points de base (2 000 = 20 %) ; null : non renseigné (A14). */
+  commissionVatBp: number | null;
   /** Collecteur par défaut de la taxe de séjour ; null : non renseigné. */
   taxCollector: TaxCollector | null;
 };
@@ -22,14 +24,14 @@ export type AccommodationOption = {
   name: string;
   active: boolean;
 };
-/** Taux et collecteurs initiaux des plateformes d'origine, à vérifier (A13). */
+/** Taux et collecteurs initiaux des plateformes d'origine, à vérifier (A13, A14). */
 export const INITIAL_PLATFORM_PRICING: Record<
   string,
-  Pick<PlatformConfig, 'commissionRateBp' | 'taxCollector'>
+  Pick<PlatformConfig, 'commissionRateBp' | 'commissionVatBp' | 'taxCollector'>
 > = {
-  Airbnb: { commissionRateBp: 1550, taxCollector: null },
-  Booking: { commissionRateBp: 1500, taxCollector: null },
-  Direct: { commissionRateBp: 0, taxCollector: 'host' },
+  Airbnb: { commissionRateBp: 1550, commissionVatBp: 2000, taxCollector: null },
+  Booking: { commissionRateBp: 1500, commissionVatBp: 2000, taxCollector: null },
+  Direct: { commissionRateBp: 0, commissionVatBp: 0, taxCollector: 'host' },
 };
 const validCents = (v: unknown) =>
   v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.amountCents);
@@ -147,6 +149,7 @@ export function validSettings(s: Settings) {
         typeof p.active === 'boolean' &&
         validManagementUrl(p.managementUrl) &&
         validRateBp(p.commissionRateBp) &&
+        validRateBp(p.commissionVatBp) &&
         validTaxCollector(p.taxCollector) &&
         /^#[0-9a-f]{6}$/i.test(p.color),
     ) &&

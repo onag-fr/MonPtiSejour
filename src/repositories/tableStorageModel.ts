@@ -121,6 +121,7 @@ const PRICING_NULLABLE = [
   'cleaningCents',
   'commissionRateBp',
   'commissionCents',
+  'commissionVatBp',
   'taxCents',
   'taxCollector',
 ];

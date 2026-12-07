@@ -21,10 +21,12 @@ describe('pré-remplissage (A6)', () => {
       weekendRateCents: 14900,
       cleaningCents: 7000,
       commissionRateBp: 1500,
+      commissionVatBp: 2000,
       taxStatus: 'unknown',
       taxCollector: null,
     });
-    expect(computeStay(stay, p).netCents).toBe(42245);
+    // 497 € − 74,55 € de commission − 14,91 € de TVA sur commission (A14).
+    expect(computeStay(stay, p).netCents).toBe(40754);
     expect(defaultBookingPricing(S, 'Direct').taxCollector).toBe('host');
   });
 
@@ -41,7 +43,11 @@ describe('changement de plateforme ou de dates (A5)', () => {
       { platformFrom: 'Booking', platformTo: 'Direct', datesChanged: false },
       S,
     );
-    expect([pricing.commissionRateBp, pricing.taxCollector]).toEqual([0, 'host']);
+    expect([pricing.commissionRateBp, pricing.commissionVatBp, pricing.taxCollector]).toEqual([
+      0,
+      0,
+      'host',
+    ]);
     expect(review).toEqual([]);
   });
 
@@ -143,5 +149,25 @@ describe('réapplication des tarifs actuels', () => {
     expect(settingsValue('weekendRateCents', S, 'Booking')).toBe(14900);
     expect(settingsValue('commissionRateBp', S, 'Airbnb')).toBe(1550);
     expect(settingsValue('commissionRateBp', S, '')).toBeNull();
+    expect(settingsValue('commissionVatBp', S, 'Booking')).toBe(2000);
+  });
+
+  it('conserve un taux de TVA saisi lors d’un changement de plateforme et le signale', () => {
+    const p = {
+      ...defaultBookingPricing(S, 'Booking'),
+      commissionVatBp: 0,
+      commissionVatSource: 'manual' as const,
+    };
+    expect(hasManualValues(p)).toBe(true);
+    const { pricing, review } = syncPricing(
+      p,
+      { platformFrom: 'Booking', platformTo: 'Direct', datesChanged: false },
+      S,
+    );
+    expect([pricing.commissionVatBp, review]).toEqual([0, ['TVA sur commission']]);
+    expect(reapplyCurrentRates(p, S, 'Airbnb')).toMatchObject({
+      commissionVatBp: 2000,
+      commissionVatSource: 'auto',
+    });
   });
 });

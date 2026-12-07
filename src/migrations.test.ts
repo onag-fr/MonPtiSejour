@@ -83,7 +83,9 @@ describe('format 3 : tarification (V0.2.9.0)', () => {
     const settings: Record<string, unknown> = structuredClone(defaults);
     delete settings.pricing;
     settings.platforms = [
-      ...defaults.platforms.map(({ commissionRateBp: _c, taxCollector: _t, ...p }) => p),
+      ...defaults.platforms.map(
+        ({ commissionRateBp: _c, commissionVatBp: _v, taxCollector: _t, ...p }) => p,
+      ),
       { id: 'custom', name: 'Gîtes de France', color: '#123456', active: true },
     ];
     return { schemaVersion: 2, settings, bookings: [legacyBooking(1)] };
@@ -119,10 +121,76 @@ describe('format 3 : tarification (V0.2.9.0)', () => {
     expect(out.platforms[0].commissionRateBp).toBe(300);
   });
 
-  it('migre les données locales et sauvegardes des formats 0, 1 et 2 vers le format 3', () => {
+  it('migre les données locales et sauvegardes des formats 0, 1 et 2 vers le format courant', () => {
     for (const schemaVersion of [undefined, 1, 2]) {
       const m = migrate({ ...v2(), schemaVersion });
       expect(m.ok && (m.value.settings as typeof defaults).pricing.cleaningCents).toBe(7000);
+    }
+  });
+});
+
+describe('format 4 : TVA sur la commission (V0.2.9.1, A14)', () => {
+  const v3 = () => {
+    const settings: Record<string, unknown> = structuredClone(defaults);
+    settings.platforms = [
+      ...defaults.platforms.map(({ commissionVatBp: _v, ...p }) => p),
+      {
+        id: 'custom',
+        name: 'Gîtes de France',
+        color: '#123456',
+        active: true,
+        commissionRateBp: 1000,
+        taxCollector: null,
+      },
+    ];
+    const priced = {
+      ...legacyBooking(2),
+      id: 'b2',
+      pricing: { mode: 'auto', commissionRateBp: 1500, commissionCents: null },
+    };
+    return { schemaVersion: 3, settings, bookings: [legacyBooking(1), priced] };
+  };
+
+  it('ajoute les taux initiaux aux plateformes d’origine seulement', () => {
+    const m = migrate(v3());
+    if (!m.ok) throw Error(m.error);
+    expect(m.from).toBe(3);
+    const s = m.value.settings as typeof defaults;
+    expect(s.platforms.map((p) => [p.id, p.commissionVatBp])).toEqual([
+      ['Airbnb', 2000],
+      ['Booking', 2000],
+      ['Direct', 0],
+      ['custom', null],
+    ]);
+  });
+
+  it('laisse la TVA non renseignée dans les tarifications existantes, sans autre changement', () => {
+    const d = v3();
+    const m = migrate(d);
+    if (!m.ok) throw Error(m.error);
+    const [plain, priced] = m.value.bookings as Record<string, unknown>[];
+    expect(plain).not.toHaveProperty('pricing');
+    expect(priced.pricing).toEqual({
+      ...(d.bookings[1].pricing as object),
+      commissionVatBp: null,
+      commissionVatSource: 'auto',
+    });
+  });
+
+  it('ne remplace jamais un taux existant et ne modifie pas l’objet reçu', () => {
+    const d = v3();
+    (d.settings.platforms as Record<string, unknown>[])[0].commissionVatBp = 550;
+    const copy = structuredClone(d);
+    const m = migrate(d);
+    if (!m.ok) throw Error(m.error);
+    expect((m.value.settings as typeof defaults).platforms[0].commissionVatBp).toBe(550);
+    expect(d).toEqual(copy);
+  });
+
+  it('accepte les anciennes sauvegardes (formats 0 à 2) jusqu’au format 4', () => {
+    for (const schemaVersion of [undefined, 1, 2]) {
+      const m = migrate({ ...v3(), schemaVersion });
+      expect(m.ok && (m.value.settings as typeof defaults).platforms[1].commissionVatBp).toBe(2000);
     }
   });
 });

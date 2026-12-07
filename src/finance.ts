@@ -44,6 +44,9 @@ export interface BookingPricing {
   /** Montant de commission : calculé (taux × chiffre d'affaires) ou saisi (montant réel). */
   commissionCents: number | null;
   commissionSource: AmountSource;
+  /** Taux de TVA sur la commission (A14, format 4) ; null : non renseigné. */
+  commissionVatBp: number | null;
+  commissionVatSource: AmountSource;
   taxStatus: TaxStatus;
   taxCents: number | null;
   taxCollector: TaxCollector | null;
@@ -82,8 +85,10 @@ export type StayFinance = {
   /** Chiffre d'affaires brut : nuitées remisées + ménage + prestations, hors taxe de séjour. */
   grossCents: number | null;
   commissionCents: number | null;
+  /** TVA sur la commission, arrondie au centime (0,5 vers le haut) ; null : non calculable. */
+  commissionVatCents: number | null;
   otherFeesCents: number;
-  /** Revenu net de commissions et frais (pas un bénéfice). */
+  /** Revenu net de commissions, TVA sur commission et frais (pas un bénéfice). */
   netCents: number | null;
   taxCents: number | null;
   /** Total du séjour taxe comprise, hors frais facturés au voyageur par la plateforme. */
@@ -139,10 +144,17 @@ export function computeStay(stay: { start: string; end: string }, p: BookingPric
   if (commissionCents === null && p.commissionSource === 'manual') missing.push('commission');
   if (p.commissionSource === 'auto' && p.commissionRateBp === null)
     missing.push('taux de commission');
+  // TVA sur la commission (A14) : taux × commission hors taxe, arrondi au centime. Taux non
+  // renseigné : revenu calculé sans TVA, tarification signalée incomplète.
+  const commissionVatCents =
+    commissionCents === null || p.commissionVatBp === null
+      ? null
+      : percentOf(commissionCents, p.commissionVatBp);
+  if (p.commissionVatBp === null) missing.push('TVA sur commission');
   const netCents =
     grossCents === null || commissionCents === null
       ? null
-      : grossCents - commissionCents - p.otherFeesCents;
+      : grossCents - commissionCents - (commissionVatCents ?? 0) - p.otherFeesCents;
   if (netCents !== null && netCents < 0)
     warnings.push('revenu net négatif : vérifier la commission et les frais');
   const taxCents = p.taxStatus === 'amount' ? p.taxCents : p.taxStatus === 'none' ? 0 : null;
@@ -164,6 +176,7 @@ export function computeStay(stay: { start: string; end: string }, p: BookingPric
     extrasCents: p.extrasCents,
     grossCents,
     commissionCents,
+    commissionVatCents,
     otherFeesCents: p.otherFeesCents,
     netCents,
     taxCents,
@@ -183,6 +196,7 @@ export type MonthShare = {
   nightsCents: number;
   grossCents: number;
   commissionCents: number;
+  commissionVatCents: number;
   otherFeesCents: number;
   netCents: number;
 };
@@ -190,7 +204,7 @@ export type MonthShare = {
 /**
  * Répartition d'un séjour par mois (revenus d'activité, A1/A11). Nuitées réparties selon le prix
  * de chaque nuit (mode automatique) ou à parts égales (mode montants réels) ; ménage, prestations,
- * commission et frais au prorata des nuits ; net par nuit obtenu par différence. Chaque total est
+ * commission, TVA sur commission et frais au prorata des nuits ; net par nuit obtenu par différence. Chaque total est
  * conservé au centime près. null si la tarification est incomplète.
  */
 export function monthlyShares(stay: { start: string; end: string }, p: BookingPricing) {
@@ -205,6 +219,7 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
   const nightly = allocate(f.nightsCents, weights);
   const fixed = allocate(f.grossCents - f.nightsCents, even);
   const commission = allocate(f.commissionCents ?? 0, even);
+  const vat = allocate(f.commissionVatCents ?? 0, even);
   const fees = allocate(f.otherFeesCents, even);
   const months = new Map<string, MonthShare>();
   f.nights.forEach((n, i) => {
@@ -215,6 +230,7 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
       nightsCents: 0,
       grossCents: 0,
       commissionCents: 0,
+      commissionVatCents: 0,
       otherFeesCents: 0,
       netCents: 0,
     };
@@ -222,8 +238,9 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
     m.nightsCents += nightly[i];
     m.grossCents += nightly[i] + fixed[i];
     m.commissionCents += commission[i];
+    m.commissionVatCents += vat[i];
     m.otherFeesCents += fees[i];
-    m.netCents += nightly[i] + fixed[i] - commission[i] - fees[i];
+    m.netCents += nightly[i] + fixed[i] - commission[i] - vat[i] - fees[i];
     months.set(month, m);
   });
   return [...months.values()];

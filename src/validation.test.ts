@@ -142,6 +142,7 @@ describe('validateData — limites techniques (AUD-16)', () => {
         name: 'P' + i,
         color: '#000000',
         commissionRateBp: null,
+        commissionVatBp: null,
         taxCollector: null,
         active: true,
       }));
@@ -247,6 +248,8 @@ describe('tarification (format 3, V0.2.9.0)', () => {
     commissionRateSource: 'auto',
     commissionCents: 7704,
     commissionSource: 'manual',
+    commissionVatBp: 2000,
+    commissionVatSource: 'auto',
     taxStatus: 'amount',
     taxCents: 1518,
     taxCollector: 'host',

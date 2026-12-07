@@ -58,6 +58,7 @@ function pickSettings(s: Settings): Settings {
         active: p.active,
         ...('managementUrl' in p ? { managementUrl: p.managementUrl } : {}),
         commissionRateBp: p.commissionRateBp,
+        commissionVatBp: p.commissionVatBp,
         taxCollector: p.taxCollector,
       }),
     ),
@@ -108,6 +109,8 @@ const PRICING_KEYS = [
   'commissionRateSource',
   'commissionCents',
   'commissionSource',
+  'commissionVatBp',
+  'commissionVatSource',
   'taxStatus',
   'taxCents',
   'taxCollector',
@@ -141,6 +144,7 @@ export function pricingErrors(p: unknown): string[] {
     'cleaningSource',
     'commissionRateSource',
     'commissionSource',
+    'commissionVatSource',
   ])
     if (!oneOf(p[k], ['auto', 'manual'])) e.push(`origine « ${k} » invalide`);
   if (!oneOf(p.discountKind, ['none', 'percent', 'amount'])) e.push('type de remise invalide');
@@ -152,6 +156,7 @@ export function pricingErrors(p: unknown): string[] {
   )
     e.push('remise invalide');
   if (!validRateBp(p.commissionRateBp)) e.push('taux de commission invalide');
+  if (!validRateBp(p.commissionVatBp)) e.push('taux de TVA sur commission invalide');
   if (!oneOf(p.taxStatus, ['unknown', 'none', 'amount'])) e.push('statut de taxe invalide');
   else if (p.taxStatus === 'amount' && p.taxCents === null) e.push('montant de taxe manquant');
   if (!validTaxCollector(p.taxCollector)) e.push('collecteur de taxe invalide');

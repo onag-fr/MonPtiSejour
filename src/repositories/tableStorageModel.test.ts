@@ -28,6 +28,8 @@ const pricing: BookingPricing = {
   commissionRateSource: 'auto',
   commissionCents: null,
   commissionSource: 'auto',
+  commissionVatBp: null,
+  commissionVatSource: 'manual',
   taxStatus: 'unknown',
   taxCents: null,
   taxCollector: null,
@@ -74,6 +76,7 @@ describe('modèle Azure Table Storage (préparation V0.3.x)', () => {
       active: true,
       managementUrl: 'https://example.com/' + 'u'.repeat(LIMITS.url - 20),
       commissionRateBp: LIMITS.rateBp,
+      commissionVatBp: LIMITS.rateBp,
       taxCollector: 'platform',
     }));
     d.bookings = [

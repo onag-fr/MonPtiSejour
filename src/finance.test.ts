@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { type BookingPricing, computeStay, monthlyShares, stayNights } from './finance';
 
-/** Tarification automatique aux valeurs initiales indicatives (129 / 149 / 70 €, 15 %). */
+/**
+ * Tarification automatique aux valeurs initiales indicatives (129 / 149 / 70 €, 15 %), sans TVA
+ * sur la commission (0 %) pour isoler les autres règles ; TVA testée séparément.
+ */
 const pricing = (o: Partial<BookingPricing> = {}): BookingPricing => ({
   mode: 'auto',
   weekdayRateCents: 12900,
@@ -19,6 +22,8 @@ const pricing = (o: Partial<BookingPricing> = {}): BookingPricing => ({
   commissionRateSource: 'auto',
   commissionCents: null,
   commissionSource: 'auto',
+  commissionVatBp: 0,
+  commissionVatSource: 'auto',
   taxStatus: 'unknown',
   taxCents: null,
   taxCollector: null,
@@ -45,6 +50,41 @@ describe('nuits facturables', () => {
       '2028-02-28',
       '2028-02-29',
     ]);
+  });
+});
+
+describe('TVA sur la commission (A14)', () => {
+  it('déduit la TVA arrondie au centime : 497 € / 74,55 € / 14,91 € / 407,54 €', () => {
+    const f = computeStay(stay, pricing({ commissionVatBp: 2000 }));
+    expect([f.grossCents, f.commissionCents, f.commissionVatCents, f.netCents]).toEqual([
+      49700, 7455, 1491, 40754,
+    ]);
+    expect(f.missing).toEqual([]);
+  });
+
+  it('arrondit au centime le plus proche et s’applique à la commission saisie', () => {
+    const vat = (commissionCents: number) =>
+      computeStay(
+        stay,
+        pricing({ commissionVatBp: 2000, commissionSource: 'manual', commissionCents }),
+      ).commissionVatCents;
+    expect([vat(7703), vat(7701), vat(0)]).toEqual([1541, 1540, 0]);
+  });
+
+  it('taux non renseigné : revenu sans TVA, tarification incomplète', () => {
+    const f = computeStay(stay, pricing({ commissionVatBp: null }));
+    expect(f.commissionVatCents).toBeNull();
+    expect(f.netCents).toBe(42245);
+    expect(f.missing).toEqual(['TVA sur commission']);
+  });
+
+  it('répartit la TVA par mois sans perte de centime', () => {
+    const p = pricing({ commissionVatBp: 2000, otherFeesCents: 333 });
+    const s = { start: '2026-12-29', end: '2027-01-03' };
+    const shares = monthlyShares(s, p)!;
+    const f = computeStay(s, p);
+    expect(sum(shares.map((m) => m.commissionVatCents))).toBe(f.commissionVatCents);
+    expect(sum(shares.map((m) => m.netCents))).toBe(f.netCents);
   });
 });
 

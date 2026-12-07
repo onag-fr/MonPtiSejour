@@ -7,7 +7,7 @@ import { SettingsField } from '../../components/SettingsField';
 import type { RubricProps } from './types';
 
 /**
- * Rubrique « Tarification » (V0.2.9.0) : tarifs par défaut, commission et collecteur de taxe de
+ * Rubrique « Tarification » (V0.2.9.0) : tarifs par défaut, commission, TVA sur commission et collecteur de taxe de
  * chaque plateforme. La commission est enregistrée dans la configuration des plateformes (source
  * unique). Ces valeurs ne modifient jamais les réservations existantes (instantané, A6).
  */
@@ -16,7 +16,11 @@ export function PricingSettings({ s, change }: RubricProps) {
     change('pricing', { ...s.pricing, [k]: v });
   const setPlatform = (
     id: string,
-    patch: { commissionRateBp?: number | null; taxCollector?: TaxCollector | null },
+    patch: {
+      commissionRateBp?: number | null;
+      commissionVatBp?: number | null;
+      taxCollector?: TaxCollector | null;
+    },
   ) =>
     change(
       'platforms',
@@ -79,6 +83,24 @@ export function PricingSettings({ s, change }: RubricProps) {
                 label={`Commission ${p.name} (%)`}
                 value={p.commissionRateBp}
                 onChange={(v) => setPlatform(p.id, { commissionRateBp: v })}
+              />
+            </SettingsField>
+          ))}
+        </div>
+      </InfoPanel>
+      <InfoPanel title="TVA sur les commissions" icon="info">
+        <p className="muted">
+          TVA facturée par la plateforme sur sa commission, arrondie au centime et déduite du revenu
+          net. Indiquez 0 % si la plateforme n’en facture pas ou si vous la récupérez.
+        </p>
+        <div className="settings-fields">
+          {s.platforms.map((p) => (
+            <SettingsField key={p.id} label={name(p)} Icon={Percent} description="TVA (%)">
+              <AmountInput
+                kind="percent"
+                label={`TVA sur commission ${p.name} (%)`}
+                value={p.commissionVatBp}
+                onChange={(v) => setPlatform(p.id, { commissionVatBp: v })}
               />
             </SettingsField>
           ))}

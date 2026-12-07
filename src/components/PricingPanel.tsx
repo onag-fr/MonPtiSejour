@@ -16,11 +16,10 @@ import {
   type ReviewField,
 } from '../pricingForm';
 import { AmountInput } from './AmountInput';
+import { nightsLabel, PricingSummary } from './PricingSummary';
 import { InfoPanel } from './InfoPanel';
 
 type Mode = 'auto' | 'actual' | 'none';
-const nightsLabel = (n: number) => `${n} nuit${n > 1 ? 's' : ''}`;
-const money = (cents: number | null) => (cents === null ? '—' : formatEuros(cents));
 
 /**
  * Section « Tarification » du formulaire de réservation (V0.2.9.1, maquette validée) : trois
@@ -54,11 +53,11 @@ export function PricingPanel({
     } else
       set({ ...r, pricing: { ...(p ?? defaultBookingPricing(settings, r.platform)), mode: m } });
   };
-  /** Champ en euros avec retour aux paramètres lorsqu'il a été saisi. */
+  /** Montant (€) ou taux (%) avec retour aux paramètres lorsqu'il a été saisi. */
   const rateField = (
     label: string,
-    field: 'weekdayRateCents' | 'weekendRateCents' | 'cleaningCents',
-    source: 'weekdayRateSource' | 'weekendRateSource' | 'cleaningSource',
+    field: 'weekdayRateCents' | 'weekendRateCents' | 'cleaningCents' | 'commissionVatBp',
+    source: 'weekdayRateSource' | 'weekendRateSource' | 'cleaningSource' | 'commissionVatSource',
     nights?: number,
   ) =>
     p && (
@@ -66,8 +65,8 @@ export function PricingPanel({
         <label className="field">
           {nights === undefined ? label : `${label} (${nightsLabel(nights)})`}
           <AmountInput
-            kind="euros"
-            label={label + ' (€)'}
+            kind={field === 'commissionVatBp' ? 'percent' : 'euros'}
+            label={label + (field === 'commissionVatBp' ? ' (%)' : ' (€)')}
             value={p[field]}
             onChange={(v) => update({ [field]: v, [source]: 'manual' })}
           />
@@ -229,6 +228,9 @@ export function PricingPanel({
             </label>
           )}
           <div className="grid">
+            {rateField('TVA sur la commission', 'commissionVatBp', 'commissionVatSource')}
+          </div>
+          <div className="grid">
             <label className="field">
               Taxe de séjour
               <select
@@ -268,78 +270,7 @@ export function PricingPanel({
               </select>
             </label>
           </div>
-          <table className="pricing-summary">
-            <caption>Synthèse du séjour</caption>
-            <tbody>
-              {mode === 'auto' ? (
-                <tr>
-                  <th scope="row">
-                    {[
-                      f.weekdayNights &&
-                        `${nightsLabel(f.weekdayNights)} × ${money(p.weekdayRateCents)}`,
-                      f.weekendNights &&
-                        `${nightsLabel(f.weekendNights)} × ${money(p.weekendRateCents)}`,
-                    ]
-                      .filter(Boolean)
-                      .join(' + ') || 'Aucune nuit'}
-                  </th>
-                  <td>{money(f.nightsBeforeDiscountCents)}</td>
-                </tr>
-              ) : (
-                <tr>
-                  <th scope="row">Nuitées ({nightsLabel(f.nights.length)}), montant réel</th>
-                  <td>{money(f.nightsCents)}</td>
-                </tr>
-              )}
-              {mode === 'auto' && (
-                <tr>
-                  <th scope="row">Remise</th>
-                  <td>{f.discountCents ? '− ' + formatEuros(f.discountCents) : formatEuros(0)}</td>
-                </tr>
-              )}
-              <tr>
-                <th scope="row">Ménage</th>
-                <td>{money(f.cleaningCents)}</td>
-              </tr>
-              <tr>
-                <th scope="row">Prestations</th>
-                <td>{money(f.extrasCents)}</td>
-              </tr>
-              <tr className="pricing-total">
-                <th scope="row">Chiffre d’affaires brut</th>
-                <td>{money(f.grossCents)}</td>
-              </tr>
-              <tr>
-                <th scope="row">Taxe de séjour</th>
-                <td>{f.taxCents === null ? 'non renseignée' : formatEuros(f.taxCents)}</td>
-              </tr>
-              <tr>
-                <th scope="row">Total du séjour avec taxe</th>
-                <td>{money(f.totalWithTaxCents)}</td>
-              </tr>
-              <tr>
-                <th scope="row">
-                  Commission
-                  {rate != null && p.commissionSource === 'auto' ? ` (${formatPercent(rate)})` : ''}
-                </th>
-                <td>{f.commissionCents === null ? '—' : '− ' + formatEuros(f.commissionCents)}</td>
-              </tr>
-              <tr>
-                <th scope="row">Autres frais</th>
-                <td>{f.otherFeesCents ? '− ' + formatEuros(f.otherFeesCents) : formatEuros(0)}</td>
-              </tr>
-              <tr className="pricing-total">
-                <th scope="row">Revenu net attendu</th>
-                <td>{money(f.netCents)}</td>
-              </tr>
-              <tr>
-                <th scope="row">
-                  Encaissement attendu (taxe incluse si collectée par l’hébergeur)
-                </th>
-                <td>{money(f.expectedCollectionCents)}</td>
-              </tr>
-            </tbody>
-          </table>
+          <PricingSummary p={p} f={f} />
           {!!f.missing.length && (
             <p className="muted" role="status">
               Tarification incomplète : {f.missing.join(', ')}. La réservation peut être enregistrée

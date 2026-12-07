@@ -29,6 +29,8 @@ export function defaultBookingPricing(s: Settings, platformId: string): BookingP
     commissionRateSource: 'auto',
     commissionCents: null,
     commissionSource: 'auto',
+    commissionVatBp: p ? p.commissionVatBp : null,
+    commissionVatSource: 'auto',
     taxStatus: 'unknown',
     taxCents: null,
     taxCollector: p ? p.taxCollector : null,
@@ -40,6 +42,7 @@ export type ReviewField =
   | 'tarifs des nuits'
   | 'montant des nuitées'
   | 'commission'
+  | 'TVA sur commission'
   | 'taxe de séjour';
 
 /**
@@ -61,6 +64,8 @@ export function syncPricing(
     if (next.commissionRateSource === 'auto')
       next.commissionRateBp = to ? to.commissionRateBp : null;
     if (next.commissionSource === 'manual') review.push('commission');
+    if (next.commissionVatSource === 'auto') next.commissionVatBp = to ? to.commissionVatBp : null;
+    else review.push('TVA sur commission');
     // Collecteur : suit la plateforme s'il n'avait pas été modifié.
     if (next.taxCollector === (from ? from.taxCollector : null))
       next.taxCollector = to ? to.taxCollector : null;
@@ -90,6 +95,7 @@ export const hasManualValues = (p: BookingPricing) =>
     p.cleaningSource,
     p.commissionRateSource,
     p.commissionSource,
+    p.commissionVatSource,
   ].includes('manual');
 
 /**
@@ -114,12 +120,19 @@ export function reapplyCurrentRates(
     commissionRateSource: 'auto',
     commissionCents: null,
     commissionSource: 'auto',
+    commissionVatBp: d.commissionVatBp,
+    commissionVatSource: 'auto',
   };
 }
 
 /** Valeur des paramètres correspondant à un champ, pour le retour individuel « ↺ ». */
 export function settingsValue(
-  field: 'weekdayRateCents' | 'weekendRateCents' | 'cleaningCents' | 'commissionRateBp',
+  field:
+    | 'weekdayRateCents'
+    | 'weekendRateCents'
+    | 'cleaningCents'
+    | 'commissionRateBp'
+    | 'commissionVatBp',
   s: Settings,
   platformId: string,
 ): number | null {
