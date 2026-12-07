@@ -174,3 +174,31 @@ describe('exports sans suivi des versements (E1)', () => {
     ]);
   });
 });
+
+describe('sécurité des CSV des revenus (V0.2.9.7)', () => {
+  it('neutralise un nom de plateforme commençant par une formule', () => {
+    const evil = '=HYPERLINK("https://exemple.invalid","x")';
+    const r = {
+      platform: 'p',
+      stays: 1,
+      nights: 1,
+      grossCents: 100,
+      commissionCents: 0,
+      netCents: 100,
+      netPerStayCents: 100,
+      netPerNightCents: 100,
+    };
+    for (const d of [
+      platformData('Répartition', ctx, [{ name: evil, cents: 100 }]),
+      comparisonData('Comparaison', ctx, [{ ...r, name: evil }], r),
+    ]) {
+      const out = csv(d, true);
+      expect(out).toContain(`"'=HYPERLINK(""https://exemple.invalid"",""x"")"`);
+      expect(out).not.toMatch(/(^|;)"=/m);
+    }
+    for (const lead of ['+', '@', '\t', '\r'])
+      expect(csv(platformData('R', ctx, [{ name: lead + '1', cents: 1 }]), true)).toContain(
+        `"'${lead}1"`,
+      );
+  });
+});
