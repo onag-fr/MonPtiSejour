@@ -10,6 +10,8 @@ describe('adresses (AUD-11)', () => {
     expect(paths.reservation('1796463324415')).toBe('/reservations/1796463324415');
     expect(paths.editReservation('a-b_c')).toBe('/reservations/a-b_c/edit');
     expect(paths.reservationPricing('a-b_c')).toBe('/reservations/a-b_c/pricing');
+    expect(paths.revenue()).toBe('/revenue');
+    expect(paths.revenue('details')).toBe('/revenue/details');
     expect(paths.settings()).toBe('/settings');
     expect(paths.settings('platforms')).toBe('/settings/platforms');
   });
@@ -31,6 +33,7 @@ describe('adresses (AUD-11)', () => {
     ])
       expect(sectionOf(p)).toBe('Réservations');
     expect(sectionOf('/settings/backup')).toBe('Paramètres');
+    expect(sectionOf('/revenue/details')).toBe('Revenus');
     expect(sectionOf('/unknown')).toBeUndefined();
     for (const [section, path] of Object.entries(sectionPaths))
       expect(sectionOf(path)).toBe(section);

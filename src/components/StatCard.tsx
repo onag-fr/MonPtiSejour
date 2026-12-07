@@ -1,12 +1,25 @@
 import { useSettings } from '../app/SettingsContext';
 import { platformName, platformColor } from '../settings';
 import { useId, useState } from 'react';
-import { CalendarDays, Moon, CalendarCheck, ChartPie } from 'lucide-react';
+import {
+  CalendarDays,
+  Moon,
+  CalendarCheck,
+  ChartPie,
+  Coins,
+  Percent,
+  Receipt,
+  Wallet,
+} from 'lucide-react';
 const icons = {
   calendar: CalendarDays,
   moon: Moon,
   available: CalendarCheck,
   occupation: ChartPie,
+  wallet: Wallet,
+  receipt: Receipt,
+  percent: Percent,
+  coins: Coins,
 };
 type Tooltip = {
   title: string;

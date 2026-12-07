@@ -102,6 +102,8 @@ const VIEWS = [
     path: '/reservations/new',
     click: "document.querySelector('.date-trigger')",
   },
+  { name: 'revenus', path: '/revenue' },
+  { name: 'revenus-détail', path: '/revenue/details' },
   { name: 'paramètres', path: '/settings' },
   ...[
     'branding',

@@ -76,6 +76,7 @@ try {
   for (const [label, path] of [
     ['Calendrier', '/calendar'],
     ['Réservations', '/reservations'],
+    ['Revenus', '/revenue'],
     ['Paramètres', '/settings'],
     ['Accueil', '/'],
   ]) {
@@ -274,12 +275,15 @@ try {
   answer = true;
   const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
   const audited = [];
-  for (const path of [
+  const auditedPaths = [
     '/',
     '/calendar',
     '/reservations',
     '/reservations/1',
     '/reservations/new',
+    '/revenue',
+    '/revenue/details',
+    '/revenue/platforms',
     '/settings',
     ...[
       'branding',
@@ -291,7 +295,8 @@ try {
       'options',
       'pricing',
     ].map((r) => '/settings/' + r),
-  ]) {
+  ];
+  for (const path of auditedPaths) {
     await goto(base + path);
     await evaluate(axe);
     const found =
@@ -303,7 +308,7 @@ try {
   }
   results.push({
     ok: audited.length === 0,
-    text: `accessibilité axe-core sur 14 pages : ${audited.length ? audited.join(' ; ') : 'aucune violation'}`,
+    text: `accessibilité axe-core sur ${auditedPaths.length} pages : ${audited.length ? audited.join(' ; ') : 'aucune violation'}`,
   });
 
   // Parcours complets (AUD-23).
@@ -542,6 +547,61 @@ try {
     text: 'suppression : confirmation signalant les 3 versements, annulation sans effet',
   });
   answer = true;
+  // Revenus (V0.2.9.4) : filtres, cohérence carte / graphique / tableau / anneau, encaissements,
+  // onglets et historique, filtres conservés, adresse inconnue.
+  const choose = (label, value) =>
+    evaluate(
+      `(() => { const s = [...document.querySelectorAll('.revenue-filters label.field')].find((l) => l.innerText.trim().startsWith(${JSON.stringify(label)})).querySelector('select'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    );
+  const marchNet = await evaluate(
+    `JSON.parse(localStorage.getItem('lcds-host-manager-v1:demonstration')).bookings.filter((b) => b.start.startsWith('2027-03')).length`,
+  );
+  await nav('Revenus');
+  await choose('Année', '2027');
+  await sleep(300);
+  const rev = await evaluate(`({
+    card: document.querySelector('.revenue-stats .stat-card-value').innerText,
+    total: document.querySelector('.revenue-totals b').innerText,
+    center: document.querySelector('.donut-total')?.textContent ?? '',
+    march: [...document.querySelectorAll('.chart-data tr')].find((r) => r.textContent.startsWith('mars')).querySelector('td').textContent,
+    bars: document.querySelectorAll('.column-chart path.chart-bar').length,
+  })`);
+  const norm = (t) => t.replace(/\s+/g, ' ');
+  await button('Encaissements');
+  await choose('Année', '2026');
+  await sleep(300);
+  const collected = norm(await evaluate(`document.querySelector('.revenue-totals b').innerText`));
+  const revenueAxe = await axeViolations();
+  await button('Détail des revenus');
+  const detailPath = (await state()).path;
+  const detailText = await flatText();
+  await back();
+  const backPath = (await state()).path;
+  await nav('Calendrier');
+  await nav('Revenus');
+  const kept = await evaluate(
+    `({ year: [...document.querySelectorAll('.revenue-filters select')][0].value, mode: document.querySelector('.revenue-filters [aria-pressed="true"]').innerText })`,
+  );
+  await goto(base + '/revenue/inconnu');
+  const unknownPath = (await state()).path;
+  results.push({
+    ok:
+      marchNet >= 1 &&
+      norm(rev.card) === norm(rev.total) &&
+      norm(rev.total) === norm(rev.center) &&
+      norm(rev.total) === norm(rev.march) &&
+      rev.bars === 1 &&
+      collected === '351,00 €' &&
+      revenueAxe.length === 0 &&
+      detailPath === '/revenue/details' &&
+      detailText.includes('Total des revenus — toutes années') &&
+      detailText.includes('Restant à encaisser') &&
+      backPath === '/revenue' &&
+      kept.year === '2026' &&
+      kept.mode === 'Encaissements' &&
+      unknownPath === '/revenue',
+    text: `revenus : carte, total, mars et anneau identiques (${norm(rev.total)}), encaissements 2026 ${collected}, onglet Détail et Précédent, filtres conservés, adresse inconnue, axe-core : ${revenueAxe.join(', ') || 'aucune violation'}`,
+  });
   // Cas Booking réel (29 au 31 décembre 2026) : taxe calculée 3,91 €, total 251,51 €.
   const pickField = (label, value) =>
     evaluate(

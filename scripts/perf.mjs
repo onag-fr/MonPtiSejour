@@ -9,6 +9,37 @@ const KEY = 'lcds-host-manager-v1:demonstration';
 const SIZES = [100, 1000, 5000];
 const REPEAT = 5;
 
+/** Tarification complète (V0.2.9.4) : les revenus sont mesurés avec des données financières. */
+const PRICING = {
+  mode: 'auto',
+  weekdayRateCents: 12900,
+  weekdayRateSource: 'auto',
+  weekendRateCents: 14900,
+  weekendRateSource: 'auto',
+  actualNightsCents: null,
+  discountKind: 'none',
+  discountValue: 0,
+  cleaningCents: 7000,
+  cleaningSource: 'auto',
+  extrasCents: 0,
+  otherFeesCents: 0,
+  commissionRateBp: 1500,
+  commissionRateSource: 'auto',
+  commissionCents: null,
+  commissionSource: 'auto',
+  commissionVatBp: 2000,
+  commissionVatSource: 'auto',
+  commissionVatCents: null,
+  commissionVatAmountSource: 'auto',
+  commissionTtcCents: null,
+  commissionTtcSource: 'auto',
+  taxStatus: 'auto',
+  taxCents: null,
+  taxCollector: 'host',
+  taxRules: [{ year: 2026, communalRateBp: 500, surchargeBp: 1000, capCents: 460 }],
+  taxExemptCount: null,
+};
+
 /** Séjours de 2 nuits enchaînés avec rotation le jour du départ (pire cas réaliste). */
 function bookings(n, platforms) {
   return Array.from({ length: n }, (_, i) => {
@@ -30,6 +61,19 @@ function bookings(n, platforms) {
       notes: '',
       vehicleCount: 1,
       optionIds: [],
+      pricing: PRICING,
+      payments:
+        i % 2
+          ? []
+          : [
+              {
+                id: 'v' + i,
+                date: start.toISOString().slice(0, 10),
+                amountCents: 20000,
+                taxCents: 0,
+                label: '',
+              },
+            ],
     };
   });
 }
@@ -54,7 +98,7 @@ try {
   const platforms = stored.settings.platforms.map((p) => p.id);
   for (const n of SIZES) {
     const data = {
-      schemaVersion: 2,
+      schemaVersion: 6,
       revision: 0,
       settings: stored.settings,
       bookings: bookings(n, platforms),
@@ -73,6 +117,7 @@ try {
       ['Calendrier', 'Calendrier', 'Calendrier'],
       ['Réservations', 'Réservations', 'Réservations'],
       ['Accueil', 'Accueil', 'Tableau de bord'],
+      ['Revenus', 'Revenus', 'Revenus'],
     ]) {
       const times = [];
       for (let k = 0; k < REPEAT; k++) {
@@ -103,11 +148,13 @@ try {
 }
 
 const fmt = (ms) => `${Math.round(ms)} ms`;
-console.log('| Réservations | Chargement initial | Calendrier | Réservations | Accueil |');
-console.log('|---|---|---|---|---|');
+console.log(
+  '| Réservations | Chargement initial | Calendrier | Réservations | Accueil | Revenus |',
+);
+console.log('|---|---|---|---|---|---|');
 for (const r of rows)
   console.log(
-    `| ${r.n} | ${fmt(r.load)} | ${fmt(r.Calendrier)} | ${fmt(r.Réservations)} | ${fmt(r.Accueil)} |`,
+    `| ${r.n} | ${fmt(r.load)} | ${fmt(r.Calendrier)} | ${fmt(r.Réservations)} | ${fmt(r.Accueil)} | ${fmt(r.Revenus)} |`,
   );
 console.log(
   `\nMédiane de ${REPEAT} mesures. Chargement : du début de la navigation au premier rendu de l'application. Changement de page : du clic à l'affichage de la nouvelle page.`,

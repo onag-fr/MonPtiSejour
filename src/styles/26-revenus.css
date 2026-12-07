@@ -1,0 +1,197 @@
+/* Menu Revenus (V0.2.9.4) : filtres, onglets, graphiques SVG et tableaux. */
+.revenue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: end;
+  margin: 12px 0;
+}
+.revenue-filters .field {
+  margin: 0;
+  min-width: 160px;
+}
+.revenue-filters .reservation-filters {
+  margin: 0;
+}
+.revenue-tabs {
+  margin: 4px 0 16px;
+}
+.revenue-stats .stat-card-value {
+  font-size: 22px;
+}
+.revenue-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0 0 8px;
+}
+.column-chart {
+  position: relative;
+}
+.column-chart svg,
+.donut-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.chart-grid {
+  stroke: #e3e6e1;
+  stroke-width: 1;
+}
+.chart-zero {
+  stroke: #8a948e;
+  stroke-width: 1;
+}
+.chart-axis {
+  fill: #626b65;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-bar {
+  fill: var(--brand-primary, #52715f);
+}
+.chart-future-fill {
+  fill: var(--brand-primary, #52715f);
+  opacity: 0.35;
+}
+.chart-future-hatch {
+  stroke: var(--brand-primary, #52715f);
+  stroke-width: 2;
+}
+.chart-active .chart-bar {
+  fill: var(--brand-nav, #24332c);
+}
+.chart-hit {
+  fill: transparent;
+}
+.chart-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  background: white;
+  border: 1px solid #c9cfc8;
+  border-radius: 6px;
+  box-shadow: 0 3px 10px #0002;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.chart-key {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  margin-left: 8px;
+}
+.chart-key-done {
+  background: var(--brand-primary, #52715f);
+}
+.chart-key-future {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--brand-primary, #52715f) 0 2px,
+    color-mix(in srgb, var(--brand-primary, #52715f) 35%, white) 2px 5px
+  );
+}
+.chart-data summary {
+  cursor: pointer;
+  margin: 8px 0;
+}
+.donut-chart {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) 1fr;
+  gap: 20px;
+  align-items: center;
+}
+.donut-track {
+  stroke: #eef0ec;
+}
+.donut-total {
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--brand-nav, #24332c);
+}
+.donut-label {
+  font-size: 11px;
+  fill: #626b65;
+}
+.donut-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.donut-legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto 4.5em;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #e3e6e1;
+  font-variant-numeric: tabular-nums;
+}
+.donut-legend li > :nth-child(n + 3) {
+  text-align: right;
+}
+.donut-name {
+  font-weight: 600;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.revenue-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.revenue-table th,
+.revenue-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e3e6e1;
+  white-space: nowrap;
+}
+.revenue-table thead th {
+  text-align: right;
+  font-size: 13px;
+  color: #4b5563;
+}
+.revenue-table thead th:first-child,
+.revenue-table tbody th {
+  text-align: left;
+  font-weight: 400;
+}
+.revenue-table td {
+  text-align: right;
+}
+.revenue-table .pricing-total th,
+.revenue-table .pricing-total td {
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .revenue-stats .stat-card-value {
+    font-size: 18px;
+  }
+  .donut-chart {
+    grid-template-columns: 1fr;
+  }
+  .donut-chart svg {
+    max-width: 220px;
+    margin: 0 auto;
+  }
+  .revenue-filters .field {
+    min-width: 0;
+    flex: 1 1 140px;
+  }
+}

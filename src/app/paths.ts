@@ -16,6 +16,8 @@ export const paths = {
   editReservation: (id: string) => `/reservations/${encodeURIComponent(id)}/edit`,
   /** Tarification et versements d'une réservation (A12, V0.2.9.2). */
   reservationPricing: (id: string) => `/reservations/${encodeURIComponent(id)}/pricing`,
+  /** Revenus (V0.2.9.4) : synthèse, ou onglet « details » / « platforms ». */
+  revenue: (tab?: string) => '/revenue' + (tab ? '/' + encodeURIComponent(tab) : ''),
   settings: (rubric?: string) => '/settings' + (rubric ? '/' + encodeURIComponent(rubric) : ''),
 };
 
@@ -24,7 +26,7 @@ export function dateParam(value: string | null): string | undefined {
   return value && validDate(value) ? value : undefined;
 }
 
-export type Section = 'Accueil' | 'Calendrier' | 'Réservations' | 'Paramètres';
+export type Section = 'Accueil' | 'Calendrier' | 'Réservations' | 'Revenus' | 'Paramètres';
 /** Entrée du menu principal correspondant à une adresse. */
 export function sectionOf(pathname: string): Section | undefined {
   if (pathname === paths.home) return 'Accueil';
@@ -33,13 +35,16 @@ export function sectionOf(pathname: string): Section | undefined {
     ? 'Calendrier'
     : first === 'reservations'
       ? 'Réservations'
-      : first === 'settings'
-        ? 'Paramètres'
-        : undefined;
+      : first === 'revenue'
+        ? 'Revenus'
+        : first === 'settings'
+          ? 'Paramètres'
+          : undefined;
 }
 export const sectionPaths: Record<Section, string> = {
   Accueil: paths.home,
   Calendrier: paths.calendar,
   Réservations: paths.reservations,
+  Revenus: paths.revenue(),
   Paramètres: paths.settings(),
 };

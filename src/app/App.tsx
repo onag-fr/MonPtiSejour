@@ -8,7 +8,7 @@ import {
   useNavigate,
   useParams,
 } from 'react-router-dom';
-import { CalendarDays, House, List, Settings as SettingsIcon } from 'lucide-react';
+import { CalendarDays, ChartColumn, House, List, Settings as SettingsIcon } from 'lucide-react';
 import type { Data } from '../backup';
 import type { DataRepository } from '../repositories/dataRepository';
 import { type Booking, type Platform, canSave, startOf } from '../domain';
@@ -25,12 +25,14 @@ import { ReservationsPage } from '../pages/ReservationsPage';
 import { ReservationDetailPage } from '../pages/ReservationDetailPage';
 import { ReservationFormPage } from '../pages/ReservationFormPage';
 import { ReservationPricingPage } from '../pages/ReservationPricingPage';
+import { RevenuePage, revenueTabs, type RevenueFilters } from '../pages/RevenuePage';
 import { SettingsPage, rubricSlugs } from '../pages/settings/SettingsPage';
 
 const menu: { p: Section; I: typeof House }[] = [
   { p: 'Accueil', I: House },
   { p: 'Calendrier', I: CalendarDays },
   { p: 'Réservations', I: List },
+  { p: 'Revenus', I: ChartColumn },
   { p: 'Paramètres', I: SettingsIcon },
 ];
 
@@ -50,7 +52,13 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
     [query, setQuery] = useState(''),
     [toast, setToast] = useState(''),
     [formDirty, setFormDirty] = useState(false),
-    [settingsDirty, setSettingsDirty] = useState(false);
+    [settingsDirty, setSettingsDirty] = useState(false),
+    // Filtres des revenus conservés pendant la navigation (R2).
+    [revenueFilters, setRevenueFilters] = useState<RevenueFilters>(() => ({
+      year: Number(date.slice(0, 4)),
+      platform: null,
+      mode: 'activity',
+    }));
   const {
     config,
     bookings: all,
@@ -203,6 +211,20 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
               />
             }
           />
+          {['/revenue', '/revenue/:tab'].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <RevenueRoute
+                  bookings={all}
+                  today={date}
+                  filters={revenueFilters}
+                  setFilters={setRevenueFilters}
+                />
+              }
+            />
+          ))}
           {['/reservations/new', '/reservations/:id/edit'].map((path) => (
             <Route
               key={path}
@@ -267,6 +289,14 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
       )}
     </SettingsContext.Provider>
   );
+}
+
+/** Onglet des revenus d'après l'adresse ; onglet inconnu → synthèse. */
+function RevenueRoute(props: Omit<Parameters<typeof RevenuePage>[0], 'tab'>) {
+  const { tab } = useParams();
+  const found = revenueTabs.find((t) => t.slug === tab);
+  if (tab !== undefined && !found) return <Navigate to={paths.revenue()} replace />;
+  return <RevenuePage tab={found?.tab ?? 'summary'} {...props} />;
 }
 
 function DetailRoute({
