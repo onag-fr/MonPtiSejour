@@ -32,9 +32,13 @@ const pricing: BookingPricing = {
   commissionVatSource: 'manual',
   commissionVatCents: 1491,
   commissionVatAmountSource: 'manual',
+  commissionTtcCents: 0,
+  commissionTtcSource: 'manual',
   taxStatus: 'unknown',
   taxCents: null,
   taxCollector: null,
+  taxRules: null,
+  taxExemptCount: null,
 };
 const data = () => ({
   settings: {
@@ -54,7 +58,16 @@ const data = () => ({
         { id: 'c', date: '2027-01-06', amountCents: 100, taxCents: 0, label: '' },
       ],
     },
-    { ...seed[1], pricing: { ...pricing, taxStatus: 'amount', taxCents: 0, taxCollector: 'host' } },
+    {
+      ...seed[1],
+      pricing: {
+        ...pricing,
+        taxStatus: 'auto',
+        taxCollector: 'host',
+        taxRules: [{ year: 2026, communalRateBp: 500, surchargeBp: null, capCents: 460 }],
+        taxExemptCount: 0,
+      },
+    },
     seed[2],
   ] as Booking[],
 });

@@ -1,4 +1,10 @@
-import { defaults, INITIAL_PLATFORM_PRICING, migrateSettings, type Settings } from './settings';
+import {
+  defaults,
+  INITIAL_PLATFORM_PRICING,
+  INITIAL_TOURIST_TAX_RULES,
+  migrateSettings,
+  type Settings,
+} from './settings';
 
 /**
  * Version du format des données (LocalStorage et sauvegardes JSON), indépendante de la
@@ -14,8 +20,10 @@ import { defaults, INITIAL_PLATFORM_PRICING, migrateSettings, type Settings } fr
  *   0 % Direct, non renseigné ailleurs) ; tarification existante : TVA non renseignée, à vérifier.
  * - 5 : versements (V0.2.9.2, facultatifs) et montant réel de la TVA sur commission (calculé par
  *   défaut) ; aucune donnée existante n'est modifiée.
+ * - 6 : taxe de séjour calculée et commission réelle TTC (V0.2.9.3, C3 à C6) : règles annuelles
+ *   initiales (2026, à vérifier) ; tarifications existantes inchangées (taxe non recalculée).
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 type Rec = Record<string, unknown>;
 export const isRecord = (v: unknown): v is Rec =>
@@ -91,6 +99,29 @@ const steps: Record<number, (d: Rec) => Rec> = {
             ? {
                 ...b,
                 pricing: { ...b.pricing, commissionVatBp: null, commissionVatSource: 'auto' },
+              }
+            : b,
+        )
+      : d.bookings,
+  }),
+  5: (d) => ({
+    ...d,
+    settings:
+      isRecord(d.settings) && d.settings.touristTaxRules === undefined
+        ? { ...d.settings, touristTaxRules: structuredClone(INITIAL_TOURIST_TAX_RULES) }
+        : d.settings,
+    bookings: Array.isArray(d.bookings)
+      ? d.bookings.map((b) =>
+          isRecord(b) && isRecord(b.pricing) && b.pricing.commissionTtcSource === undefined
+            ? {
+                ...b,
+                pricing: {
+                  ...b.pricing,
+                  commissionTtcCents: null,
+                  commissionTtcSource: 'auto',
+                  taxRules: null,
+                  taxExemptCount: null,
+                },
               }
             : b,
         )

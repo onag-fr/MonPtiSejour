@@ -177,6 +177,11 @@ describe('format 4 : TVA sur la commission (V0.2.9.1, A14)', () => {
       // Étape suivante (format 5) : montant de TVA calculé.
       commissionVatCents: null,
       commissionVatAmountSource: 'auto',
+      // Étape suivante (format 6) : commission TTC et taxe calculée non renseignées.
+      commissionTtcCents: null,
+      commissionTtcSource: 'auto',
+      taxRules: null,
+      taxExemptCount: null,
     });
   });
 
@@ -220,6 +225,11 @@ describe('format 5 : versements et TVA saisie (V0.2.9.2)', () => {
       ...priced.pricing,
       commissionVatCents: null,
       commissionVatAmountSource: 'auto',
+      // Étape suivante (format 6) : commission TTC et taxe calculée non renseignées.
+      commissionTtcCents: null,
+      commissionTtcSource: 'auto',
+      taxRules: null,
+      taxExemptCount: null,
     });
     expect(m.value.settings).toEqual(d.settings);
     expect(d).toEqual(copy);
@@ -232,6 +242,59 @@ describe('format 5 : versements et TVA saisie (V0.2.9.2)', () => {
       settings: structuredClone(defaults),
       bookings: [{ ...legacyBooking(1), id: 'x', pricing }],
     });
-    expect(m.ok && (m.value.bookings as Record<string, unknown>[])[0].pricing).toEqual(pricing);
+    expect(m.ok && (m.value.bookings as Record<string, unknown>[])[0].pricing).toMatchObject(
+      pricing,
+    );
+  });
+});
+
+describe('format 6 : taxe de séjour calculée et commission TTC (V0.2.9.3)', () => {
+  const v5 = () => {
+    const settings: Record<string, unknown> = structuredClone(defaults);
+    delete settings.touristTaxRules;
+    const priced = {
+      ...legacyBooking(2),
+      id: 'b2',
+      pricing: { mode: 'auto', taxStatus: 'amount', taxCents: 391 },
+    };
+    return { schemaVersion: 5, settings, bookings: [legacyBooking(1), priced] };
+  };
+
+  it('ajoute la règle initiale 2026 et ne recalcule aucune taxe existante', () => {
+    const d = v5();
+    const copy = structuredClone(d);
+    const m = migrate(d);
+    if (!m.ok) throw Error(m.error);
+    expect((m.value.settings as typeof defaults).touristTaxRules).toEqual([
+      { year: 2026, communalRateBp: 500, surchargeBp: 1000, capCents: 460 },
+    ]);
+    const [plain, priced] = m.value.bookings as Record<string, unknown>[];
+    expect(plain).not.toHaveProperty('pricing');
+    expect(priced.pricing).toEqual({
+      ...(d.bookings[1].pricing as object),
+      commissionTtcCents: null,
+      commissionTtcSource: 'auto',
+      taxRules: null,
+      taxExemptCount: null,
+    });
+    expect(d).toEqual(copy);
+  });
+
+  it('ne remplace pas des règles ou des montants déjà présents', () => {
+    const d = v5();
+    d.settings.touristTaxRules = [];
+    const pricing = { commissionTtcCents: 0, commissionTtcSource: 'manual' };
+    d.bookings[1] = { ...d.bookings[1], pricing } as (typeof d.bookings)[1];
+    const m = migrate(d);
+    if (!m.ok) throw Error(m.error);
+    expect((m.value.settings as typeof defaults).touristTaxRules).toEqual([]);
+    expect((m.value.bookings as Record<string, unknown>[])[1].pricing).toEqual(pricing);
+  });
+
+  it('amène une sauvegarde du format 1 jusqu’au format 6', () => {
+    const settings: Record<string, unknown> = structuredClone(defaults);
+    delete settings.touristTaxRules;
+    const m = migrate({ schemaVersion: 1, settings, bookings: [legacyBooking(1)] });
+    expect(m.ok && (m.value.settings as typeof defaults).touristTaxRules.length).toBe(1);
   });
 });

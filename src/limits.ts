@@ -25,4 +25,6 @@ export const LIMITS = {
   /** Versements d'une réservation (V0.2.9.2) et longueur de leur libellé. */
   payments: 100,
   paymentLabel: 200,
+  /** Règles annuelles de taxe de séjour (V0.2.9.3). */
+  taxRules: 50,
 } as const;

@@ -68,9 +68,13 @@ describe('montants financiers du détail (B7, V0.2.9.2)', () => {
       commissionVatSource: 'auto' as const,
       commissionVatCents: null,
       commissionVatAmountSource: 'auto' as const,
+      commissionTtcCents: null,
+      commissionTtcSource: 'auto' as const,
       taxStatus: 'none' as const,
       taxCents: null,
       taxCollector: 'platform' as const,
+      taxRules: null,
+      taxExemptCount: null,
     },
     payments: [{ id: 'a', date: '2026-11-15', amountCents: 20000, taxCents: 0, label: 'Acompte' }],
   };
@@ -81,12 +85,12 @@ describe('montants financiers du détail (B7, V0.2.9.2)', () => {
     const [h, row] = csv(data(priced), true).split('\r\n');
     expect(h).toContain('"Revenu net attendu (€)";"Encaissé hors taxe (€)"');
     expect(row).toContain(
-      '"497,00";"74,55";"14,91";"407,54";"200,00";"207,54";"Partiellement encaissé"',
+      '"497,00";"74,55";"14,91";"89,46";"0,00";"407,54";"200,00";"207,54";"Partiellement encaissé"',
     );
     expect(row.split(';').length).toBe(h.split(';').length);
     // Sans tarification : montants vides, statut « Non renseigné ».
     expect(csv(data(seed[0]), true).split('\r\n')[1]).toContain(
-      '"";"";"";"";"0,00";"";"Non renseigné"',
+      '"";"";"";"";"";"";"0,00";"";"Non renseigné"',
     );
   });
 

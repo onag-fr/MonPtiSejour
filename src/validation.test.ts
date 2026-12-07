@@ -252,9 +252,13 @@ describe('tarification (format 3, V0.2.9.0)', () => {
     commissionVatSource: 'auto',
     commissionVatCents: null,
     commissionVatAmountSource: 'auto',
+    commissionTtcCents: 0,
+    commissionTtcSource: 'manual',
     taxStatus: 'amount',
     taxCents: 1518,
     taxCollector: 'host',
+    taxRules: [{ year: 2026, communalRateBp: 500, surchargeBp: 1000, capCents: 460 }],
+    taxExemptCount: 3,
   };
 
   it('conserve à l’identique une tarification valide et retire les champs inconnus', () => {
@@ -353,5 +357,108 @@ describe('versements (format 5, V0.2.9.2)', () => {
       expect(r.data, label).toBeUndefined();
       expect(r.errors.join(' '), label).toContain(message);
     }
+  });
+});
+
+describe('taxe de séjour et commission TTC (format 6, V0.2.9.3)', () => {
+  const priced = (o: Record<string, unknown>) => {
+    const d = base();
+    const pricing = {
+      mode: 'auto',
+      weekdayRateCents: 12900,
+      weekdayRateSource: 'auto',
+      weekendRateCents: 14900,
+      weekendRateSource: 'auto',
+      actualNightsCents: null,
+      discountKind: 'none',
+      discountValue: 0,
+      cleaningCents: 7000,
+      cleaningSource: 'auto',
+      extrasCents: 0,
+      otherFeesCents: 0,
+      commissionRateBp: 1500,
+      commissionRateSource: 'auto',
+      commissionCents: null,
+      commissionSource: 'auto',
+      commissionVatBp: 2000,
+      commissionVatSource: 'auto',
+      commissionVatCents: null,
+      commissionVatAmountSource: 'auto',
+      commissionTtcCents: null,
+      commissionTtcSource: 'auto',
+      taxStatus: 'auto',
+      taxCents: null,
+      taxCollector: null,
+      taxRules: [{ year: 2026, communalRateBp: 500, surchargeBp: 1000, capCents: 460 }],
+      taxExemptCount: null,
+      ...o,
+    };
+    (d.bookings as unknown[]).push(extra({ adults: 2, children: 1, babies: 1, pricing }));
+    return d;
+  };
+
+  it('accepte la taxe calculée et un nombre d’exonérés égal au nombre d’occupants', () => {
+    expect(validateData(priced({ taxExemptCount: 4 })).errors).toEqual([]);
+  });
+
+  it('refuse les exonérés au-delà des occupants et les règles incohérentes', () => {
+    const cases: [string, Record<string, unknown>, string][] = [
+      ['exonérés', { taxExemptCount: 5 }, 'supérieur au nombre d’occupants'],
+      ['exonérés négatifs', { taxExemptCount: -1 }, 'exonérées invalide'],
+      [
+        'règles',
+        { taxRules: [{ year: 2026, communalRateBp: 500, surchargeBp: 1000, capCents: -1 }] },
+        'règles de taxe invalides',
+      ],
+      [
+        'années en double',
+        {
+          taxRules: [
+            { year: 2026, communalRateBp: 1, surchargeBp: 1, capCents: 1 },
+            { year: 2026, communalRateBp: 1, surchargeBp: 1, capCents: 1 },
+          ],
+        },
+        'règles de taxe invalides',
+      ],
+      ['statut', { taxStatus: 'estimée' }, 'statut de taxe invalide'],
+      ['commission TTC', { commissionTtcCents: -1 }, 'commissionTtcCents'],
+      ['origine TTC', { commissionTtcSource: 'autre' }, 'commissionTtcSource'],
+    ];
+    for (const [label, change, message] of cases) {
+      const r = validateData(priced(change));
+      expect(r.data, label).toBeUndefined();
+      expect(r.errors.join(' '), label).toContain(message);
+    }
+  });
+
+  it('contrôle les règles annuelles des paramètres', () => {
+    const bad = (rules: unknown) =>
+      validateData({ settings: { ...defaults, touristTaxRules: rules }, bookings: [] }).errors
+        .length > 0;
+    expect(bad([])).toBe(false);
+    expect(bad(undefined)).toBe(true);
+    expect(bad([{ year: 1999, communalRateBp: 0, surchargeBp: 0, capCents: 0 }])).toBe(true);
+    expect(
+      bad(
+        Array.from({ length: LIMITS.taxRules + 1 }, (_, i) => ({
+          year: 2000 + i,
+          communalRateBp: 0,
+          surchargeBp: 0,
+          capCents: 0,
+        })),
+      ),
+    ).toBe(true);
+    const kept = validateData({
+      settings: {
+        ...defaults,
+        touristTaxRules: [
+          { year: 2027, communalRateBp: 500, surchargeBp: null, capCents: 460, x: 1 },
+        ],
+      },
+      bookings: [],
+    });
+    expect(kept.data?.settings.touristTaxRules).toEqual([
+      { year: 2027, communalRateBp: 500, surchargeBp: null, capCents: 460 },
+    ]);
   });
 });

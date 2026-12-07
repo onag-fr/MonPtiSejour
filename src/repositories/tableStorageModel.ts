@@ -74,7 +74,7 @@ const PRICING_PREFIX = 'pricing_';
 const PAYMENT_PREFIX = 'payment_';
 
 function settingsEntity(s: Settings, partition: string): TableEntity {
-  const { logo, platforms, options, pricing, ...scalars } = s;
+  const { logo, platforms, options, pricing, touristTaxRules, ...scalars } = s;
   return {
     PartitionKey: partition,
     RowKey: SETTINGS_ROW,
@@ -82,6 +82,7 @@ function settingsEntity(s: Settings, partition: string): TableEntity {
     hasLogo: !!logo,
     platformsJson: JSON.stringify(platforms),
     optionsJson: JSON.stringify(options),
+    touristTaxRulesJson: JSON.stringify(touristTaxRules),
     ...compact({
       pricing_weekdayNightCents: pricing.weekdayNightCents,
       pricing_weekendNightCents: pricing.weekendNightCents,
@@ -115,7 +116,14 @@ function bookingEntity(b: Booking, partition: string): TableEntity {
     hasPricing: !!pricing,
     ...(pricing
       ? compact(
-          Object.fromEntries(Object.entries(pricing).map(([k, v]) => [PRICING_PREFIX + k, v])),
+          Object.fromEntries(
+            Object.entries(pricing).map(([k, v]) =>
+              // Règles de taxe : objet imbriqué, sérialisé en JSON (propriétés plates).
+              k === 'taxRules'
+                ? [PRICING_PREFIX + 'taxRulesJson', v === null ? null : JSON.stringify(v)]
+                : [PRICING_PREFIX + k, v],
+            ),
+          ),
         )
       : {}),
   };
@@ -142,7 +150,9 @@ const PRICING_NULLABLE = [
   'commissionCents',
   'commissionVatBp',
   'commissionVatCents',
+  'commissionTtcCents',
   'taxCents',
+  'taxExemptCount',
   'taxCollector',
 ];
 
@@ -156,6 +166,7 @@ export function fromEntities(entities: TableEntity[], logo = ''): Data {
     hasLogo: _h,
     platformsJson,
     optionsJson,
+    touristTaxRulesJson,
     pricing_weekdayNightCents,
     pricing_weekendNightCents,
     pricing_cleaningCents,
@@ -166,6 +177,7 @@ export function fromEntities(entities: TableEntity[], logo = ''): Data {
     logo,
     platforms: JSON.parse(String(platformsJson)),
     options: JSON.parse(String(optionsJson)),
+    touristTaxRules: JSON.parse(String(touristTaxRulesJson)),
     pricing: {
       weekdayNightCents: nullable(pricing_weekdayNightCents),
       weekendNightCents: nullable(pricing_weekendNightCents),
@@ -196,8 +208,12 @@ export function fromEntities(entities: TableEntity[], logo = ''): Data {
       for (const [k, v] of Object.entries(rest))
         if (k.startsWith(PRICING_PREFIX)) pricing[k.slice(PRICING_PREFIX.length)] = v;
         else fields[k] = v;
-      if (hasPricing)
+      if (hasPricing) {
         for (const k of PRICING_NULLABLE) pricing[k] = nullable(pricing[k] as EntityValue);
+        pricing.taxRules =
+          pricing.taxRulesJson === undefined ? null : JSON.parse(String(pricing.taxRulesJson));
+        delete pricing.taxRulesJson;
+      }
       const id = RowKey.slice(BOOKING_PREFIX.length);
       const own = payments.get(id);
       return {

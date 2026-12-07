@@ -15,8 +15,10 @@ const amountCell = (cents: number | null) =>
   cents === null ? '' : (cents / 100).toFixed(2).replace('.', ',');
 const FINANCE_HEADERS = [
   'CA brut (€)',
-  'Commission (€)',
+  'Commission HT (€)',
   'TVA sur commission (€)',
+  'Commission TTC (€)',
+  'Taxe de séjour (€)',
   'Revenu net attendu (€)',
   'Encaissé hors taxe (€)',
   'Restant à encaisser (€)',
@@ -29,6 +31,8 @@ function financeCells(r: Booking): string[] {
     amountCell(f?.grossCents ?? null),
     amountCell(f?.commissionCents ?? null),
     amountCell(f?.commissionVatCents ?? null),
+    amountCell(f?.commissionTotalCents ?? null),
+    amountCell(f?.taxCents ?? null),
     amountCell(p.expectedCents),
     amountCell(p.receivedCents),
     amountCell(p.remainingCents),

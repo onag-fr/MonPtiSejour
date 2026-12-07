@@ -22,7 +22,8 @@ describe('pré-remplissage (A6)', () => {
       cleaningCents: 7000,
       commissionRateBp: 1500,
       commissionVatBp: 2000,
-      taxStatus: 'unknown',
+      // Taxe calculée par défaut avec les règles des paramètres (V0.2.9.3).
+      taxStatus: 'auto',
       taxCollector: null,
     });
     // 497 € − 74,55 € de commission − 14,91 € de TVA sur commission (A14).
@@ -201,5 +202,84 @@ describe('TVA sur commission saisie (V0.2.9.2)', () => {
       null,
       null,
     ]);
+  });
+});
+
+describe('historique et montants réels (V0.2.9.3)', () => {
+  it('pré-remplit la taxe calculée avec un instantané des règles', () => {
+    const p = defaultBookingPricing(S, 'Booking');
+    expect([p.taxStatus, p.taxRules, p.taxExemptCount, p.commissionTtcSource]).toEqual([
+      'auto',
+      S.touristTaxRules,
+      null,
+      'auto',
+    ]);
+    expect(p.taxRules).not.toBe(S.touristTaxRules);
+    expect(defaultBookingPricing({ ...S, touristTaxRules: [] }, 'Booking')).toMatchObject({
+      taxStatus: 'unknown',
+      taxRules: null,
+    });
+  });
+
+  it('une modification des paramètres ne change pas une réservation existante', () => {
+    const booking = { start: '2026-12-29', end: '2026-12-31', adults: 2, children: 3, babies: 0 };
+    const p = {
+      ...defaultBookingPricing(S, 'Booking'),
+      weekdayRateCents: 11100,
+      discountKind: 'percent' as const,
+      discountValue: 2000,
+    };
+    const before = computeStay(booking, p);
+    const changed: Settings = {
+      ...S,
+      pricing: { ...S.pricing, weekdayNightCents: 20000 },
+      platforms: S.platforms.map((x) => ({ ...x, commissionRateBp: 2500, commissionVatBp: 0 })),
+      touristTaxRules: [{ year: 2026, communalRateBp: 1000, surchargeBp: 0, capCents: 100 }],
+    };
+    // La réservation garde son instantané : mêmes montants, taxe 3,91 €.
+    expect(computeStay(booking, p)).toEqual(before);
+    expect(before.taxCents).toBe(391);
+    // Seule une action explicite réapplique les règles actuelles.
+    expect(reapplyCurrentRates(p, changed, 'Booking').taxRules).toEqual(changed.touristTaxRules);
+  });
+
+  it('conserve une commission réelle TTC lors d’une modification et la signale', () => {
+    const p = {
+      ...defaultBookingPricing(S, 'Airbnb'),
+      commissionTtcSource: 'manual' as const,
+      commissionTtcCents: 4606,
+    };
+    expect(hasManualValues(p)).toBe(true);
+    const dates = syncPricing(
+      p,
+      { platformFrom: 'Airbnb', platformTo: 'Airbnb', datesChanged: true },
+      S,
+    );
+    expect([dates.pricing.commissionTtcCents, dates.review]).toEqual([4606, ['commission']]);
+    const platform = syncPricing(
+      p,
+      { platformFrom: 'Airbnb', platformTo: 'Booking', datesChanged: false },
+      S,
+    );
+    expect([platform.pricing.commissionTtcCents, platform.review]).toEqual([4606, ['commission']]);
+    // Réapplication (après confirmation dans l'interface) : retour au calcul.
+    expect(reapplyCurrentRates(p, S, 'Airbnb')).toMatchObject({
+      commissionTtcSource: 'auto',
+      commissionTtcCents: null,
+    });
+  });
+
+  it('réapplication sans taxe calculée : règles inchangées', () => {
+    const p = {
+      ...defaultBookingPricing(S, 'Booking'),
+      taxStatus: 'amount' as const,
+      taxCents: 391,
+      taxRules: null,
+    };
+    expect(reapplyCurrentRates(p, S, 'Booking')).toMatchObject({
+      taxStatus: 'amount',
+      taxCents: 391,
+      taxRules: null,
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { LIMITS } from './limits';
-import type { TaxCollector } from './finance';
+import type { TaxCollector, TouristTaxRule } from './finance';
 export type PlatformConfig = {
   id: string;
   name: string;
@@ -45,6 +45,29 @@ export function validPricingDefaults(p: PricingDefaults) {
 export const validRateBp = (v: unknown) =>
   v === null || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.rateBp);
 export const validTaxCollector = (v: unknown) => v === null || v === 'platform' || v === 'host';
+/** Règles initiales de taxe de séjour (meublé non classé, Bouconville-Vauclair), à vérifier (C6). */
+export const INITIAL_TOURIST_TAX_RULES: TouristTaxRule[] = [
+  { year: 2026, communalRateBp: 500, surchargeBp: 1000, capCents: 460 },
+];
+/** Règles annuelles valides : années distinctes (2000 à 2100), taux et plafond bornés. */
+export function validTouristTaxRules(v: unknown): v is TouristTaxRule[] {
+  return (
+    Array.isArray(v) &&
+    v.length <= LIMITS.taxRules &&
+    v.every(
+      (r) =>
+        !!r &&
+        typeof r === 'object' &&
+        Number.isInteger(r.year) &&
+        r.year >= 2000 &&
+        r.year <= 2100 &&
+        validRateBp(r.communalRateBp) &&
+        validRateBp(r.surchargeBp) &&
+        validCents(r.capCents),
+    ) &&
+    new Set(v.map((r) => r.year)).size === v.length
+  );
+}
 export const defaults = {
   appName: 'MonPtiSéjour',
   options: [] as AccommodationOption[],
@@ -67,6 +90,8 @@ export const defaults = {
     weekendNightCents: 14900,
     cleaningCents: 7000,
   } as PricingDefaults,
+  // Taxe de séjour par année d'application (C4, C6) ; valeurs locales à vérifier chaque année.
+  touristTaxRules: structuredClone(INITIAL_TOURIST_TAX_RULES),
   platforms: [
     {
       id: 'Airbnb',
@@ -137,6 +162,7 @@ export function validSettings(s: Settings) {
     [s.primary, s.nav].every((c) => /^#[0-9a-f]{6}$/i.test(c)) &&
     validOptions(s.options) &&
     validPricingDefaults(s.pricing) &&
+    validTouristTaxRules(s.touristTaxRules) &&
     Array.isArray(s.platforms) &&
     s.platforms.length <= LIMITS.platforms &&
     s.platforms.every(

@@ -33,9 +33,14 @@ export function defaultBookingPricing(s: Settings, platformId: string): BookingP
     commissionVatSource: 'auto',
     commissionVatCents: null,
     commissionVatAmountSource: 'auto',
-    taxStatus: 'unknown',
+    commissionTtcCents: null,
+    commissionTtcSource: 'auto',
+    // Taxe calculée dès qu'une règle existe, avec instantané des règles (A6, C4).
+    taxStatus: s.touristTaxRules.length ? 'auto' : 'unknown',
     taxCents: null,
     taxCollector: p ? p.taxCollector : null,
+    taxRules: s.touristTaxRules.length ? structuredClone(s.touristTaxRules) : null,
+    taxExemptCount: null,
   };
 }
 
@@ -65,7 +70,8 @@ export function syncPricing(
     next = { ...next };
     if (next.commissionRateSource === 'auto')
       next.commissionRateBp = to ? to.commissionRateBp : null;
-    if (next.commissionSource === 'manual') review.push('commission');
+    if (next.commissionSource === 'manual' || next.commissionTtcSource === 'manual')
+      review.push('commission');
     if (next.commissionVatSource === 'auto') next.commissionVatBp = to ? to.commissionVatBp : null;
     else review.push('TVA sur commission');
     // Collecteur : suit la plateforme s'il n'avait pas été modifié.
@@ -81,7 +87,10 @@ export function syncPricing(
       (next.weekdayRateSource === 'manual' || next.weekendRateSource === 'manual')
     )
       review.push('tarifs des nuits');
-    if (next.commissionSource === 'manual' && !review.includes('commission'))
+    if (
+      (next.commissionSource === 'manual' || next.commissionTtcSource === 'manual') &&
+      !review.includes('commission')
+    )
       review.push('commission');
     if (next.commissionVatAmountSource === 'manual' && !review.includes('TVA sur commission'))
       review.push('TVA sur commission');
@@ -101,6 +110,7 @@ export const hasManualValues = (p: BookingPricing) =>
     p.commissionSource,
     p.commissionVatSource,
     p.commissionVatAmountSource,
+    p.commissionTtcSource,
   ].includes('manual');
 
 /**
@@ -129,6 +139,10 @@ export function reapplyCurrentRates(
     commissionVatSource: 'auto',
     commissionVatCents: null,
     commissionVatAmountSource: 'auto',
+    commissionTtcCents: null,
+    commissionTtcSource: 'auto',
+    // Taxe calculée : règles actuelles des paramètres.
+    taxRules: pricing.taxStatus === 'auto' ? d.taxRules : pricing.taxRules,
   };
 }
 

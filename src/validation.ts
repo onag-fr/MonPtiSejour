@@ -1,9 +1,10 @@
 import { type Booking, endOf, fmt, nights, people, startOf, validDate, validTime } from './domain';
-import { type Payment, type BookingPricing } from './finance';
+import { type Payment, type BookingPricing, type TouristTaxRule } from './finance';
 import {
   defaults,
   validRateBp,
   validTaxCollector,
+  validTouristTaxRules,
   validSettings,
   type AccommodationOption,
   type PlatformConfig,
@@ -62,6 +63,7 @@ function pickSettings(s: Settings): Settings {
         taxCollector: p.taxCollector,
       }),
     ),
+    touristTaxRules: pickRules(s.touristTaxRules),
     options: s.options.map(
       (o): AccommodationOption => ({ id: o.id, name: o.name, active: o.active }),
     ),
@@ -121,12 +123,34 @@ const PRICING_KEYS = [
   'commissionVatSource',
   'commissionVatCents',
   'commissionVatAmountSource',
+  'commissionTtcCents',
+  'commissionTtcSource',
   'taxStatus',
   'taxCents',
   'taxCollector',
+  'taxRules',
+  'taxExemptCount',
 ] as const;
-const pickPricing = (p: BookingPricing) =>
-  Object.fromEntries(PRICING_KEYS.map((k) => [k, p[k]])) as unknown as BookingPricing;
+const pickRules = (rules: TouristTaxRule[]) =>
+  rules.map(({ year, communalRateBp, surchargeBp, capCents }) => ({
+    year,
+    communalRateBp,
+    surchargeBp,
+    capCents,
+  }));
+const pickPricing = (p: BookingPricing) => {
+  const out = Object.fromEntries(PRICING_KEYS.map((k) => [k, p[k]])) as unknown as BookingPricing;
+  if (out.taxRules) out.taxRules = pickRules(out.taxRules);
+  return out;
+};
+
+/** Personnes exonérées : entre 0 et le nombre d'occupants (C5) ; message ou chaîne vide. */
+export function exemptError(r: Pick<Booking, 'adults' | 'children' | 'babies' | 'pricing'>) {
+  const n = r.pricing?.taxExemptCount;
+  return n != null && n > r.adults + r.children + r.babies
+    ? 'nombre de personnes exonérées supérieur au nombre d’occupants'
+    : '';
+}
 const amount = (v: unknown, nullable: boolean) =>
   (nullable && v === null) ||
   (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= LIMITS.amountCents);
@@ -144,6 +168,7 @@ export function pricingErrors(p: unknown): string[] {
     'cleaningCents',
     'commissionCents',
     'commissionVatCents',
+    'commissionTtcCents',
     'taxCents',
   ])
     if (!amount(p[k], true)) e.push(`montant « ${k} » invalide`);
@@ -157,6 +182,7 @@ export function pricingErrors(p: unknown): string[] {
     'commissionSource',
     'commissionVatSource',
     'commissionVatAmountSource',
+    'commissionTtcSource',
   ])
     if (!oneOf(p[k], ['auto', 'manual'])) e.push(`origine « ${k} » invalide`);
   if (!oneOf(p.discountKind, ['none', 'percent', 'amount'])) e.push('type de remise invalide');
@@ -169,9 +195,19 @@ export function pricingErrors(p: unknown): string[] {
     e.push('remise invalide');
   if (!validRateBp(p.commissionRateBp)) e.push('taux de commission invalide');
   if (!validRateBp(p.commissionVatBp)) e.push('taux de TVA sur commission invalide');
-  if (!oneOf(p.taxStatus, ['unknown', 'none', 'amount'])) e.push('statut de taxe invalide');
+  if (!oneOf(p.taxStatus, ['unknown', 'none', 'amount', 'auto'])) e.push('statut de taxe invalide');
   else if (p.taxStatus === 'amount' && p.taxCents === null) e.push('montant de taxe manquant');
   if (!validTaxCollector(p.taxCollector)) e.push('collecteur de taxe invalide');
+  if (p.taxRules !== null && !validTouristTaxRules(p.taxRules)) e.push('règles de taxe invalides');
+  if (
+    p.taxExemptCount !== null &&
+    !(
+      Number.isInteger(p.taxExemptCount) &&
+      (p.taxExemptCount as number) >= 0 &&
+      (p.taxExemptCount as number) <= LIMITS.count
+    )
+  )
+    e.push('nombre de personnes exonérées invalide');
   return e;
 }
 
@@ -211,6 +247,13 @@ function bookingErrors(r: Record<string, unknown>, s: Settings): string[] {
   const e: string[] = [];
   if (r.pricing !== undefined) e.push(...pricingErrors(r.pricing));
   if (r.payments !== undefined) e.push(...paymentErrors(r.payments));
+  if (
+    isRecord(r.pricing) &&
+    Number.isInteger(r.pricing.taxExemptCount) &&
+    [r.adults, r.children, r.babies].every(validCount) &&
+    exemptError(r as unknown as Booking)
+  )
+    e.push(exemptError(r as unknown as Booking));
   if (typeof r.id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(r.id) || r.id.length > LIMITS.id)
     e.push('identifiant invalide');
   for (const [k, max] of Object.entries(BOOKING_TEXT)) {

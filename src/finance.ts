@@ -11,8 +11,23 @@ export type AmountSource = 'auto' | 'manual';
 /** Mode de saisie (A4) : tarifs appliqués, ou montants réels communiqués par la plateforme. */
 export type PricingMode = 'auto' | 'actual';
 export type DiscountKind = 'none' | 'percent' | 'amount';
-/** Taxe de séjour : non renseignée, nulle (0 €), ou montant connu (A7). */
-export type TaxStatus = 'unknown' | 'none' | 'amount';
+/**
+ * Taxe de séjour : non renseignée, nulle (0 €), montant réel connu (A7), ou calculée à partir des
+ * règles enregistrées dans la réservation (C4, V0.2.9.3).
+ */
+export type TaxStatus = 'unknown' | 'none' | 'amount' | 'auto';
+
+/**
+ * Règle de taxe de séjour proportionnelle d'une année d'application (C4, C6) : taux communal,
+ * majoration départementale et plafond par personne et par nuit (avant majoration). Valeurs
+ * locales à vérifier chaque année ; null : non renseigné.
+ */
+export type TouristTaxRule = {
+  year: number;
+  communalRateBp: number | null;
+  surchargeBp: number | null;
+  capCents: number | null;
+};
 export type TaxCollector = 'platform' | 'host';
 
 /**
@@ -50,10 +65,30 @@ export interface BookingPricing {
   /** Montant réel de la TVA sur commission (B4, format 5), utilisé s'il est saisi. */
   commissionVatCents: number | null;
   commissionVatAmountSource: AmountSource;
+  /**
+   * Commission réelle TTC communiquée par la plateforme (C3, format 6) : prioritaire sur la
+   * commission calculée, conservée pour comparaison ; 0 est une valeur valide.
+   */
+  commissionTtcCents: number | null;
+  commissionTtcSource: AmountSource;
   taxStatus: TaxStatus;
+  /** Montant réel de la taxe (statut « amount »). */
   taxCents: number | null;
   taxCollector: TaxCollector | null;
+  /** Règles de taxe enregistrées pour le calcul automatique (instantané, A6) ; null : aucune. */
+  taxRules: TouristTaxRule[] | null;
+  /** Personnes exonérées ; null : enfants et bébés (C5). */
+  taxExemptCount: number | null;
 }
+
+/** Occupants d'un séjour, pour la taxe de séjour (distincts des règles de capacité). */
+export type StayInput = {
+  start: string;
+  end: string;
+  adults?: number;
+  children?: number;
+  babies?: number;
+};
 
 export type Night = { date: string; weekend: boolean };
 
@@ -87,13 +122,22 @@ export type StayFinance = {
   extrasCents: number;
   /** Chiffre d'affaires brut : nuitées remisées + ménage + prestations, hors taxe de séjour. */
   grossCents: number | null;
+  /** Commission HT (calculée ou saisie) ; null si non calculable ou remplacée par le TTC réel. */
   commissionCents: number | null;
   /** TVA sur la commission, arrondie au centime (0,5 vers le haut) ; null : non calculable. */
   commissionVatCents: number | null;
+  /** Commission TTC retenue : montant réel TTC s'il est saisi, sinon HT + TVA. */
+  commissionTotalCents: number | null;
+  /** Commission TTC théorique (HT + TVA), conservée pour comparaison avec le réel (C3). */
+  commissionTheoreticalCents: number | null;
+  /** Vrai si la commission retenue est le montant réel TTC. */
+  commissionTtcActual: boolean;
   otherFeesCents: number;
   /** Revenu net de commissions, TVA sur commission et frais (pas un bénéfice). */
   netCents: number | null;
   taxCents: number | null;
+  /** Détail de la taxe calculée (statut « auto ») ; null sinon. */
+  taxDetail: TouristTaxResult | null;
   /** Total du séjour taxe comprise, hors frais facturés au voyageur par la plateforme. */
   totalWithTaxCents: number | null;
   /** Montant attendu par l'hébergeur : revenu net, plus la taxe s'il la collecte. */
@@ -104,7 +148,7 @@ export type StayFinance = {
 };
 
 /** Calcule la synthèse financière d'un séjour à partir de sa tarification. */
-export function computeStay(stay: { start: string; end: string }, p: BookingPricing): StayFinance {
+export function computeStay(stay: StayInput, p: BookingPricing): StayFinance {
   const nights = stayNights(stay.start, stay.end);
   const weekendNights = nights.filter((n) => n.weekend).length;
   const weekdayNights = nights.length - weekendNights;
@@ -140,13 +184,17 @@ export function computeStay(stay: { start: string; end: string }, p: BookingPric
     nightsCents === null || p.cleaningCents === null
       ? null
       : nightsCents + p.cleaningCents + p.extrasCents;
+  // Commission réelle TTC (C3) : prioritaire ; la ventilation HT/TVA n'est pas reconstituée et
+  // les éléments du calcul théorique ne sont alors plus exigés.
+  const ttcActual = p.commissionTtcSource === 'manual';
+  const theoretical: string[] = [];
   let commissionCents: number | null = null;
   if (p.commissionSource === 'manual') commissionCents = p.commissionCents;
   else if (p.commissionRateBp !== null && grossCents !== null)
     commissionCents = percentOf(grossCents, p.commissionRateBp);
-  if (commissionCents === null && p.commissionSource === 'manual') missing.push('commission');
+  if (commissionCents === null && p.commissionSource === 'manual') theoretical.push('commission');
   if (p.commissionSource === 'auto' && p.commissionRateBp === null)
-    missing.push('taux de commission');
+    theoretical.push('taux de commission');
   // TVA sur la commission (A14) : taux × commission hors taxe, arrondi au centime. Taux non
   // renseigné : revenu calculé sans TVA, tarification signalée incomplète.
   // Montant réel saisi (B4) : prioritaire sur le calcul, par exemple pour une facture mensuelle.
@@ -157,14 +205,50 @@ export function computeStay(stay: { start: string; end: string }, p: BookingPric
       ? null
       : percentOf(commissionCents, p.commissionVatBp);
   if (vatManual ? p.commissionVatCents === null : p.commissionVatBp === null)
-    missing.push('TVA sur commission');
+    theoretical.push('TVA sur commission');
+  const commissionTheoreticalCents =
+    commissionCents === null ? null : commissionCents + (commissionVatCents ?? 0);
+  if (ttcActual) {
+    if (p.commissionTtcCents === null) missing.push('commission réelle TTC');
+  } else missing.push(...theoretical);
+  const commissionTotalCents = ttcActual ? p.commissionTtcCents : commissionTheoreticalCents;
   const netCents =
-    grossCents === null || commissionCents === null
+    grossCents === null || commissionTotalCents === null
       ? null
-      : grossCents - commissionCents - (commissionVatCents ?? 0) - p.otherFeesCents;
+      : grossCents - commissionTotalCents - p.otherFeesCents;
   if (netCents !== null && netCents < 0)
     warnings.push('revenu net négatif : vérifier la commission et les frais');
-  const taxCents = p.taxStatus === 'amount' ? p.taxCents : p.taxStatus === 'none' ? 0 : null;
+  // Taxe de séjour calculée (C4) : prix de chaque nuit après remise, hors ménage.
+  let taxDetail: TouristTaxResult | null = null;
+  if (p.taxStatus === 'auto') {
+    const prices =
+      nightsCents === null
+        ? null
+        : allocate(
+            nightsCents,
+            p.mode === 'auto'
+              ? nights.map((n) =>
+                  n.weekend ? (p.weekendRateCents ?? 0) : (p.weekdayRateCents ?? 0),
+                )
+              : nights.map(() => 1),
+          );
+    taxDetail = touristTax({
+      nights: nights.map((n, i) => ({ date: n.date, priceCents: prices?.[i] ?? null })),
+      occupants: (stay.adults ?? 0) + (stay.children ?? 0) + (stay.babies ?? 0),
+      exempt: p.taxExemptCount ?? (stay.children ?? 0) + (stay.babies ?? 0),
+      rules: p.taxRules ?? [],
+    });
+    if (taxDetail.cents === null)
+      warnings.push('taxe de séjour non calculable : ' + taxDetail.reason);
+  }
+  const taxCents =
+    p.taxStatus === 'amount'
+      ? p.taxCents
+      : p.taxStatus === 'none'
+        ? 0
+        : p.taxStatus === 'auto'
+          ? (taxDetail?.cents ?? null)
+          : null;
   // Sans taxe connue, ou avec une taxe dont le collecteur est inconnu, les montants « taxe
   // comprise » ne sont pas affichés plutôt que faux ; le revenu n'en dépend pas.
   const taxKnown = taxCents !== null;
@@ -182,11 +266,15 @@ export function computeStay(stay: { start: string; end: string }, p: BookingPric
     cleaningCents: p.cleaningCents,
     extrasCents: p.extrasCents,
     grossCents,
-    commissionCents,
-    commissionVatCents,
+    commissionCents: ttcActual ? null : commissionCents,
+    commissionVatCents: ttcActual ? null : commissionVatCents,
+    commissionTotalCents,
+    commissionTheoreticalCents,
+    commissionTtcActual: ttcActual,
     otherFeesCents: p.otherFeesCents,
     netCents,
     taxCents,
+    taxDetail,
     totalWithTaxCents: grossCents === null || !taxKnown ? null : grossCents + (taxCents ?? 0),
     expectedCollectionCents: collectionKnown
       ? (netCents ?? 0) + (hostCollects ? (taxCents ?? 0) : 0)
@@ -202,8 +290,8 @@ export type MonthShare = {
   nights: number;
   nightsCents: number;
   grossCents: number;
+  /** Commission TTC retenue (TVA comprise). */
   commissionCents: number;
-  commissionVatCents: number;
   otherFeesCents: number;
   netCents: number;
 };
@@ -211,7 +299,7 @@ export type MonthShare = {
 /**
  * Répartition d'un séjour par mois (revenus d'activité, A1/A11). Nuitées réparties selon le prix
  * de chaque nuit (mode automatique) ou à parts égales (mode montants réels) ; ménage, prestations,
- * commission, TVA sur commission et frais au prorata des nuits ; net par nuit obtenu par différence. Chaque total est
+ * commission TTC retenue et frais au prorata des nuits ; net par nuit obtenu par différence. Chaque total est
  * conservé au centime près. null si la tarification est incomplète.
  */
 export function monthlyShares(stay: { start: string; end: string }, p: BookingPricing) {
@@ -225,8 +313,7 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
   const even = f.nights.map(() => 1);
   const nightly = allocate(f.nightsCents, weights);
   const fixed = allocate(f.grossCents - f.nightsCents, even);
-  const commission = allocate(f.commissionCents ?? 0, even);
-  const vat = allocate(f.commissionVatCents ?? 0, even);
+  const commission = allocate(f.commissionTotalCents ?? 0, even);
   const fees = allocate(f.otherFeesCents, even);
   const months = new Map<string, MonthShare>();
   f.nights.forEach((n, i) => {
@@ -237,7 +324,6 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
       nightsCents: 0,
       grossCents: 0,
       commissionCents: 0,
-      commissionVatCents: 0,
       otherFeesCents: 0,
       netCents: 0,
     };
@@ -245,9 +331,8 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
     m.nightsCents += nightly[i];
     m.grossCents += nightly[i] + fixed[i];
     m.commissionCents += commission[i];
-    m.commissionVatCents += vat[i];
     m.otherFeesCents += fees[i];
-    m.netCents += nightly[i] + fixed[i] - commission[i] - vat[i] - fees[i];
+    m.netCents += nightly[i] + fixed[i] - commission[i] - fees[i];
     months.set(month, m);
   });
   return [...months.values()];
@@ -330,3 +415,68 @@ export function paymentSummary(
     warnings,
   };
 }
+
+export type TouristTaxResult = {
+  /** Montant arrondi au centime ; null si non calculable. */
+  cents: number | null;
+  /** Motif lorsque le calcul est impossible. */
+  reason: string;
+  occupants: number;
+  /** Personnes non exonérées. */
+  payers: number;
+  /** Nuits plafonnées. */
+  cappedNights: number;
+};
+
+/**
+ * Taxe de séjour proportionnelle (C4, cas Booking du 29 au 31 décembre 2026 : 3,91 €). Pour chaque
+ * nuit : prix après remise (hors ménage) / occupants × taux communal, plafonné par personne, puis
+ * majoré ; × personnes non exonérées. Calcul exact en entiers (BigInt), sans arrondi
+ * intermédiaire ; arrondi final au centime (0,5 vers le haut). Règle de l'année de chaque nuit.
+ */
+export function touristTax(input: {
+  nights: { date: string; priceCents: number | null }[];
+  occupants: number;
+  exempt: number;
+  rules: TouristTaxRule[];
+}): TouristTaxResult {
+  const { occupants, exempt } = input;
+  const payers = occupants - exempt;
+  const fail = (reason: string): TouristTaxResult => ({
+    cents: null,
+    reason,
+    occupants,
+    payers: Math.max(payers, 0),
+    cappedNights: 0,
+  });
+  if (occupants < 1) return fail('aucun occupant');
+  if (exempt < 0 || exempt > occupants) return fail('nombre de personnes exonérées incohérent');
+  if (input.nights.some((n) => n.priceCents === null)) return fail('montant des nuitées inconnu');
+  const scale = 10_000n;
+  // Dénominateur commun : occupants × 10 000 (taux) × 10 000 (majoration).
+  const den = BigInt(occupants) * scale * scale;
+  let num = 0n;
+  let cappedNights = 0;
+  for (const n of input.nights) {
+    const year = Number(n.date.slice(0, 4));
+    const r = input.rules.find((x) => x.year === year);
+    if (!r) return fail(`aucune règle pour ${year}`);
+    if (r.communalRateBp === null || r.surchargeBp === null || r.capCents === null)
+      return fail(`règle ${year} incomplète`);
+    // Taxe par personne avant majoration, en centimes × occupants × 10 000.
+    const base = BigInt(n.priceCents as number) * BigInt(r.communalRateBp);
+    const cap = BigInt(r.capCents) * BigInt(occupants) * scale;
+    const perPerson = base > cap ? cap : base;
+    if (base > cap) cappedNights++;
+    num += perPerson * (scale + BigInt(r.surchargeBp)) * BigInt(payers);
+  }
+  const cents = Number((2n * num + den) / (2n * den));
+  return { cents, reason: '', occupants, payers, cappedNights };
+}
+
+/**
+ * Taux de commission TTC, uniquement informatif (C1) : 15,5 % HT et 20 % de TVA donnent 18,6 %.
+ * Jamais utilisé pour calculer : la commission est arrondie HT, puis la TVA (46,06 € et non 46,05 €).
+ */
+export const commissionTtcRateBp = (rateBp: number | null, vatBp: number | null) =>
+  rateBp === null || vatBp === null ? null : (rateBp * (10_000 + vatBp)) / 10_000;
