@@ -296,13 +296,24 @@ export type MonthShare = {
   netCents: number;
 };
 
+/** Part d'une nuit dans les revenus d'activité (A11). */
+export type NightShare = {
+  date: string;
+  nightsCents: number;
+  grossCents: number;
+  /** Commission TTC retenue. */
+  commissionCents: number;
+  otherFeesCents: number;
+  netCents: number;
+};
+
 /**
- * Répartition d'un séjour par mois (revenus d'activité, A1/A11). Nuitées réparties selon le prix
- * de chaque nuit (mode automatique) ou à parts égales (mode montants réels) ; ménage, prestations,
- * commission TTC retenue et frais au prorata des nuits ; net par nuit obtenu par différence. Chaque total est
- * conservé au centime près. null si la tarification est incomplète.
+ * Répartition d'un séjour nuit par nuit (revenus d'activité, A1/A11). Nuitées réparties selon le
+ * prix de chaque nuit (mode automatique) ou à parts égales (mode montants réels) ; ménage,
+ * prestations, commission TTC retenue et frais au prorata des nuits ; net par nuit obtenu par
+ * différence. Chaque total est conservé au centime près. null si le revenu n'est pas calculable.
  */
-export function monthlyShares(stay: { start: string; end: string }, p: BookingPricing) {
+export function nightShares(stay: StayInput, p: BookingPricing): NightShare[] | null {
   const f = computeStay(stay, p);
   if (f.netCents === null || f.nightsCents === null || f.grossCents === null || !f.nights.length)
     return null;
@@ -315,8 +326,22 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
   const fixed = allocate(f.grossCents - f.nightsCents, even);
   const commission = allocate(f.commissionTotalCents ?? 0, even);
   const fees = allocate(f.otherFeesCents, even);
+  return f.nights.map((n, i) => ({
+    date: n.date,
+    nightsCents: nightly[i],
+    grossCents: nightly[i] + fixed[i],
+    commissionCents: commission[i],
+    otherFeesCents: fees[i],
+    netCents: nightly[i] + fixed[i] - commission[i] - fees[i],
+  }));
+}
+
+/** Répartition d'un séjour par mois, à partir de la répartition par nuit. */
+export function monthlyShares(stay: StayInput, p: BookingPricing) {
+  const shares = nightShares(stay, p);
+  if (!shares) return null;
   const months = new Map<string, MonthShare>();
-  f.nights.forEach((n, i) => {
+  for (const n of shares) {
     const month = n.date.slice(0, 7);
     const m = months.get(month) ?? {
       month,
@@ -328,13 +353,13 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
       netCents: 0,
     };
     m.nights++;
-    m.nightsCents += nightly[i];
-    m.grossCents += nightly[i] + fixed[i];
-    m.commissionCents += commission[i];
-    m.otherFeesCents += fees[i];
-    m.netCents += nightly[i] + fixed[i] - commission[i] - fees[i];
+    m.nightsCents += n.nightsCents;
+    m.grossCents += n.grossCents;
+    m.commissionCents += n.commissionCents;
+    m.otherFeesCents += n.otherFeesCents;
+    m.netCents += n.netCents;
     months.set(month, m);
-  });
+  }
   return [...months.values()];
 }
 

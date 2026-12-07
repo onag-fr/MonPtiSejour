@@ -1,0 +1,198 @@
+/**
+ * Données d'export des sections Revenus (V0.2.9.4, R8) : CSV, impression et partage, comme les
+ * autres sections. Aucune donnée personnelle (ni nom ni référence) ; période, mode et plateforme
+ * indiqués ; montants au format des tableurs français.
+ */
+import { amountCell, type SectionData } from './sectionExport';
+import type { AllTimeSummary, Amounts, RevenueMode } from './revenue';
+import { monthlyAverage, total } from './revenue';
+
+export const MONTHS = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+/** Abréviations des mois pour l'axe des graphiques. */
+export const SHORT_MONTHS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+export const MODE_LABELS: Record<RevenueMode, string> = {
+  activity: 'Revenus nets d’activité',
+  collections: 'Encaissements',
+};
+const MODE_RULES: Record<RevenueMode, string> = {
+  activity: 'revenu net des nuits, chaque nuit affectée à son mois',
+  collections: 'versements à leur date réelle, hors taxe de séjour, remboursements déduits',
+};
+
+/** Contexte affiché à l'impression et dans le partage : période, plateforme et mode. */
+export function revenueContext(period: string, platformLabel: string, mode?: RevenueMode) {
+  return [period, platformLabel, mode ? `${MODE_LABELS[mode]} (${MODE_RULES[mode]})` : '']
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Part en pourcentage, une décimale (« 50,2 ») ; vide si le total n'est pas positif. */
+export function shareCell(cents: number, totalCents: number) {
+  return totalCents > 0
+    ? (Math.round((cents * 1000) / totalCents) / 10).toFixed(1).replace('.', ',')
+    : '';
+}
+
+export function summaryData(
+  title: string,
+  context: string,
+  items: { label: string; cents: number | null }[],
+): SectionData {
+  return {
+    title,
+    context,
+    headers: ['Indicateur', 'Montant (€)'],
+    rows: items.map((x) => [x.label, amountCell(x.cents)]),
+  };
+}
+
+/** Revenus mensuels du mode choisi, avec total et moyenne mensuelle (total ÷ 12). */
+export function monthlyData(
+  title: string,
+  context: string,
+  year: number,
+  values: number[],
+): SectionData {
+  const sum = total(values);
+  return {
+    title,
+    context,
+    headers: ['Mois', 'Montant (€)'],
+    rows: [
+      ...values.map((v, i) => [`${MONTHS[i]} ${year}`, amountCell(v)]),
+      ['Total', amountCell(sum)],
+      ['Moyenne mensuelle (total ÷ 12)', amountCell(monthlyAverage(sum))],
+    ],
+  };
+}
+
+/** Détail mensuel : activité (CA brut, commissions TTC, frais, revenu net) et encaissements. */
+export function detailMonthlyData(
+  title: string,
+  context: string,
+  year: number,
+  activity: Amounts[],
+  collections: number[],
+): SectionData {
+  const row = (label: string, a: Amounts, c: number) => [
+    label,
+    amountCell(a.grossCents),
+    amountCell(a.commissionCents),
+    amountCell(a.otherFeesCents),
+    amountCell(a.netCents),
+    amountCell(c),
+  ];
+  const sum = activity.reduce(
+    (t, a) => ({
+      grossCents: t.grossCents + a.grossCents,
+      commissionCents: t.commissionCents + a.commissionCents,
+      otherFeesCents: t.otherFeesCents + a.otherFeesCents,
+      netCents: t.netCents + a.netCents,
+    }),
+    { grossCents: 0, commissionCents: 0, otherFeesCents: 0, netCents: 0 },
+  );
+  return {
+    title,
+    context,
+    headers: [
+      'Mois',
+      'CA brut (€)',
+      'Commissions TTC (€)',
+      'Autres frais (€)',
+      'Revenu net (€)',
+      'Encaissé hors taxe (€)',
+    ],
+    rows: [
+      ...activity.map((a, i) => row(`${MONTHS[i]} ${year}`, a, collections[i])),
+      row('Total', sum, total(collections)),
+    ],
+  };
+}
+
+/** Répartition par plateforme : montant et part. */
+export function platformData(
+  title: string,
+  context: string,
+  rows: { name: string; cents: number }[],
+): SectionData {
+  const positive = rows.reduce((t, x) => t + Math.max(x.cents, 0), 0);
+  return {
+    title,
+    context,
+    headers: ['Plateforme', 'Montant (€)', 'Part (%)'],
+    rows: rows.map((x) => [
+      x.name,
+      amountCell(x.cents),
+      x.cents > 0 ? shareCell(x.cents, positive) : '',
+    ]),
+  };
+}
+
+/** Total des revenus toutes années : réalisé, futur (prévisions) et total. */
+export function allTimeData(title: string, context: string, s: AllTimeSummary): SectionData {
+  const line = (label: string, k: keyof Amounts) => [
+    label,
+    amountCell(s.realized[k]),
+    amountCell(s.future[k]),
+    amountCell(s.realized[k] + s.future[k]),
+  ];
+  return {
+    title,
+    context,
+    headers: ['Montant', 'Réalisé (€)', 'Futur, prévision (€)', 'Total (€)'],
+    rows: [
+      line('CA brut', 'grossCents'),
+      line('Commissions TTC', 'commissionCents'),
+      line('Autres frais', 'otherFeesCents'),
+      line('Revenu net', 'netCents'),
+      ['Encaissé hors taxe', '', '', amountCell(s.receivedCents)],
+      ['Restant à encaisser', '', '', amountCell(s.remainingCents)],
+      ['Trop-perçus', '', '', amountCell(s.overpaidCents)],
+    ],
+  };
+}
+
+/** Évolution annuelle : réalisé, prévision et total par année. */
+export function annualData(
+  title: string,
+  context: string,
+  rows: { year: number; realizedCents: number; futureCents: number }[],
+): SectionData {
+  return {
+    title,
+    context,
+    headers: ['Année', 'Réalisé (€)', 'Prévision (€)', 'Total (€)'],
+    rows: rows.map((r) => [
+      String(r.year),
+      amountCell(r.realizedCents),
+      amountCell(r.futureCents),
+      amountCell(r.realizedCents + r.futureCents),
+    ]),
+  };
+}

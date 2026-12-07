@@ -11,6 +11,8 @@ export default defineConfig({
         'src/finance.ts',
         'src/money.ts',
         'src/pricingForm.ts',
+        'src/revenue.ts',
+        'src/revenueExport.ts',
         'src/validation.ts',
         'src/migrations.ts',
         'src/dataContent.ts',

@@ -11,7 +11,7 @@ export type SectionData = {
   shareExcludedColumns?: number[];
 };
 /** Montant pour un tableur français (« 1234,50 ») ; vide si inconnu. */
-const amountCell = (cents: number | null) =>
+export const amountCell = (cents: number | null) =>
   cents === null ? '' : (cents / 100).toFixed(2).replace('.', ',');
 const FINANCE_HEADERS = [
   'CA brut (€)',
@@ -84,8 +84,14 @@ export function bookingData(
  */
 export function csv(data: SectionData, includePrivate: boolean) {
   const keep = (_: string, i: number) => includePrivate || !data.privateColumns?.includes(i);
+  // Un nombre seul (« -30,00 ») ne peut pas être une formule : pas de préfixe (montants négatifs).
   const cell = (s: string) =>
-    '"' + (/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
+    '"' +
+    (/^-?\d+(,\d+)?$/.test(s) || !/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(s) ? s : "'" + s).replace(
+      /"/g,
+      '""',
+    ) +
+    '"';
   return (
     '\uFEFF' +
     [data.headers, ...data.rows].map((r) => r.filter(keep).map(cell).join(';')).join('\r\n')
