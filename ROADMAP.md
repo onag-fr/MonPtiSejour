@@ -15,8 +15,8 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | Validée le 2026-12-06 |
 | 0.2.9.0 | Format de données 3, rubrique Tarification, moteur de calcul financier | — | Validée le 2026-12-07 |
 | 0.2.9.1 | Tarification dans le formulaire, synthèse, instantané, taxe manuelle | — | Validée le 2026-12-07 |
-| 0.2.9.2 | Détail financier, page de tarification, versements, statuts financiers | — | Réalisée le 2026-12-07, recette en attente |
-| 0.2.9.3 | Taxe de séjour calculée, commission HT/TVA/TTC, commission réelle TTC (format 6) | — | Réalisée le 2026-12-07, recette en attente |
+| 0.2.9.2 | Détail financier, page de tarification, versements, statuts financiers | — | Validée le 2026-12-07 |
+| 0.2.9.3 | Taxe de séjour calculée, commission HT/TVA/TTC, commission réelle TTC (format 6) | — | Validée le 2026-12-07 |
 | 0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression, partage | — | À faire |
 | 0.2.9.5 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | À faire |
 | 0.2.9.6 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | À faire |
@@ -34,22 +34,22 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - **0.2.9.5** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs) et comparaison des plateformes, y compris désactivées avec historique ; export, impression et partage.
 - **0.2.9.6** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
 
-## Lot en cours : V0.2.9.3
+## Lot terminé : V0.2.9.3
 - [x] Complément du propriétaire (réservations réelles Airbnb et Booking) analysé ; décisions C1 à C8 et précisions validées le 2026-12-07 (PROJECT.md, REVENUE_SPECIFICATION.md section 12) ; implémentation autorisée avant la recette de V0.2.9.2.
 - [x] 3ec4b40 — moteur : commission HT/TVA/TTC, commission réelle TTC, taxe de séjour calculée exacte (BigInt), règles par année, exonérés ; format de données 6 ; Table Storage (règles en JSON) ; CSV du détail.
 - [x] 056cc45 — interface : règles annuelles et taux TTC dans Paramètres → Tarification, taxe calculée et exonérés, commission réelle TTC et écart.
 - [x] `npm run quality` (274 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (49/49, axe-core sans violation) ; styles : seuls le formulaire et la rubrique Tarification changent.
-- [ ] Recette navigateur du propriétaire (RECETTE.md, sections V0.2.9.2 et V0.2.9.3).
-- [ ] Validation des lots V0.2.9.2 et V0.2.9.3 par le propriétaire.
+- [x] Recette navigateur réussie selon le propriétaire (RECETTE.md, sections V0.2.9.2 et V0.2.9.3) ; CSV du détail : colonnes HT et TVA vides lorsque la commission réelle TTC est saisie, comportement attendu (C3), colonnes supplémentaires non souhaitées.
+- [x] Lots V0.2.9.2 et V0.2.9.3 validés par le propriétaire le 2026-12-07 ; maquette de V0.2.9.4 soumise avant implémentation.
 
-## Lot réalisé : V0.2.9.2 (recette en attente)
+## Lot terminé : V0.2.9.2
 - [x] Maquette et décisions B1 à B8 validées par le propriétaire (2026-12-07, PROJECT.md).
 - [x] 3483da4 — versements, statut financier (`paymentSummary`), montant réel de la TVA sur commission, format de données 5, entités de versement Table Storage.
 - [x] 1602851 — page `/reservations/:id/pricing`, saisie des versements, détail en lecture seule (imprimé), avertissement de suppression.
 - [x] ca5a69b — montants financiers dans le CSV du détail, exclus du partage.
 - [x] `npm run quality` (253 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (47/47, axe-core sans violation sur 14 pages, la page dédiée et le détail tarifé) ; styles : seules les vues du détail et du formulaire changent.
-- [ ] Recette navigateur du propriétaire (RECETTE.md, section V0.2.9.2).
-- [ ] Validation du lot par le propriétaire.
+- [x] Recette navigateur réussie selon le propriétaire (avec celle de V0.2.9.3).
+- [x] Lot validé par le propriétaire le 2026-12-07.
 
 ## Lot terminé : V0.2.9.1
 - [x] Maquette de la section Tarification validée par le propriétaire (2026-12-07), avec mode « Non renseignée », pré-remplissage des séjours passés avec mention, taux affichés sans zéros superflus.
@@ -213,5 +213,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Réalisation 0.2.9.2 | Décisions B1 à B8 validées ; quatre commits poussés, version 0.2.9.2. 253 tests, 47 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-07 | Complément réservations réelles | Décisions C1 à C8 validées, découpage révisé (taxe calculée en V0.2.9.3, Revenus en V0.2.9.4) ; implémentation de V0.2.9.3 autorisée avant la recette de V0.2.9.2 |
 | 2026-12-07 | Réalisation 0.2.9.3 | Trois commits poussés, version 0.2.9.3, format de données 6. 274 tests, 49 contrôles navigateur. Recettes V0.2.9.2 et V0.2.9.3 en attente |
+| 2026-12-07 | Validation 0.2.9.2 et 0.2.9.3 | Recettes conformes selon le propriétaire. Maquette V0.2.9.4 (menu Revenus) soumise avant implémentation |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
