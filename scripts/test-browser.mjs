@@ -83,6 +83,12 @@ try {
   }
   await back();
   await check('Précédent du navigateur', '/settings');
+  await nav('Calendrier');
+  await click(`document.querySelector('header a.brand-home')`);
+  await check('logo du bandeau → Accueil', '/', () => true);
+  results.at(-1).ok &&=
+    (await evaluate(`document.querySelector('header a.brand-home').getAttribute('aria-label')`)) ===
+    'Accueil';
   await nav('Réservations');
   await button('Toutes');
   await click(`document.querySelector('[aria-label="Ouvrir la réservation de Martin"]')`);
@@ -376,19 +382,25 @@ try {
   const afterReview = await summaryText();
   results.push({
     ok:
-      ['1 nuit × 129,00 € + 2 nuits × 149,00 €', '497,00 €', '− 74,55 €', '422,45 €'].every((t) =>
-        example.includes(t),
-      ) &&
+      [
+        '1 nuit × 129,00 € + 2 nuits × 149,00 €',
+        '497,00 €',
+        '− 74,55 €',
+        'TVA sur commission (20 %) − 14,91 €',
+        '407,54 €',
+      ].every((t) => example.includes(t)) &&
       manual.includes('468,00 €') &&
       resetShown &&
       rateRestored.value === '129' &&
       !rateRestored.reset &&
-      ['15,5 %', '− 77,04 €', '419,96 €'].every((t) => airbnb.includes(t)) &&
+      ['15,5 %', '− 77,04 €', '− 15,41 €', '404,55 €'].every((t) => airbnb.includes(t)) &&
       reviewNotice.includes(
         'Montants saisis à vérifier après la modification du séjour : commission',
       ) &&
-      afterReview.includes('− 80,00 €'),
-    text: `tarification du formulaire : 497 € / 74,55 € / 422,45 €, retour aux paramètres, Airbnb 15,5 %, commission saisie conservée et signalée`,
+      afterReview.includes('− 80,00 €') &&
+      afterReview.includes('− 16,00 €') &&
+      afterReview.includes('401,00 €'),
+    text: `tarification du formulaire : 497 € / 74,55 € / TVA 14,91 € / 407,54 €, retour aux paramètres, Airbnb 15,5 %, commission saisie conservée et signalée`,
   });
   await setInput('Prestations complémentaires (€)', 'abc');
   await sleep(200);
@@ -409,8 +421,24 @@ try {
       stored.commissionCents === 8000 &&
       stored.commissionSource === 'manual' &&
       stored.commissionRateBp === 1500 &&
-      stored.weekdayRateCents === 12900,
+      stored.weekdayRateCents === 12900 &&
+      stored.commissionVatBp === 2000,
     text: 'tarification du formulaire : saisie invalide bloquante, instantané enregistré avec la réservation',
+  });
+  // Détail : section Tarification en lecture seule avec le revenu net attendu.
+  const tarifId = JSON.parse(
+    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
+  ).bookings.find((b) => b.name === 'Tarif')?.id;
+  await goto(base + '/reservations/' + tarifId);
+  const detail = (await textOf()).replace(/\s+/g, ' ');
+  results.push({
+    ok:
+      detail.includes('Revenu net attendu : 401,00 €') &&
+      detail.includes('TVA sur commission (20 %) − 16,00 €') &&
+      !(await evaluate(
+        `!!document.querySelector('.pricing-detail input, .pricing-detail select')`,
+      )),
+    text: 'détail de la réservation : tarification en lecture seule, revenu net attendu 401,00 €',
   });
   await goto(base + '/reservations/new?date=2027-04-01');
   const dialogsBefore = dialogs.length;

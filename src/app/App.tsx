@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 import { CalendarDays, House, List, Settings as SettingsIcon } from 'lucide-react';
 import type { Data } from '../backup';
 import type { DataRepository } from '../repositories/dataRepository';
@@ -102,11 +110,15 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
   return (
     <SettingsContext.Provider value={config}>
       <header>
-        {config.logo ? (
-          <img className="brand-logo" src={config.logo} alt="" />
-        ) : (
-          <span style={{ fontSize: 34 }}>♜</span>
-        )}
+        <Link to={paths.home} className="brand-home" aria-label="Accueil">
+          {config.logo ? (
+            <img className="brand-logo" src={config.logo} alt="" />
+          ) : (
+            <span style={{ fontSize: 34 }} aria-hidden="true">
+              ♜
+            </span>
+          )}
+        </Link>
         <div>
           <b>{config.appName}</b>
           <small>{config.propertyName} · V0.2.9.1</small>

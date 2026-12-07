@@ -44,3 +44,13 @@
 .pricing-summary .pricing-total td {
   font-weight: 700;
 }
+.pricing-net {
+  font-size: 17px;
+  margin: 0 0 4px;
+}
+/* Détail : la tarification n'est pas encore incluse dans l'impression (décision V0.2.9.2). */
+@media print {
+  .pricing-detail {
+    display: none;
+  }
+}

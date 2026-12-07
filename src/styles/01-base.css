@@ -20,6 +20,17 @@ header {
 header b {
   font: bold 23px Georgia;
 }
+/* Logo du bandeau : lien vers l'Accueil. */
+.brand-home {
+  display: flex;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.brand-home:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
 header small {
   display: block;
   color: #ddd4bf;

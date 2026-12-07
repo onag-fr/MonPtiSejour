@@ -7,6 +7,9 @@ import { InfoPanel } from '../components/InfoPanel';
 import { SectionCard } from '../components/SectionCard';
 import { ReservationMetrics } from '../components/ReservationMetrics';
 import { Tag } from '../components/Reservation';
+import { PricingSummary } from '../components/PricingSummary';
+import { computeStay } from '../finance';
+import { formatEuros } from '../money';
 
 export function ReservationDetailPage({
   booking: selected,
@@ -23,6 +26,7 @@ export function ReservationDetailPage({
   onDelete: (r: Booking) => void;
 }) {
   const config = useSettings();
+  const finance = selected?.pricing ? computeStay(selected, selected.pricing) : null;
   if (!selected)
     return (
       <>
@@ -89,6 +93,30 @@ export function ReservationDetailPage({
             ))}
           {!selected.optionIds?.length && <p className="muted">Aucune option sélectionnée.</p>}
         </InfoPanel>
+        {/* Tarification en lecture seule (V0.2.9.1) ; hors impression et exports jusqu'en V0.2.9.2. */}
+        <div className="pricing-detail">
+          <InfoPanel title="Tarification" icon="pricing">
+            {selected.pricing && finance ? (
+              <>
+                <p className="pricing-net">
+                  <b>Revenu net attendu :</b>{' '}
+                  {finance.netCents === null ? 'non calculable' : formatEuros(finance.netCents)}
+                </p>
+                <p className="muted">
+                  {selected.pricing.mode === 'auto'
+                    ? 'Calcul automatique à partir des tarifs'
+                    : 'Montants réels de la plateforme'}
+                </p>
+                <PricingSummary p={selected.pricing} f={finance} />
+                {!!finance.missing.length && (
+                  <p className="muted">Tarification incomplète : {finance.missing.join(', ')}.</p>
+                )}
+              </>
+            ) : (
+              <p className="muted">Non renseignée.</p>
+            )}
+          </InfoPanel>
+        </div>
         <InfoPanel title="Informations complémentaires" icon="notes">
           <div className="detail-extra">
             <Handshake size={16} aria-hidden="true" />
