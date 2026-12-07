@@ -318,3 +318,17 @@ Contrôles automatiques préalables : `npm run quality` (291 tests), `npm run te
 - Ajouter une plateforme dans Paramètres : proposée immédiatement dans les filtres ; une plateforme désactivée avec des réservations reste proposée avec « (inactive) ».
 - Smartphone : listes lisibles, deux par ligne aux Réservations.
 - Aucun autre écran ne change.
+
+## V0.2.9.6 — Indicateurs et comparaison des plateformes
+
+Contrôles automatiques préalables : `npm run quality` (302 tests), `npm run test:browser` (53 contrôles), `npm run perf`.
+
+- Synthèse : quatre cartes (revenu net, chiffre d’affaires brut, commissions TTC avec part du CA, taux d’occupation « x nuits / 365 ») ; sous le revenu net, le CA et l’occupation : évolution « vs année précédente » (flèche et signe, vert en hausse, rouge en baisse) ou « — » si l’année précédente est vide.
+- Indicateurs de performance : prix moyen par nuit, revenu net par séjour, RevPAR, encaissé (restant à encaisser), revenus futurs (nombre de séjours à venir) ; « — » quand il n’y a rien à diviser ; « Définitions des indicateurs » se déplie.
+- Vérifier à la main un cas simple : une année avec une seule réservation tarifée de 2 nuits : occupation 2 / 365 = 0,5 %, prix moyen = nuitées ÷ 2, RevPAR = nuitées ÷ 365.
+- Une réservation sans tarification : comptée dans l’occupation, signalée, absente des montants.
+- Filtre de plateforme : cartes et indicateurs filtrés.
+- Comparaison des plateformes : une ligne par plateforme (y compris désactivée avec historique), triée par revenu net, ligne Total égale au revenu net de la Synthèse (toutes plateformes) ; séjour à cheval sur deux années : nuits partagées, séjour compté à l’arrivée.
+- Exports des sections Synthèse, Indicateurs et Comparaison : CSV avec l’année, l’année précédente et l’évolution ; impression ; partage ; aucun nom ni référence.
+- Smartphone : cartes sur deux colonnes, tableau de comparaison défilant horizontalement.
+- Les autres écrans ne changent pas (hormis le numéro de version).

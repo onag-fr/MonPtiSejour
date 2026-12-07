@@ -244,3 +244,12 @@ Recette : RECETTE.md, section V0.2.9.4.
 - Une plateforme ajoutée apparaît désormais immédiatement dans les listes et le calendrier.
 
 Recette : RECETTE.md, section V0.2.9.5.
+
+## V0.2.9.6 — Indicateurs et comparaison des plateformes
+
+- Synthèse des revenus : revenu net et chiffre d’affaires avec leur évolution par rapport à l’année précédente, commissions TTC, taux d’occupation (nuits réservées sur les nuits de l’année).
+- Indicateurs de performance : prix moyen par nuit, revenu net par séjour, RevPAR (revenu par nuit disponible), encaissé et restant, revenus futurs ; définitions consultables sous les cartes.
+- Comparaison des plateformes : réservations, nuits, chiffre d’affaires, commissions, revenu net, revenu net par séjour et par nuit, avec une ligne Total.
+- Export CSV, impression et partage des nouvelles sections, sans donnée personnelle.
+
+Recette : RECETTE.md, section V0.2.9.6.

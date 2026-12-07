@@ -19,6 +19,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - V0.2.9.3 : taxe de séjour calculée (règles par année, exonérés), commission HT/TVA/TTC et commission réelle TTC (format de données 6), après analyse de deux réservations réelles ; validée le 7 décembre 2026.
 - V0.2.9.4 : menu Revenus (synthèse, détail des revenus, filtres, graphiques, totaux toutes années, exports) ; validée le 7 décembre 2026.
 - V0.2.9.5 : harmonisation des filtres (listes déroulantes Plateforme et Statut, légende du calendrier), demandée lors de la recette de V0.2.9.4 ; validée le 7 décembre 2026.
+- V0.2.9.6 : indicateurs de performance (prix moyen par nuit, revenu net par séjour, RevPAR, taux d’occupation, revenus futurs, évolution vs année précédente) et comparaison des plateformes ; réalisée le 7 décembre 2026, recette du propriétaire en attente.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, horloge réelle de l'hébergement (Europe/Paris) et installation vide ; mode démonstration séparé (`npm run dev:demo`) ; pas encore d'API ni d'authentification (voir CONFIDENTIALITE.md).
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 
@@ -33,7 +34,7 @@ Vue mensuelle unifiée ; bandes continues par semaine et par plateforme, arrivé
 Liste filtrable par listes déroulantes Statut (À venir par défaut, En cours, Terminées, Toutes) et Plateforme (V0.2.9.5), création, consultation, modification et suppression confirmée. Informations générales, dates/heures, voyageurs, véhicules, options et notes complémentaires. Contrôle des chevauchements, durée minimale et capacité ; rotations le même jour possibles si horaires compatibles. Temps de préparation insuffisant : alerte non bloquante. Conservation des filtres au retour et protection des modifications non enregistrées.
 
 ### Revenus (V0.2.9.4)
-Menu Accueil, Calendrier, Réservations, Revenus, Paramètres. Filtres année, plateforme (y compris désactivée avec historique) et mode Activité / Encaissements, conservés pendant la navigation. Onglets (adresses) : Synthèse (`/revenue` : revenu net, CA brut, commissions TTC, encaissé et restant à encaisser ; revenus mensuels en barres avec total et moyenne mensuelle ; répartition par plateforme en anneau), Détail des revenus (`/revenue/details` : tableau mensuel, total toutes années réalisé/futur, évolution annuelle avec prévision), Comparaison des plateformes (`/revenue/platforms`, contenu en V0.2.9.6). Export CSV, impression et partage par section, sans donnée personnelle. Ni comptabilité ni bénéfice.
+Menu Accueil, Calendrier, Réservations, Revenus, Paramètres. Filtres année, plateforme (y compris désactivée avec historique) et mode Activité / Encaissements, conservés pendant la navigation. Onglets (adresses) : Synthèse (`/revenue` : revenu net, CA brut, commissions TTC, encaissé et restant à encaisser ; revenus mensuels en barres avec total et moyenne mensuelle ; répartition par plateforme en anneau), Détail des revenus (`/revenue/details` : tableau mensuel, total toutes années réalisé/futur, évolution annuelle avec prévision), Comparaison des plateformes (`/revenue/platforms`, V0.2.9.6). Indicateurs de performance et évolution vs année précédente dans la Synthèse (V0.2.9.6). Export CSV, impression et partage par section, sans donnée personnelle. Ni comptabilité ni bénéfice.
 
 ### Paramètres
 Huit rubriques : Apparence, Configuration de l'hébergement, Horaires des séjours, Identité visuelle, Options de l'hébergement, Plateformes de réservation, Sauvegarde et restauration, Tarification (tarifs par défaut ; commission HT, TVA sur commission, taux TTC informatif et collecteur de taxe par plateforme ; règles de taxe de séjour par année). Nom produit et hébergement distincts, logo personnalisable, thèmes et couleurs. Plateformes et options dynamiques, activables/désactivables ; suppression interdite si utilisées, conservation des références historiques. Options facultatives sans prix ni quantité. URL de gestion facultative par plateforme ; badges avec point coloré, bordure et icône externe si URL, cliquables partout où ils représentent une plateforme sans autre action. Filtres et bandes du calendrier exclus. Ouverture en nouvel onglet sans déclencher l'ouverture de la réservation.
@@ -102,6 +103,14 @@ Décisions du propriétaire (7 décembre 2026, harmonisation des filtres, V0.2.9
 - H5 : filtres conservés pendant la navigation.
 - H6 : pas de filtre d'année au Calendrier ni aux Réservations.
 - H7 : lot séparé V0.2.9.5 ; indicateurs en V0.2.9.6, recette finale en V0.2.9.7.
+
+Décisions du propriétaire (7 décembre 2026, indicateurs, V0.2.9.6) :
+- I1 : Synthèse : revenu net, CA brut, commissions TTC, taux d’occupation ; rangée « Indicateurs de performance » : prix moyen par nuit, revenu net par séjour, RevPAR, encaissé (et restant), revenus futurs.
+- I2 : évolution vs année précédente sur années complètes, prévisions comprises : % pour les montants et prix, points pour l’occupation, « — » si l’année précédente est vide ; commissions, encaissé et revenus futurs non comparés.
+- I3 : écart présenté par une flèche, un signe et un texte, vert en hausse, rouge en baisse.
+- I4 : réservations sans tarification complète comptées dans l’occupation, pas dans les montants ; nombre signalé.
+- I5 : comparaison des plateformes (filtre d’année appliqué, filtre de plateforme ignoré) : nuits et montants à la date des nuits, réservations et revenu net par séjour à l’arrivée, montants sur réservations tarifées, plateformes désactivées avec historique, ligne Total.
+- I6 : définitions des indicateurs repliables. I7 : export, impression et partage des nouvelles sections. I8 : nuits disponibles = nuits du calendrier, sans gestion des indisponibilités ; pas de statut financier dans la liste.
 
 ### Règles de configuration initiale
 Les Chambres des Secrets : capacité 8 adultes/enfants au total, 7 adultes maximum, bébé compté séparément ; nombre de véhicules facultatif, zéro distinct d'inconnu. Arrivée 16 h, départ 11 h par défaut, horaires personnalisables par pas de 15 minutes ; durée minimale initiale 2 nuits. Ces valeurs sont configurables, pas des invariants universels. Les réservations historiques doivent rester lisibles après modification des paramètres.
