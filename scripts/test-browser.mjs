@@ -335,6 +335,101 @@ try {
     evaluate(
       `(() => { const i = document.querySelector('input[aria-label="${label}"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
     );
+
+  // Tarification du formulaire (V0.2.9.1) : exemple de contrôle, valeur saisie et retour aux
+  // paramètres, changement de plateforme, montant à vérifier, saisie invalide, mode non renseigné.
+  const chooseSelect = (js, value) =>
+    evaluate(
+      `(() => { const s = ${js}; s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    );
+  const platformSelect = `document.querySelector('.booking-form select')`;
+  const modeSelect = `[...document.querySelectorAll('select')].find((s) => s.querySelector('option[value="actual"]'))`;
+  const summaryText = async () =>
+    (await evaluate(`document.querySelector('.pricing-summary')?.innerText ?? ''`)).replace(
+      /\s+/g,
+      ' ',
+    );
+  await goto(base + '/reservations/new?date=2027-03-04');
+  await fill(browser, 'Nom du voyageur', 'Tarif');
+  await chooseSelect(platformSelect, 'Booking');
+  await click(
+    `[...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith('Date de départ'))`,
+  );
+  await click(`document.querySelector('[data-date="2027-03-07"]')`);
+  const example = await summaryText();
+  await setInput('Nuit en semaine (€)', '100');
+  await sleep(200);
+  const manual = await summaryText();
+  const resetShown = await evaluate(`!!document.querySelector('.pricing-reset')`);
+  await button('↺ Revenir aux paramètres');
+  const rateRestored = await evaluate(
+    `({ value: document.querySelector('input[aria-label="Nuit en semaine (€)"]').value, reset: !!document.querySelector('.pricing-reset') })`,
+  );
+  await chooseSelect(platformSelect, 'Airbnb');
+  await sleep(200);
+  const airbnb = await summaryText();
+  await click(`[...document.querySelectorAll('.pricing-check input')][0]`);
+  await setInput('Commission réelle (€)', '80');
+  await chooseSelect(platformSelect, 'Booking');
+  await sleep(200);
+  const reviewNotice = await textOf();
+  const afterReview = await summaryText();
+  results.push({
+    ok:
+      ['1 nuit × 129,00 € + 2 nuits × 149,00 €', '497,00 €', '− 74,55 €', '422,45 €'].every((t) =>
+        example.includes(t),
+      ) &&
+      manual.includes('468,00 €') &&
+      resetShown &&
+      rateRestored.value === '129' &&
+      !rateRestored.reset &&
+      ['15,5 %', '− 77,04 €', '419,96 €'].every((t) => airbnb.includes(t)) &&
+      reviewNotice.includes(
+        'Montants saisis à vérifier après la modification du séjour : commission',
+      ) &&
+      afterReview.includes('− 80,00 €'),
+    text: `tarification du formulaire : 497 € / 74,55 € / 422,45 €, retour aux paramètres, Airbnb 15,5 %, commission saisie conservée et signalée`,
+  });
+  await setInput('Prestations complémentaires (€)', 'abc');
+  await sleep(200);
+  const invalidState = await evaluate(
+    `({ disabled: [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Enregistrer').disabled, alert: document.body.innerText.includes('Vérifiez les montants de la tarification.') })`,
+  );
+  await setInput('Prestations complémentaires (€)', '');
+  await button('Enregistrer');
+  const stored = JSON.parse(
+    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
+  ).bookings.find((b) => b.name === 'Tarif')?.pricing;
+  results.push({
+    ok:
+      invalidState.disabled &&
+      invalidState.alert &&
+      (await state()).path === '/reservations' &&
+      stored?.mode === 'auto' &&
+      stored.commissionCents === 8000 &&
+      stored.commissionSource === 'manual' &&
+      stored.commissionRateBp === 1500 &&
+      stored.weekdayRateCents === 12900,
+    text: 'tarification du formulaire : saisie invalide bloquante, instantané enregistré avec la réservation',
+  });
+  await goto(base + '/reservations/new?date=2027-04-01');
+  const dialogsBefore = dialogs.length;
+  await chooseSelect(modeSelect, 'none');
+  await sleep(200);
+  const noneText = await textOf();
+  const noneSummary = await evaluate(`!!document.querySelector('.pricing-summary')`);
+  await chooseSelect(modeSelect, 'actual');
+  await sleep(200);
+  const actualText = await textOf();
+  results.push({
+    ok:
+      dialogs.length === dialogsBefore + 1 &&
+      noneText.includes('Aucune tarification') &&
+      !noneSummary &&
+      actualText.includes('Montant des nuitées, remise incluse'),
+    text: 'tarification du formulaire : mode « Non renseignée » confirmé, puis montants réels',
+  });
+  await goto(base + '/reservations');
   await goto(base + '/settings/pricing');
   const initialPricing = await evaluate(
     `['Nuit en semaine (€)', 'Nuit en week-end (€)', 'Frais de ménage (€)', 'Commission Airbnb (%)', 'Commission Booking (%)', 'Commission Direct (%)'].map((l) => document.querySelector('input[aria-label="' + l + '"]').value)`,

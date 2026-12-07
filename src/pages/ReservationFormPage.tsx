@@ -4,6 +4,7 @@ import { useSettings } from '../app/SettingsContext';
 import { dateParam, paths } from '../app/paths';
 import { type Booking, blank } from '../domain';
 import { BookingForm } from '../components/BookingForm';
+import { defaultBookingPricing } from '../pricingForm';
 import { useBack, useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 
 type Props = {
@@ -24,8 +25,10 @@ export function ReservationFormPage({ all, defaultDate, save, onDirtyChange }: P
     const date = dateParam(search.get('date')) ?? defaultDate;
     return (
       <Editor
+        today={defaultDate}
         key={'new-' + date}
-        initial={blank(date, config)}
+        // Nouvelle réservation : tarification pré-remplie depuis les paramètres (V0.2.9.1).
+        initial={{ ...blank(date, config), pricing: defaultBookingPricing(config, '') }}
         all={all}
         save={save}
         fallback={paths.reservations}
@@ -38,6 +41,7 @@ export function ReservationFormPage({ all, defaultDate, save, onDirtyChange }: P
   if (!existing) return <Navigate to={paths.reservation(id)} replace />;
   return (
     <Editor
+      today={defaultDate}
       key={id}
       initial={existing}
       all={all}
@@ -54,7 +58,8 @@ function Editor({
   save,
   fallback,
   onDirtyChange,
-}: Omit<Props, 'defaultDate'> & { initial: Booking; fallback: string }) {
+  today,
+}: Omit<Props, 'defaultDate'> & { initial: Booking; fallback: string; today: string }) {
   const [draft, setDraft] = useState({ ...initial });
   const [baseline] = useState(() => JSON.stringify(initial));
   const dirty = JSON.stringify(draft) !== baseline;
@@ -78,6 +83,7 @@ function Editor({
         back();
       }}
       back={back}
+      today={today}
     />
   );
 }

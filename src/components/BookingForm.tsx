@@ -15,21 +15,45 @@ import {
 } from '../domain';
 import { DateField } from './DateField';
 import { LIMITS } from '../limits';
+import { useState } from 'react';
+import { PricingPanel } from './PricingPanel';
+import { syncPricing, type ReviewField } from '../pricingForm';
+import { pricingErrors } from '../validation';
 export function BookingForm({
   r,
   set,
   all,
   save,
   back,
+  today,
 }: {
   r: Booking;
   set: (r: Booking) => void;
   all: Booking[];
   save: () => void;
   back: () => void;
+  /** Date du jour de l'hébergement. */
+  today: string;
 }) {
   const settings = useSettings();
-  const change = <K extends keyof Booking>(k: K, v: Booking[K]) => set({ ...r, [k]: v });
+  // Montants saisis à vérifier après un changement de dates ou de plateforme (A5).
+  const [review, setReview] = useState<ReviewField[]>([]);
+  const update = (next: Booking) => {
+    const datesChanged = next.start !== r.start || next.end !== r.end;
+    if (next.pricing && (datesChanged || next.platform !== r.platform)) {
+      const synced = syncPricing(
+        next.pricing,
+        { platformFrom: r.platform, platformTo: next.platform, datesChanged },
+        settings,
+      );
+      if (synced.review.length) setReview((x) => [...new Set([...x, ...synced.review])]);
+      next = { ...next, pricing: synced.pricing };
+    }
+    set(next);
+  };
+  const change = <K extends keyof Booking>(k: K, v: Booking[K]) => update({ ...r, [k]: v });
+  // Saisie financière invalide (montant mal formé) : enregistrement bloqué.
+  const pricingInvalid = !!r.pricing && pricingErrors(r.pricing).length > 0;
   const { dateError, guestError } = checks(r, all, settings);
   const times = Array.from(
     { length: 96 },
@@ -92,7 +116,7 @@ export function BookingForm({
                 ...dateOccupancy(d, r, all),
                 allowed: selectableDate(d, 'arrival', r, all, settings),
               })}
-              onChange={(v) => set(changeArrivalDate(v, r, all, settings))}
+              onChange={(v) => update(changeArrivalDate(v, r, all, settings))}
             />
             {select('arrival', 'Heure d’arrivée', [...new Set([...times, r.arrival])].sort())}
             <DateField
@@ -189,6 +213,7 @@ export function BookingForm({
             </p>
           )}
         </InfoPanel>
+        <PricingPanel r={r} set={update} settings={settings} today={today} review={review} />
         <InfoPanel level={2} title="Informations complémentaires" icon="notes">
           {select('welcome', 'Accueil', ['À définir', 'Personnalisé', 'Autonome'])}
           <label className="field">
@@ -205,8 +230,13 @@ export function BookingForm({
           <ReservationMetrics r={r} />
           <span className="muted">Synthèse du séjour</span>
         </div>
+        {pricingInvalid && (
+          <p role="alert" className="error">
+            Vérifiez les montants de la tarification.
+          </p>
+        )}
         <div className="bar">
-          <button className="primary" disabled={!canSave(r, all, settings)}>
+          <button className="primary" disabled={!canSave(r, all, settings) || pricingInvalid}>
             Enregistrer
           </button>
           <BackButton onClick={back} />
