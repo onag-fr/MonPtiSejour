@@ -13,7 +13,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.8.4 | Qualité interface | 15, 17, 20, 22 | Validée le 2026-12-06 |
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | Validée le 2026-12-06 |
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | Validée le 2026-12-06 |
-| 0.2.9.0 | Format de données 3, rubrique Tarification, moteur de calcul financier | — | En validation (recette navigateur) |
+| 0.2.9.0 | Format de données 3, rubrique Tarification, moteur de calcul financier | — | Validée le 2026-12-07 |
 | 0.2.9.1 | Tarification dans le formulaire, synthèse, instantané, taxe manuelle | — | À faire |
 | 0.2.9.2 | Détail financier, page de tarification, versements, statuts financiers | — | À faire |
 | 0.2.9.3 | Menu Revenus : filtres, graphiques, totaux, exports | — | À faire |
@@ -34,14 +34,14 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - **0.2.9.5** — Taxe de séjour automatique (proportionnelle/forfaitaire, majoration, plafond, exonérations, collecteur), seulement après validation des règles par le propriétaire.
 - **0.2.9.6** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
 
-## Lot courant : V0.2.9.0
+## Lot terminé : V0.2.9.0
 - [x] 3f6f0b8 — documents de référence (périmètre, décisions A1 à A13, découpage V0.2.9.x).
 - [x] 8d024e6 — moteur financier pur en centimes (`money.ts`, `finance.ts`) : exemple 497 € / 74,55 € / 422,45 € et séjour du 29 décembre au 3 janvier (3 + 2 nuits) exacts, répartition mensuelle sans perte de centime.
 - [x] dde85e1 — format de données 3 (migration non destructive, validation conservant la tarification, limites) et modèle Azure Table Storage testé (`tableStorageModel.ts`) ; constat : logo → Blob Storage.
 - [x] e8cb956 — rubrique « Tarification » (tarifs, commission et collecteur de taxe par plateforme ; règles de calcul de la taxe en V0.2.9.5).
 - [x] `npm run quality` (221 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (38/38, axe-core sans violation sur 14 pages) ; écrans existants inchangés (comparaison des styles).
-- [ ] Recette navigateur (RECETTE.md, section V0.2.9.0).
-- [ ] Validation du lot ; maquette de la section Tarification du formulaire soumise avant V0.2.9.1.
+- [x] Recette navigateur réussie selon le propriétaire.
+- [x] Lot validé par le propriétaire le 2026-12-07 ; maquette de la section Tarification du formulaire soumise avant V0.2.9.1.
 
 ## Lot terminé : V0.2.8.6
 - [x] Constats confirmés : 100 assertions historiques hors Vitest justifiant un repli global ; pas de couverture mesurée ni de test des parcours paramètres, restauration, suppression, deux onglets ; situation actuelle quadratique (166 ms à 5 000 réservations) ; aucune mesure navigateur.
@@ -179,5 +179,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-06 | Validation 0.2.8.6 et sortie de stabilisation | Recette conforme selon le propriétaire. AUD-23, 24, 25 clos ; 24 constats clos sur 25, AUD-06 ouvert jusqu’au backend. Phase 0.3.x non démarrée : nouvelles instructions attendues |
 | 2026-12-06 | Extension du périmètre : tarification et revenus | REVENUE_SPECIFICATION.md analysée ; décisions A1 à A13 validées (A8 : pas de statut annulée) ; découpage V0.2.9.0 à V0.2.9.6 validé ; documents de référence mis à jour avant V0.2.9.0 |
 | 2026-12-06 | Réalisation 0.2.9.0 | Quatre commits poussés, version 0.2.9.0. 221 tests, 38 contrôles navigateur. Recette et validation propriétaire en attente |
+| 2026-12-07 | Validation 0.2.9.0 | Recette conforme selon le propriétaire. Maquette V0.2.9.1 soumise avant implémentation |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
