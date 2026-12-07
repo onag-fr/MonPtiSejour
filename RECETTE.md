@@ -229,3 +229,21 @@ Contrôles automatiques préalables : `npm run quality` (221 tests), `npm run te
 - Désactiver une plateforme : elle reste visible dans Tarification avec la mention « (inactive) ».
 - Sauvegarde puis restauration : les paramètres de tarification sont conservés. Restaurer une ancienne sauvegarde (V0.2.8.x) : acceptée, tarifs initiaux ajoutés.
 - Aucun autre écran ne change (Accueil, Calendrier, Réservations, formulaire, autres rubriques), sur ordinateur et mobile.
+
+## V0.2.9.1 — Tarification des réservations
+
+Contrôles automatiques préalables : `npm run quality` (230 tests), `npm run test:browser` (41 contrôles, dont l’exemple 497 / 74,55 / 422,45 € dans le formulaire).
+
+- Nouvelle réservation Booking du jeudi au dimanche (3 nuits : 1 en semaine, 2 en week-end) : synthèse 1 nuit × 129 € + 2 nuits × 149 €, ménage 70 €, chiffre d’affaires 497,00 €, commission (15 %) − 74,55 €, revenu net 422,45 €.
+- Passer la plateforme à Airbnb : commission 15,5 % (− 77,04 €) ; à Direct : commission 0 %, taxe collectée par l’hébergeur.
+- Modifier le tarif de semaine : « ↺ Revenir aux paramètres » apparaît et remet la valeur des paramètres.
+- Cocher « Saisir le montant réel de la commission », saisir un montant, puis changer les dates ou la plateforme : le montant est conservé et le message « Montants saisis à vérifier » s’affiche.
+- « Réappliquer les tarifs actuels » : demande de confirmation si des montants ont été saisis, puis retour aux valeurs des paramètres (remise, prestations et taxe conservées).
+- Remise en pourcentage puis en euros ; prestations complémentaires et autres frais : synthèse mise à jour.
+- Mode « Montants réels de la plateforme » : saisir le montant des nuitées (remise incluse) ; mode « Non renseignée » : confirmation, puis réservation enregistrable sans tarification.
+- Taxe de séjour : « Non renseignée » (total avec taxe « — »), « Aucune (0 €) », « Montant » ; collecteur hébergeur : encaissement attendu taxe incluse.
+- Saisir « abc » dans un montant : champ signalé, Enregistrer désactivé, message « Vérifiez les montants de la tarification. ».
+- Enregistrer, rouvrir en modification : valeurs conservées. Modifier ensuite les tarifs dans Paramètres → Tarification : la réservation existante garde ses valeurs.
+- Réservation existante sans tarification (créée avant V0.2.9.1) : modification possible sans tarification ; « Renseigner la tarification » pré-remplit les valeurs.
+- Séjour passé : message indiquant que les tarifs actuels sont proposés à titre indicatif.
+- Ordinateur et smartphone : section lisible ; aucun autre écran ne change (Accueil, Calendrier, liste, détail, Paramètres).

@@ -190,3 +190,14 @@ Recette : RECETTE.md, section V0.2.8.6.
 - Moteur de calcul financier (centimes, remises, commission, revenu net, répartition par mois) prêt pour les lots suivants ; modèle de données compatible Azure Table Storage.
 
 Recette : RECETTE.md, section V0.2.9.0.
+
+## V0.2.9.1 — Tarification des réservations
+
+- Nouvelle section « Tarification » dans le formulaire de réservation, entre les options et les informations complémentaires.
+- Trois modes : calcul automatique à partir des tarifs des paramètres, montants réels communiqués par la plateforme (remise incluse), ou tarification non renseignée.
+- Chaque nouvelle réservation reprend les tarifs, la commission et le collecteur de taxe de sa plateforme ; ces valeurs sont enregistrées avec la réservation et ne changent plus si les paramètres changent.
+- Un montant modifié à la main est conservé lors d’un changement de dates ou de plateforme, et signalé « à vérifier » ; « ↺ Revenir aux paramètres » et « Réappliquer les tarifs actuels » permettent de revenir aux valeurs des paramètres.
+- Remise en pourcentage ou en euros, prestations complémentaires, autres frais, commission réelle, taxe de séjour saisie manuellement et collecteur.
+- Synthèse du séjour : nuits, ménage, chiffre d’affaires brut, taxe, commission, revenu net attendu, encaissement attendu.
+
+Recette : RECETTE.md, section V0.2.9.1.
