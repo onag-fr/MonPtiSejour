@@ -336,3 +336,25 @@ Contrôles automatiques préalables : `npm run quality` (307 tests), `npm run te
 - Les autres écrans ne changent pas (hormis le numéro de version).
 - Suivi des versements (Paramètres → Tarification) : case décochée par défaut. Décochée : détail d’une réservation avec une section « Tarification » (revenu net attendu, synthèse) sans statut, encaissé ni versements, bouton « Modifier la tarification » ; page de tarification sans versements ; Revenus sans « Encaissements » ni cartes Encaissé / Restant (rangée de 4 indicateurs) ; Détail des revenus sans colonne ni lignes d’encaissement ; CSV du détail sans colonnes Encaissé, Restant, Statut.
 - Cocher la case et enregistrer : tout réapparaît, y compris les versements saisis auparavant ; décocher à nouveau : ils sont masqués, pas supprimés (sauvegarde : versements présents).
+
+## V0.2.9.7 — Recette finale de la tarification et des revenus
+
+Contrôles automatiques préalables : `npm run quality` (315 tests, dont la restauration de bout en bout d'une sauvegarde de chaque format 1 à 7 et la protection des CSV de revenus contre les formules), `npm run test:browser` (54 contrôles, axe-core sans violation), comparaison des styles (44 vues : seul le numéro de version change), `npm audit` (0 vulnérabilité), `npm run perf` (QUALITE.md).
+
+Recette d'ensemble, à faire avec des données fictives ou une copie de sauvegarde, sur ordinateur puis sur smartphone. Faire une sauvegarde avant de commencer.
+
+1. **Paramètres → Tarification** : tarifs, taux de commission HT et TVA (taux TTC affiché à titre indicatif), collecteur de taxe, règle de taxe 2026 ; ajouter une règle 2027, enregistrer.
+2. **Création d'une réservation Airbnb** du 27 au 29 novembre 2026, 2 nuits à 111 €, remise 20 %, ménage 70 € : CA brut 247,60 €, commission HT 38,38 €, TVA 7,68 €, TTC 46,06 €, revenu net 201,54 €.
+3. **Réservation Booking** du 29 au 31 décembre 2026, mêmes montants, 2 adultes et 3 enfants, taxe calculée : 3,91 € ; total facturé 251,51 €.
+4. **Commission réelle TTC** saisie sur une réservation : prioritaire, écart avec le théorique affiché ; 0 € accepté.
+5. **Modification des paramètres** (tarifs, taux) : les réservations existantes ne changent pas ; « Réappliquer les tarifs actuels » demande confirmation.
+6. **Changement de dates** d'une réservation avec montants saisis : montants conservés et signalés « à vérifier ».
+7. **Séjour passé** saisi avec ses tarifs réels : accepté, tarifs actuels seulement proposés.
+8. **Suivi des versements désactivé** (par défaut) : ni statut, ni encaissé, ni versements ; Revenus en mode Activité seul.
+9. **Suivi activé** : acompte, solde, remboursement avec motif ; statuts En attente, Partiellement encaissé, Encaissé, Trop-perçu ; mode Encaissements des Revenus ; désactiver de nouveau : versements masqués, conservés.
+10. **Revenus** : Synthèse, Détail et Comparaison cohérents entre eux (même revenu net total pour l'année et toutes plateformes) ; filtres année et plateforme ; séjour à cheval sur deux mois et sur deux années réparti nuit par nuit.
+11. **Exports** : CSV, impression et partage de chaque section des Revenus (aucun nom, référence ni note) ; détail d'une réservation : impression et CSV avec montants, partage sans montant.
+12. **Suppression** d'une réservation avec versements : avertissement, puis suppression.
+13. **Sauvegarde et restauration** : télécharger une sauvegarde, la restaurer ; restaurer une ancienne sauvegarde (avant V0.2.9.0 si disponible) : réservations sans tarification « Non renseignées », aucun montant inventé.
+14. **Non-régression** : Accueil, Calendrier (filtres, bandes, création depuis le calendrier), Réservations (filtres, recherche), protection des modifications non enregistrées, thèmes, deux onglets.
+15. **Smartphone** : menu à cinq entrées, formulaire de tarification, graphiques lisibles, tableaux défilants.

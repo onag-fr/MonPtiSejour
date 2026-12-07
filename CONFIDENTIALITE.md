@@ -14,11 +14,11 @@ Préparation du constat AUD-06 (V0.2.8.5, 6 décembre 2026). Ce document décrit
 | Prestations | Options choisies, mode d'accueil | |
 | Notes libres | Texte saisi librement (5 000 caractères maximum) | **Risque principal** : peut contenir des données sensibles (santé, régime, situation personnelle) ou des coordonnées |
 | Hébergement | Nom, logo, couleurs, URL de gestion des plateformes | Pas de donnée sur les voyageurs |
-| Finances (V0.2.9.x) | Tarification, commission, taxe de séjour, versements (montants, dates, libellés et motifs de remboursement) par réservation ; montants dans le CSV du détail, jamais dans le partage | Rattachées à un voyageur nommé : données personnelles. Les exports de revenus agrégés ne contiennent pas de noms |
+| Finances (V0.2.9.x) | Tarification, commission, taxe de séjour, versements (montants, dates, libellés et motifs de remboursement) par réservation ; montants dans l’impression et le CSV du détail, jamais dans le partage ; libellés des versements dans l’impression seulement | Rattachées à un voyageur nommé : données personnelles (revenus des propriétaires, motifs de remboursement). Les exports de revenus (synthèse, détail, indicateurs, comparaison) sont agrégés : ni nom, ni référence, ni note, ni date de séjour ; seuls les noms de plateformes y figurent |
 
 Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de paiement ne figure dans le modèle de données. Les notes libres peuvent néanmoins en contenir.
 
-## 2. Emplacements des données (état V0.2.8.5)
+## 2. Emplacements des données (état V0.2.9.7)
 
 | Emplacement | Contenu | Protection actuelle |
 |---|---|---|
@@ -27,8 +27,9 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 | Stockage de démonstration (`…:demonstration`) | Données fictives uniquement | Sans objet |
 | Sauvegardes JSON téléchargées | Toutes les données | Fichier non chiffré, là où l'utilisateur l'enregistre (y compris dossiers synchronisés OneDrive, Google Drive…) |
 | Export des données brutes (écran de récupération) | Contenu brut du stockage | Fichier non chiffré |
-| Exports CSV, impression, partage, copie, e-mail | Données d'une section, référence et notes incluses (décision du propriétaire, V0.2.8.4) | Aucune ; transitent par le presse-papiers ou la messagerie |
-| Réseau | Aucune donnée envoyée : application statique sans serveur ni service tiers | Accès au poste de développement en HTTP non chiffré sur le réseau local |
+| Exports CSV, impression, partage, copie, e-mail | Données d'une section, référence et notes incluses (décision du propriétaire, V0.2.8.4) ; montants du détail dans l’impression et le CSV | Aucune ; transitent par le presse-papiers ou la messagerie. Protection contre les formules dans les CSV, y compris les noms de plateformes des exports de revenus (test V0.2.9.7) |
+| Suivi des versements désactivé (V0.2.9.6) | Versements déjà saisis | Conservés dans le stockage et les sauvegardes, seulement masqués à l’écran et dans les exports : désactiver le réglage ne supprime rien |
+| Réseau | Aucune donnée envoyée : application statique sans serveur ni service tiers (graphiques dessinés localement, sans bibliothèque ni service externe) | Accès au poste de développement en HTTP non chiffré sur le réseau local |
 
 ## 3. Risques actuels
 
@@ -36,6 +37,7 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 - Extensions du navigateur ayant accès aux pages : lecture possible du stockage.
 - Sauvegardes et exports conservés indéfiniment, parfois synchronisés dans un service de stockage en ligne.
 - Notes libres contenant des données sensibles non nécessaires.
+- Données financières (revenus, commissions, remboursements) rattachées aux voyageurs : mêmes risques que les autres données, avec un intérêt particulier pour un tiers (revenus des propriétaires).
 - Aucune durée de conservation : les séjours anciens restent indéfiniment.
 - Aucun journal des accès ni des modifications.
 
@@ -78,3 +80,5 @@ La conservation de 24 mois sera mise en œuvre côté serveur avec le backend (V
 
 - V0.2.8.1 : validation et limites des données importées, écran de récupération sans écrasement.
 - V0.2.8.5 : installation réelle vide, données de démonstration isolées dans un stockage distinct ; mention dans la rubrique Sauvegarde : le fichier contient des données personnelles non chiffrées.
+- V0.2.9.x : exports de revenus agrégés sans donnée de voyageur ; montants jamais dans le partage (B7) ; limites des données financières à l’import (100 versements par réservation, montants ≤ 1 000 000 €, libellés ≤ 200 caractères, 50 règles de taxe) ; aucune donnée financière fictive dans l’installation réelle.
+- V0.2.9.7 (revue) : contenu des exports vérifié dans le code et par les tests (`sectionExport.test.ts`, `revenueExport.test.ts`) ; restauration des sauvegardes de chaque format (1 à 7) testée de bout en bout (`compatibility.test.ts`). Aucun changement de mesure : AUD-06 reste ouvert jusqu’au backend.

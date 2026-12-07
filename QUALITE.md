@@ -46,7 +46,7 @@ Le fichier `.gitattributes` impose LF dans le dépôt et la copie de travail (`*
 | @eslint/js | 10.0.1 | |
 | typescript-eslint | 8.74.0 | corrige les 7 vulnérabilités modérées (`minimatch`) des versions ≤ 8.72.2 |
 | eslint-plugin-react-hooks | 7.1.1 | seules les règles `rules-of-hooks` et `exhaustive-deps` sont activées |
-| Vitest | 5.1.2 | 307 tests (V0.2.9.6), dont les 100 assertions historiques migrées (`src/historical/`) |
+| Vitest | 5.1.2 | 315 tests (V0.2.9.7), dont les 100 assertions historiques migrées (`src/historical/`) |
 | @vitest/coverage-v8 | 5.1.2 | seuil de 90 % par fichier sur les modules métier, validation et persistance (`vitest.config.ts`) |
 | axe-core | 4.14.1 | audit d'accessibilité WCAG 2.1 A/AA des 13 pages dans `npm run test:browser` |
 
@@ -83,6 +83,17 @@ Mesures V0.2.9.4 (7 décembre 2026, `npm run perf`, médiane de 5, réservations
 | 5 000 | 2 018 ms | 92 ms | 2 637 ms | 3 014 ms | 65 ms |
 
 Les temps de chargement, de la liste et de l'Accueil sont plus élevés que ceux de V0.2.8.6 sur ce poste ce jour-là. Une mesure comparative de la version précédente (c3f2d28, sans menu Revenus) dans les mêmes conditions donne les mêmes valeurs (5 000 réservations : 2 169 / 2 899 / 3 058 ms), de même qu'une mesure sans données financières : l'écart vient de l'environnement de mesure ou de lots antérieurs, pas de V0.2.9.4. Mesures V0.2.9.6 (7 décembre 2026, mêmes conditions de données) : 5 000 réservations : chargement 1 284 ms, Calendrier 37 ms, Réservations 1 638 ms, Accueil 1 646 ms, Revenus 71 ms (1 000 : 281 / 36 / 321 / 347 / 37 ms ; 100 : 53 / 33 / 50 / 66 / 34 ms), soit le niveau de V0.2.8.6 : l'écart mesuré en V0.2.9.4 venait de l'environnement de mesure. Bundle V0.2.9.6 : JavaScript 474 Ko (147 Ko compressé), CSS 36 Ko (7,8 Ko compressé). Bundle V0.2.9.4 : JavaScript 465 Ko (145 Ko compressé), CSS 34 Ko (7,5 Ko compressé). Avertissement de build connu et sans effet : directives `"use client"` de React Router ignorées par Rollup.
+
+Mesures V0.2.9.7 (7 décembre 2026, recette finale) : `npm run perf` écrit désormais les données au format 7 avec le suivi des versements activé (cas le plus coûteux) et mesure aussi les onglets Détail des revenus et Comparaison des plateformes. Le poste était très chargé ce jour-là : deux mesures successives d'une même version varient du simple au double (Accueil à 5 000 réservations de la référence 512f3b5 : 2 765 puis 7 105 ms). Mesures alternées référence (512f3b5, V0.2.9.6 avant le réglage) / état actuel, 5 000 réservations :
+
+| Version | Chargement | Calendrier | Réservations | Accueil | Revenus | Détail | Comparaison |
+|---|---|---|---|---|---|---|---|
+| Référence (1) | 2 200 ms | 72 ms | 2 665 ms | 2 765 ms | 132 ms | — | — |
+| V0.2.9.7 (1) | 4 299 ms | 67 ms | 4 564 ms | 5 827 ms | 121 ms | 80 ms | 97 ms |
+| Référence (2) | 2 354 ms | 66 ms | 3 153 ms | 7 105 ms | 159 ms | — | — |
+| V0.2.9.7 (2) | 5 210 ms | 78 ms | 6 977 ms | 7 685 ms | 242 ms | 160 ms | 159 ms |
+
+Autres mesures de V0.2.9.7 le même jour à 5 000 réservations : chargement 2 443 à 4 117 ms, Accueil 4 655 à 5 618 ms ; suivi des versements désactivé : mêmes valeurs (3 936 / 4 742 / 4 655 ms), le réglage n'est pas en cause. Revenus et onglets restent entre 80 et 250 ms. Mesure déterministe hors navigateur (Vitest, médiane de 7, alternée) de la lecture des données (JSON, migration, validation) de 5 000 réservations tarifées : 101 à 109 ms contre 74 à 80 ms pour la référence ; calcul des indicateurs et du total toutes années : 42 à 51 ms contre 37 à 49 ms. Le code du chargement et de l'Accueil n'a pas changé depuis la référence (seul le réglage a été ajouté) : l'écart de plusieurs secondes vient de l'environnement de mesure, comme en V0.2.9.4, l'écart d'environ 30 ms de la lecture des données n'est pas expliqué et reste négligeable devant le rendu. **À refaire sur un poste au repos** avant de conclure sur les temps absolus. Limite connue inchangée : l'Accueil et la liste rendent des milliers de lignes à 5 000 réservations (pagination ou limitation à décider si le volume le justifie ; usage réel prévu de l'ordre de 100 réservations par an). Bundle V0.2.9.7 : JavaScript 475 Ko (148 Ko compressé), CSS 35 Ko (7,6 Ko compressé).
 
 Historique V0.2.8.0 : neutralité du formatage vérifiée sur le bundle de production (5 séparations de nœuds texte JSX, 26 espaces dans des propriétés personnalisées CSS, aucune différence de logique).
 

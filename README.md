@@ -254,3 +254,9 @@ Recette : RECETTE.md, section V0.2.9.5.
 - Nouveau réglage Paramètres → Tarification : « Suivre les versements et les encaissements », désactivé par défaut. Désactivé, l’application n’affiche ni versements, ni statut financier, ni encaissé ou restant à encaisser ; les revenus d’activité restent calculés et les versements déjà saisis sont conservés. Format de données 7 : conversion automatique sans perte.
 
 Recette : RECETTE.md, section V0.2.9.6.
+
+## V0.2.9.7 — Recette finale de la tarification et des revenus
+- Aucune nouvelle fonctionnalité : vérification de l’ensemble des lots V0.2.9.0 à V0.2.9.6.
+- Restauration testée pour les sauvegardes de chaque format (1 à 7), sécurité des exports CSV, revue de confidentialité (CONFIDENTIALITE.md), mesures de performance (QUALITE.md).
+
+Recette : RECETTE.md, section V0.2.9.7.

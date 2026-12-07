@@ -20,7 +20,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression, partage | — | Validée le 2026-12-07 |
 | 0.2.9.5 | Harmonisation des filtres (listes déroulantes au Calendrier, aux Réservations et aux Revenus) | — | Validée le 2026-12-07 |
 | 0.2.9.6 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | Validée le 2026-12-07 |
-| 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | À faire |
+| 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | Réalisée le 2026-12-07, recette en attente |
 
 ## Évolution V0.2.9.x — Tarification et revenus
 Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié). Révision du 7 décembre 2026 (décision C8, REVENUE_SPECIFICATION.md section 12) : taxe de séjour calculée et commission TTC avancées en V0.2.9.3, avant le menu Revenus, pour que les indicateurs s'appuient sur le modèle définitif ; Revenus et indicateurs décalés en V0.2.9.4 et V0.2.9.5 ; l'ancien lot V0.2.9.5 (taxe automatique) est absorbé par V0.2.9.3.
@@ -35,6 +35,19 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - **0.2.9.5** — Harmonisation des filtres (demande du propriétaire, hors spécification) : listes déroulantes Plateforme et Statut, légende du calendrier.
 - **0.2.9.6** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs), carte « Taux d'occupation » de la Synthèse, onglet Comparaison des plateformes (tableau avec total, y compris plateformes désactivées avec historique), comparaison avec l'année précédente (années complètes, prévisions comprises, « — » si vide, décision V4) ; export, impression et partage.
 - **0.2.9.7** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
+
+## Lot en cours : V0.2.9.7 — recette finale de la tarification et des revenus
+- [x] Plan validé par le propriétaire le 2026-12-07 : version 0.2.9.7 dès le début du lot ; défauts mineurs corrigés dans le lot, lot séparé s'ils dépassent une simple correction.
+- [x] Non-régression : restauration de bout en bout d'une sauvegarde de chaque format 1 à 7 (`compatibility.test.ts` : migration, validation, calculs, revenus, réexportation sans perte) ; comparaison des styles : seul le numéro de version change sur les 44 vues.
+- [x] Sécurité : `npm audit` et `npm audit --omit=dev` : 0 ; protection contre les formules vérifiée pour les noms de plateformes des CSV de revenus (test ajouté) ; limites d'import des données financières déjà testées.
+- [x] Confidentialité : CONFIDENTIALITE.md mis à jour (contenu réel des exports vérifié, versements masqués mais conservés, risques financiers) ; AUD-06 reste ouvert.
+- [x] Performances : `npm run perf` au format 7 avec suivi des versements et onglets des revenus ; poste instable, mesures alternées avec la référence (QUALITE.md) ; à refaire sur un poste au repos.
+- [x] `npm run quality` (315 tests), `npm run test:browser` (54/54) réussis.
+- [x] Aucun défaut fonctionnel trouvé par les contrôles automatiques.
+- [ ] Recette d'ensemble du propriétaire (RECETTE.md, section V0.2.9.7).
+- [ ] Validation du lot et clôture de la phase V0.2.9.x par le propriétaire.
+
+Points à confirmer hors code (décisions C2, C7 et C6) : assiette et taux de commission Booking, collecteur de la taxe Booking, assiette de commission des prestations complémentaires, règles de taxe de séjour 2027 à saisir chaque année.
 
 ## Lot terminé : V0.2.9.6 — indicateurs et comparaison des plateformes
 - [x] Maquette et décisions I1 à I8 validées le 2026-12-07 (PROJECT.md).
@@ -248,5 +261,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Réalisation 0.2.9.6 | Décisions I1 à I8 ; trois commits poussés, version 0.2.9.6. 302 tests, 53 contrôles navigateur ; performances revenues au niveau de V0.2.8.6 (écart de V0.2.9.4 dû à l’environnement de mesure). Recette et validation propriétaire en attente |
 | 2026-12-07 | Suivi des versements facultatif | Question du propriétaire sur les versements ; réglage « Suivre les versements » (E1 à E3), désactivé par défaut, format de données 7, ajouté à V0.2.9.6. 307 tests, 54 contrôles navigateur |
 | 2026-12-07 | Validation 0.2.9.6 | Recette conforme selon le propriétaire (« tout semble bon »). V0.2.9.7 (recette finale) à démarrer sur accord |
+| 2026-12-07 | Réalisation 0.2.9.7 | Plan accepté ; version 0.2.9.7. Restauration des formats 1 à 7 et sécurité des CSV testées, confidentialité revue, performances mesurées (poste instable). 315 tests, 54 contrôles navigateur, 0 vulnérabilité. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
