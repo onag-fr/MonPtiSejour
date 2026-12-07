@@ -270,7 +270,8 @@ Vérification : 88,80 € / 5 occupants = 17,76 € ; × 5,5 % = 0,9768 € par 
 |---|---|
 | V0.2.9.3 | Taxe de séjour calculée, commission HT/TVA/TTC et commission réelle TTC (format de données 6) |
 | V0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression et partage |
-| V0.2.9.5 | Indicateurs et comparaison des plateformes, avec exports, impression et partage |
-| V0.2.9.6 | Recette fonctionnelle, sécurité, non-régression, performances et validation |
+| V0.2.9.5 | Harmonisation des filtres (ajout du 7 décembre 2026, hors spécification) |
+| V0.2.9.6 | Indicateurs et comparaison des plateformes, avec exports, impression et partage |
+| V0.2.9.7 | Recette fonctionnelle, sécurité, non-régression, performances et validation |
 
 Tests complémentaires exigés : les deux réservations réelles, un bébé, uniquement des personnes exonérées, plafond appliqué, tarifs différents selon les nuits, commission réelle différente et égale à zéro, collecteur non renseigné, paramètres globaux modifiés sans effet sur l'historique, modification d'une réservation avec montants réels, migration depuis le format précédent.

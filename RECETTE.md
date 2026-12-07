@@ -305,3 +305,16 @@ Contrôles automatiques préalables : `npm run quality` (291 tests), `npm run te
 - Précédent du navigateur entre les onglets ; lien direct vers `/revenue/details` ; adresse inconnue → Synthèse ; filtres conservés après un passage par un autre menu.
 - Exports de chaque section : CSV (montants au format français, aucun nom ni référence), impression avec graphiques, partage.
 - Les autres écrans (Accueil, Calendrier, Réservations, Paramètres) sont inchangés, hormis le bouton « Revenus » du menu.
+
+## V0.2.9.5 — Filtres harmonisés
+
+Contrôles automatiques préalables : `npm run quality` (291 tests), `npm run test:browser` (52 contrôles).
+
+- Calendrier : liste « Plateforme » (Toutes les plateformes par défaut) au-dessus de la grille ; choisir Booking : seules les bandes Booking restent, la légende n’affiche que Booking ; revenir à « Toutes ».
+- Calendrier : légende des couleurs (Airbnb, Booking, Direct) sous la grille, non cliquable ; incluse à l’impression.
+- Réservations : listes « Statut » (À venir par défaut) et « Plateforme » ; combiner un statut et une plateforme ; le nombre de réservations suit ; la recherche fonctionne avec les filtres.
+- Revenus : même liste « Plateforme » qu’ailleurs.
+- Changer de menu puis revenir : filtres conservés (Calendrier et Réservations).
+- Ajouter une plateforme dans Paramètres : proposée immédiatement dans les filtres ; une plateforme désactivée avec des réservations reste proposée avec « (inactive) ».
+- Smartphone : listes lisibles, deux par ligne aux Réservations.
+- Aucun autre écran ne change.

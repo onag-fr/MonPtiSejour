@@ -232,6 +232,15 @@ Recette : RECETTE.md, section V0.2.9.3.
 - Synthèse : revenu net, chiffre d’affaires brut, commissions TTC, encaissé et restant à encaisser ; revenus mensuels en barres avec total et moyenne mensuelle ; répartition par plateforme.
 - Détail des revenus : tableau mensuel, total toutes années (réalisé et futur, restant à encaisser) et évolution annuelle, la part prévisionnelle hachurée.
 - Export CSV, impression et partage par section, sans nom ni référence de voyageur.
-- La comparaison des plateformes et les indicateurs arrivent en V0.2.9.5.
+- La comparaison des plateformes et les indicateurs arrivent en V0.2.9.6.
 
 Recette : RECETTE.md, section V0.2.9.4.
+
+## V0.2.9.5 — Filtres harmonisés
+
+- Calendrier, Réservations et Revenus : filtre « Plateforme » en liste déroulante (toutes les plateformes ou une seule), à la place des cases à cocher.
+- Réservations : filtre « Statut » en liste déroulante (À venir par défaut).
+- Calendrier : légende des couleurs des plateformes sous la grille.
+- Une plateforme ajoutée apparaît désormais immédiatement dans les listes et le calendrier.
+
+Recette : RECETTE.md, section V0.2.9.5.

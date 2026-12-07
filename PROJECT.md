@@ -18,6 +18,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - V0.2.9.2 : versements et statuts financiers (format de données 5), page « Tarification et versements », détail financier, montants dans le CSV du détail, avertissement de suppression ; validée le 7 décembre 2026.
 - V0.2.9.3 : taxe de séjour calculée (règles par année, exonérés), commission HT/TVA/TTC et commission réelle TTC (format de données 6), après analyse de deux réservations réelles ; validée le 7 décembre 2026.
 - V0.2.9.4 : menu Revenus (synthèse, détail des revenus, filtres, graphiques, totaux toutes années, exports) ; validée le 7 décembre 2026.
+- V0.2.9.5 : harmonisation des filtres (listes déroulantes Plateforme et Statut, légende du calendrier), demandée lors de la recette de V0.2.9.4 ; réalisée le 7 décembre 2026, recette du propriétaire en attente.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, horloge réelle de l'hébergement (Europe/Paris) et installation vide ; mode démonstration séparé (`npm run dev:demo`) ; pas encore d'API ni d'authentification (voir CONFIDENTIALITE.md).
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 
@@ -29,10 +30,10 @@ Séjour actuel ou prochain séjour, prochains événements (arrivées/départs r
 Vue mensuelle unifiée ; bandes continues par semaine et par plateforme, arrivée sur demi-journée droite, départ sur demi-journée gauche, jours intermédiaires pleins. Horaires visibles, clic vers détails, création depuis calendrier, week-ends différenciés, jour courant mis en évidence. Les bandes ne sont pas des liens vers les plateformes.
 
 ### Réservations
-Liste filtrable (À venir par défaut, En cours, Terminées, Toutes et plateformes), création, consultation, modification et suppression confirmée. Informations générales, dates/heures, voyageurs, véhicules, options et notes complémentaires. Contrôle des chevauchements, durée minimale et capacité ; rotations le même jour possibles si horaires compatibles. Temps de préparation insuffisant : alerte non bloquante. Conservation des filtres au retour et protection des modifications non enregistrées.
+Liste filtrable par listes déroulantes Statut (À venir par défaut, En cours, Terminées, Toutes) et Plateforme (V0.2.9.5), création, consultation, modification et suppression confirmée. Informations générales, dates/heures, voyageurs, véhicules, options et notes complémentaires. Contrôle des chevauchements, durée minimale et capacité ; rotations le même jour possibles si horaires compatibles. Temps de préparation insuffisant : alerte non bloquante. Conservation des filtres au retour et protection des modifications non enregistrées.
 
 ### Revenus (V0.2.9.4)
-Menu Accueil, Calendrier, Réservations, Revenus, Paramètres. Filtres année, plateforme (y compris désactivée avec historique) et mode Activité / Encaissements, conservés pendant la navigation. Onglets (adresses) : Synthèse (`/revenue` : revenu net, CA brut, commissions TTC, encaissé et restant à encaisser ; revenus mensuels en barres avec total et moyenne mensuelle ; répartition par plateforme en anneau), Détail des revenus (`/revenue/details` : tableau mensuel, total toutes années réalisé/futur, évolution annuelle avec prévision), Comparaison des plateformes (`/revenue/platforms`, contenu en V0.2.9.5). Export CSV, impression et partage par section, sans donnée personnelle. Ni comptabilité ni bénéfice.
+Menu Accueil, Calendrier, Réservations, Revenus, Paramètres. Filtres année, plateforme (y compris désactivée avec historique) et mode Activité / Encaissements, conservés pendant la navigation. Onglets (adresses) : Synthèse (`/revenue` : revenu net, CA brut, commissions TTC, encaissé et restant à encaisser ; revenus mensuels en barres avec total et moyenne mensuelle ; répartition par plateforme en anneau), Détail des revenus (`/revenue/details` : tableau mensuel, total toutes années réalisé/futur, évolution annuelle avec prévision), Comparaison des plateformes (`/revenue/platforms`, contenu en V0.2.9.6). Export CSV, impression et partage par section, sans donnée personnelle. Ni comptabilité ni bénéfice.
 
 ### Paramètres
 Huit rubriques : Apparence, Configuration de l'hébergement, Horaires des séjours, Identité visuelle, Options de l'hébergement, Plateformes de réservation, Sauvegarde et restauration, Tarification (tarifs par défaut ; commission HT, TVA sur commission, taux TTC informatif et collecteur de taxe par plateforme ; règles de taxe de séjour par année). Nom produit et hébergement distincts, logo personnalisable, thèmes et couleurs. Plateformes et options dynamiques, activables/désactivables ; suppression interdite si utilisées, conservation des références historiques. Options facultatives sans prix ni quantité. URL de gestion facultative par plateforme ; badges avec point coloré, bordure et icône externe si URL, cliquables partout où ils représentent une plateforme sans autre action. Filtres et bandes du calendrier exclus. Ouverture en nouvel onglet sans déclencher l'ouverture de la réservation.
@@ -78,7 +79,7 @@ Décisions du propriétaire (7 décembre 2026, complément issu de deux réserva
 - C5 : occupants = adultes + enfants + bébés ; enfants et bébés exonérés par défaut ; autres exonérations saisissables (0 à occupants) ; règles de capacité inchangées.
 - C6 : taux, majoration et plafond paramétrables par année d'application (2026 : 5 %, 10 %, 4,60 €), à vérifier chaque année.
 - C7 : taux Booking (15 % HT, TVA 20 %) et collecteur de taxe Booking à confirmer ; collecteur non renseigné : encaissement attendu taxe incluse indéterminé, revenu net calculable.
-- C8 : découpage révisé : V0.2.9.3 taxe calculée et commission TTC ; V0.2.9.4 Revenus (avec export, impression et partage) ; V0.2.9.5 indicateurs ; V0.2.9.6 recette.
+- C8 : découpage révisé : V0.2.9.3 taxe calculée et commission TTC ; V0.2.9.4 Revenus (avec export, impression et partage) ; V0.2.9.5 indicateurs ; V0.2.9.6 recette (renumérotés V0.2.9.6 et V0.2.9.7 par la décision H7).
 
 Décisions du propriétaire (7 décembre 2026, menu Revenus) :
 - R1 : menu Revenus entre Réservations et Paramètres, adresse `/revenue`, navigation desktop/mobile inchangée dans sa présentation.
@@ -92,6 +93,15 @@ Décisions du propriétaire (7 décembre 2026, menu Revenus) :
 - R9 : graphiques SVG sans dépendance, description pour lecteurs d'écran, tableau de données, identité jamais portée par la seule couleur.
 - R10 : indicateurs, comparaison des plateformes et statut financier dans la liste hors de ce lot.
 - V1 : direction visuelle proposée par le propriétaire (cartes, barres, anneau, tableau des plateformes, onglets) adaptée à l'identité existante (composants, polices, couleurs du thème et des plateformes, badges au lieu des logos). V2 : option (a), V0.2.9.4 puis V0.2.9.5. V3 : anneau (plus de 5 plateformes : « Autres »). V4 : comparaison avec l'année précédente sur années complètes, prévisions comprises, en V0.2.9.5. V5 : évolution annuelle en barres, prévision en teinte claire hachurée. V6 : une adresse par onglet. V7 : exports par section.
+
+Décisions du propriétaire (7 décembre 2026, harmonisation des filtres, V0.2.9.5) :
+- H1 : filtre de plateforme en liste déroulante (Toutes les plateformes ou une seule) au Calendrier, aux Réservations et aux Revenus ; perte de la sélection multiple acceptée.
+- H2 : légende non cliquable des couleurs sous le calendrier (les filtres ne la portent plus).
+- H3 : statut des réservations en liste déroulante (Toutes, À venir par défaut, En cours, Terminées) ; recherche inchangée.
+- H4 : plateformes proposées : actives et désactivées ayant des réservations, marquées « (inactive) ».
+- H5 : filtres conservés pendant la navigation.
+- H6 : pas de filtre d'année au Calendrier ni aux Réservations.
+- H7 : lot séparé V0.2.9.5 ; indicateurs en V0.2.9.6, recette finale en V0.2.9.7.
 
 ### Règles de configuration initiale
 Les Chambres des Secrets : capacité 8 adultes/enfants au total, 7 adultes maximum, bébé compté séparément ; nombre de véhicules facultatif, zéro distinct d'inconnu. Arrivée 16 h, départ 11 h par défaut, horaires personnalisables par pas de 15 minutes ; durée minimale initiale 2 nuits. Ces valeurs sont configurables, pas des invariants universels. Les réservations historiques doivent rester lisibles après modification des paramètres.

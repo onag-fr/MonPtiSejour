@@ -18,8 +18,9 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.2 | Détail financier, page de tarification, versements, statuts financiers | — | Validée le 2026-12-07 |
 | 0.2.9.3 | Taxe de séjour calculée, commission HT/TVA/TTC, commission réelle TTC (format 6) | — | Validée le 2026-12-07 |
 | 0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression, partage | — | Validée le 2026-12-07 |
-| 0.2.9.5 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | À faire |
-| 0.2.9.6 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | À faire |
+| 0.2.9.5 | Harmonisation des filtres (listes déroulantes au Calendrier, aux Réservations et aux Revenus) | — | Réalisée le 2026-12-07, recette en attente |
+| 0.2.9.6 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | À faire |
+| 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | À faire |
 
 ## Évolution V0.2.9.x — Tarification et revenus
 Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié). Révision du 7 décembre 2026 (décision C8, REVENUE_SPECIFICATION.md section 12) : taxe de séjour calculée et commission TTC avancées en V0.2.9.3, avant le menu Revenus, pour que les indicateurs s'appuient sur le modèle définitif ; Revenus et indicateurs décalés en V0.2.9.4 et V0.2.9.5 ; l'ancien lot V0.2.9.5 (taxe automatique) est absorbé par V0.2.9.3.
@@ -31,8 +32,16 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - **0.2.9.2** — Détail financier, page `/reservations/:id/pricing`, versements multiples (remboursements négatifs), statuts financiers, avertissement de suppression si versements.
 - **0.2.9.3** — Taxe de séjour calculée (règles par année, plafond par personne et par nuit, exonérés), commission HT/TVA/TTC (taux TTC informatif), commission réelle TTC prioritaire avec théorique conservé ; format de données 6. Critères : cas réels Airbnb (201,54 €) et Booking (3,91 € ; 251,51 €) exacts ; tests complémentaires de la section 12.6 de la spécification.
 - **0.2.9.4** — Menu Revenus (navigation desktop/mobile vérifiée), filtres année/plateforme, modes activité/encaissements, barres sur 12 mois, répartition par plateforme, totaux toutes années (réalisé/futur) ; export CSV, impression et partage comme les autres sections, sans données personnelles inutiles. Graphiques SVG sans nouvelle dépendance, accessibles et imprimables. Commissions comptées TTC ; taxe de séjour jamais comptée dans les revenus.
-- **0.2.9.5** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs), carte « Taux d'occupation » de la Synthèse, onglet Comparaison des plateformes (tableau avec total, y compris plateformes désactivées avec historique), comparaison avec l'année précédente (années complètes, prévisions comprises, « — » si vide, décision V4) ; export, impression et partage.
-- **0.2.9.6** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
+- **0.2.9.5** — Harmonisation des filtres (demande du propriétaire, hors spécification) : listes déroulantes Plateforme et Statut, légende du calendrier.
+- **0.2.9.6** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs), carte « Taux d'occupation » de la Synthèse, onglet Comparaison des plateformes (tableau avec total, y compris plateformes désactivées avec historique), comparaison avec l'année précédente (années complètes, prévisions comprises, « — » si vide, décision V4) ; export, impression et partage.
+- **0.2.9.7** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
+
+## Lot en cours : V0.2.9.5 — harmonisation des filtres
+- [x] Demande du propriétaire lors de la recette de V0.2.9.4 ; décisions H1 à H7 validées le 2026-12-07 (PROJECT.md), lot séparé : indicateurs décalés en V0.2.9.6, recette finale en V0.2.9.7.
+- [x] 2c3300e — listes déroulantes Plateforme (commune) et Statut, légende du calendrier, filtres « Toutes » par défaut (corrige le masquage d'une plateforme ajoutée après le démarrage), ancien composant à cases supprimé.
+- [x] `npm run quality` (291 tests), `npm run test:browser` (52/52, axe-core sans violation sur 17 pages) ; styles : seules les vues Calendrier (écran et impression) et Réservations changent, 36 vues identiques sur 44.
+- [ ] Recette navigateur du propriétaire (RECETTE.md, section V0.2.9.5).
+- [ ] Validation du lot par le propriétaire.
 
 ## Lot terminé : V0.2.9.4
 - [x] Maquette et décisions R1 à R10 validées ; direction visuelle du propriétaire adaptée, décisions V1 à V7, option (a) : V0.2.9.4 puis V0.2.9.5 (2026-12-07, PROJECT.md).
@@ -224,5 +233,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Validation 0.2.9.2 et 0.2.9.3 | Recettes conformes selon le propriétaire. Maquette V0.2.9.4 (menu Revenus) soumise avant implémentation |
 | 2026-12-07 | Réalisation 0.2.9.4 | Décisions R1 à R10 et V1 à V7 (option a) ; trois commits poussés, version 0.2.9.4. 291 tests, 51 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-07 | Validation 0.2.9.4 | Recette conforme selon le propriétaire. Demande : filtres en listes déroulantes au Calendrier et aux Réservations, comme dans Revenus ; proposition soumise |
+| 2026-12-07 | Réalisation 0.2.9.5 | Décisions H1 à H7 ; lot séparé (indicateurs en V0.2.9.6, recette finale en V0.2.9.7) ; deux commits poussés, version 0.2.9.5. 291 tests, 52 contrôles navigateur. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

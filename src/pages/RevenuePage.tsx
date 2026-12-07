@@ -419,7 +419,7 @@ export function RevenuePage({
           <p className="muted">
             Le tableau comparatif des plateformes (réservations, nuits, chiffre d’affaires,
             commissions, revenus nets) et les indicateurs de performance arrivent avec la version
-            0.2.9.5. La répartition des revenus par plateforme figure dans la Synthèse.
+            0.2.9.6. La répartition des revenus par plateforme figure dans la Synthèse.
           </p>
         </SectionCard>
       )}
