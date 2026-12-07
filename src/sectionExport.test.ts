@@ -78,8 +78,10 @@ describe('montants financiers du détail (B7, V0.2.9.2)', () => {
     },
     payments: [{ id: 'a', date: '2026-11-15', amountCents: 20000, taxCents: 0, label: 'Acompte' }],
   };
+  // Suivi des versements activé (E1) : colonnes d'encaissement présentes.
+  const tracked = { ...defaults, trackPayments: true };
   const data = (r: (typeof seed)[0]) =>
-    bookingData('Détail', [r], '2026-12-03T18:30', undefined, true, defaults);
+    bookingData('Détail', [r], '2026-12-03T18:30', undefined, true, tracked);
 
   it('ajoute les montants au CSV, au format des tableurs français', () => {
     const [h, row] = csv(data(priced), true).split('\r\n');
@@ -99,5 +101,15 @@ describe('montants financiers du détail (B7, V0.2.9.2)', () => {
     expect(text).not.toContain('407,54');
     expect(text).not.toContain('Statut financier');
     expect(text).toContain('Note');
+  });
+});
+
+describe('suivi des versements désactivé (E1, V0.2.9.6)', () => {
+  it('retire les colonnes d’encaissement du CSV du détail', () => {
+    const d = bookingData('Détail', [seed[0]], '2026-12-03T18:30', undefined, true, defaults);
+    expect(d.headers.at(-1)).toBe('Revenu net attendu (€)');
+    expect(d.headers).not.toContain('Statut financier');
+    expect(d.rows[0].length).toBe(d.headers.length);
+    expect(shareText(d, true, defaults)).not.toContain('Revenu net attendu');
   });
 });

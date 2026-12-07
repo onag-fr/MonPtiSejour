@@ -92,6 +92,9 @@ export const defaults = {
   } as PricingDefaults,
   // Taxe de séjour par année d'application (C4, C6) ; valeurs locales à vérifier chaque année.
   touristTaxRules: structuredClone(INITIAL_TOURIST_TAX_RULES),
+  // Suivi des versements et encaissements (E1, V0.2.9.6) : désactivé par défaut, réactivable ;
+  // les versements saisis sont conservés et seulement masqués.
+  trackPayments: false,
   platforms: [
     {
       id: 'Airbnb',
@@ -163,6 +166,7 @@ export function validSettings(s: Settings) {
     validOptions(s.options) &&
     validPricingDefaults(s.pricing) &&
     validTouristTaxRules(s.touristTaxRules) &&
+    typeof s.trackPayments === 'boolean' &&
     Array.isArray(s.platforms) &&
     s.platforms.length <= LIMITS.platforms &&
     s.platforms.every(

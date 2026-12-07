@@ -22,8 +22,9 @@ import {
  *   défaut) ; aucune donnée existante n'est modifiée.
  * - 6 : taxe de séjour calculée et commission réelle TTC (V0.2.9.3, C3 à C6) : règles annuelles
  *   initiales (2026, à vérifier) ; tarifications existantes inchangées (taxe non recalculée).
+ * - 7 : réglage « Suivre les versements » (V0.2.9.6, E1, E2), désactivé ; versements conservés.
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 type Rec = Record<string, unknown>;
 export const isRecord = (v: unknown): v is Rec =>
@@ -104,6 +105,10 @@ const steps: Record<number, (d: Rec) => Rec> = {
         )
       : d.bookings,
   }),
+  6: (d) =>
+    isRecord(d.settings) && d.settings.trackPayments === undefined
+      ? { ...d, settings: { ...d.settings, trackPayments: false } }
+      : d,
   5: (d) => ({
     ...d,
     settings:

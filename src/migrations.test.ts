@@ -298,3 +298,30 @@ describe('format 6 : taxe de séjour calculée et commission TTC (V0.2.9.3)', ()
     expect(m.ok && (m.value.settings as typeof defaults).touristTaxRules.length).toBe(1);
   });
 });
+
+describe('format 7 : suivi des versements (V0.2.9.6, E1, E2)', () => {
+  it('ajoute le réglage désactivé sans toucher aux versements', () => {
+    const settings: Record<string, unknown> = structuredClone(defaults);
+    delete settings.trackPayments;
+    const payments = [{ id: 'p', date: '2026-12-01', amountCents: 100, taxCents: 0, label: '' }];
+    const d = {
+      schemaVersion: 6,
+      settings,
+      bookings: [{ ...legacyBooking(1), id: 'x', payments }],
+    };
+    const m = migrate(d);
+    if (!m.ok) throw Error(m.error);
+    expect((m.value.settings as typeof defaults).trackPayments).toBe(false);
+    expect((m.value.bookings as Record<string, unknown>[])[0].payments).toEqual(payments);
+    expect(d.settings).not.toHaveProperty('trackPayments');
+  });
+
+  it('conserve un réglage déjà présent', () => {
+    const m = migrate({
+      schemaVersion: 6,
+      settings: { ...structuredClone(defaults), trackPayments: true },
+      bookings: [],
+    });
+    expect(m.ok && (m.value.settings as typeof defaults).trackPayments).toBe(true);
+  });
+});

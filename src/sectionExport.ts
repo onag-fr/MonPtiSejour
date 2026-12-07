@@ -20,11 +20,10 @@ const FINANCE_HEADERS = [
   'Commission TTC (€)',
   'Taxe de séjour (€)',
   'Revenu net attendu (€)',
-  'Encaissé hors taxe (€)',
-  'Restant à encaisser (€)',
-  'Statut financier',
 ];
-function financeCells(r: Booking): string[] {
+/** Colonnes du suivi des versements (masquées si le suivi est désactivé, E1). */
+const PAYMENT_HEADERS = ['Encaissé hors taxe (€)', 'Restant à encaisser (€)', 'Statut financier'];
+function financeCells(r: Booking, trackPayments: boolean): string[] {
   const f = r.pricing ? computeStay(r, r.pricing) : null;
   const p = paymentSummary(r, r.pricing, r.payments);
   return [
@@ -34,9 +33,13 @@ function financeCells(r: Booking): string[] {
     amountCell(f?.commissionTotalCents ?? null),
     amountCell(f?.taxCents ?? null),
     amountCell(p.expectedCents),
-    amountCell(p.receivedCents),
-    amountCell(p.remainingCents),
-    FINANCIAL_STATUS_LABELS[p.status],
+    ...(trackPayments
+      ? [
+          amountCell(p.receivedCents),
+          amountCell(p.remainingCents),
+          FINANCIAL_STATUS_LABELS[p.status],
+        ]
+      : []),
   ];
 }
 /** Données d'export d'une section ; paramètres de l'hébergement explicites (AUD-09). */
@@ -57,7 +60,15 @@ export function bookingData(
     'Nuits',
     'Voyageurs',
     'Véhicules',
-    ...(detail ? ['Référence', 'Accueil', 'Note', ...FINANCE_HEADERS] : []),
+    ...(detail
+      ? [
+          'Référence',
+          'Accueil',
+          'Note',
+          ...FINANCE_HEADERS,
+          ...(s.trackPayments ? PAYMENT_HEADERS : []),
+        ]
+      : []),
   ];
   return {
     title,
@@ -72,10 +83,10 @@ export function bookingData(
       String(nights(r)),
       guests(r),
       vehicleLabel(r),
-      ...(detail ? [r.reference, r.welcome, r.notes, ...financeCells(r)] : []),
+      ...(detail ? [r.reference, r.welcome, r.notes, ...financeCells(r, s.trackPayments)] : []),
     ]),
     privateColumns: detail ? [8, 10] : [],
-    shareExcludedColumns: detail ? FINANCE_HEADERS.map((_, i) => 11 + i) : [],
+    shareExcludedColumns: detail ? headers.slice(11).map((_, i) => 11 + i) : [],
   };
 }
 /**

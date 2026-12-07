@@ -85,7 +85,8 @@ export function detailMonthlyData(
   context: string,
   year: number,
   activity: Amounts[],
-  collections: number[],
+  /** Encaissements par mois ; absents si le suivi des versements est désactivé (E1). */
+  collections?: number[],
 ): SectionData {
   const row = (label: string, a: Amounts, c: number) => [
     label,
@@ -93,7 +94,7 @@ export function detailMonthlyData(
     amountCell(a.commissionCents),
     amountCell(a.otherFeesCents),
     amountCell(a.netCents),
-    amountCell(c),
+    ...(collections ? [amountCell(c)] : []),
   ];
   const sum = activity.reduce(
     (t, a) => ({
@@ -113,11 +114,11 @@ export function detailMonthlyData(
       'Commissions TTC (€)',
       'Autres frais (€)',
       'Revenu net (€)',
-      'Encaissé hors taxe (€)',
+      ...(collections ? ['Encaissé hors taxe (€)'] : []),
     ],
     rows: [
-      ...activity.map((a, i) => row(`${MONTHS[i]} ${year}`, a, collections[i])),
-      row('Total', sum, total(collections)),
+      ...activity.map((a, i) => row(`${MONTHS[i]} ${year}`, a, collections?.[i] ?? 0)),
+      row('Total', sum, collections ? total(collections) : 0),
     ],
   };
 }
@@ -142,7 +143,13 @@ export function platformData(
 }
 
 /** Total des revenus toutes années : réalisé, futur (prévisions) et total. */
-export function allTimeData(title: string, context: string, s: AllTimeSummary): SectionData {
+export function allTimeData(
+  title: string,
+  context: string,
+  s: AllTimeSummary,
+  /** Lignes d'encaissement affichées si le suivi des versements est activé (E1). */
+  trackPayments = true,
+): SectionData {
   const line = (label: string, k: keyof Amounts) => [
     label,
     amountCell(s.realized[k]),
@@ -158,9 +165,13 @@ export function allTimeData(title: string, context: string, s: AllTimeSummary): 
       line('Commissions TTC', 'commissionCents'),
       line('Autres frais', 'otherFeesCents'),
       line('Revenu net', 'netCents'),
-      ['Encaissé hors taxe', '', '', amountCell(s.receivedCents)],
-      ['Restant à encaisser', '', '', amountCell(s.remainingCents)],
-      ['Trop-perçus', '', '', amountCell(s.overpaidCents)],
+      ...(trackPayments
+        ? [
+            ['Encaissé hors taxe', '', '', amountCell(s.receivedCents)],
+            ['Restant à encaisser', '', '', amountCell(s.remainingCents)],
+            ['Trop-perçus', '', '', amountCell(s.overpaidCents)],
+          ]
+        : []),
     ],
   };
 }

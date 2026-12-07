@@ -46,12 +46,13 @@ function Editor({ initial, today, save, onDirtyChange }: Props & { initial: Book
   const errors = [
     ...(draft.pricing ? pricingErrors(draft.pricing) : []).map(() => 'montants de la tarification'),
     ...(exemptError(draft) ? [exemptError(draft)] : []),
-    ...paymentErrors(payments),
+    // Versements masqués (E1) : conservés tels quels, non contrôlés ici.
+    ...(settings.trackPayments ? paymentErrors(payments) : []),
   ];
   const invalid = errors.length > 0;
   return (
     <>
-      <h1>Tarification et versements</h1>
+      <h1>{settings.trackPayments ? 'Tarification et versements' : 'Tarification'}</h1>
       <p className="muted">
         {draft.name.trim() || 'Sans nom'} · du {fmt(draft.start, true)} au {fmt(draft.end, true)}
       </p>
@@ -65,12 +66,14 @@ function Editor({ initial, today, save, onDirtyChange }: Props & { initial: Book
         }}
       >
         <PricingPanel r={draft} set={setDraft} settings={settings} today={today} review={[]} />
-        <PaymentsEditor
-          payments={payments}
-          summary={summary}
-          today={today}
-          onChange={(list) => setDraft({ ...draft, payments: list })}
-        />
+        {settings.trackPayments && (
+          <PaymentsEditor
+            payments={payments}
+            summary={summary}
+            today={today}
+            onChange={(list) => setDraft({ ...draft, payments: list })}
+          />
+        )}
         {invalid && (
           <div role="alert" className="error">
             À corriger avant l’enregistrement : {[...new Set(errors)].join(' ; ')}.

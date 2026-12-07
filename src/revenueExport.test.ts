@@ -147,3 +147,30 @@ describe('exports des indicateurs et de la comparaison (V0.2.9.6, I7)', () => {
     expect(csv(d, true)).not.toContain('Voyageur');
   });
 });
+
+describe('exports sans suivi des versements (E1)', () => {
+  it('omet la colonne et les lignes d’encaissement', () => {
+    const a = Array.from({ length: 12 }, () => ({
+      grossCents: 0,
+      commissionCents: 0,
+      otherFeesCents: 0,
+      netCents: 0,
+    }));
+    const d = detailMonthlyData('Détail', ctx, 2026, a);
+    expect(d.headers).not.toContain('Encaissé hors taxe (€)');
+    expect(d.rows[0].length).toBe(5);
+    const s = {
+      realized: a[0],
+      future: a[0],
+      receivedCents: 1,
+      remainingCents: 2,
+      overpaidCents: 0,
+    };
+    expect(allTimeData('Total', ctx, s, false).rows.map((r) => r[0])).toEqual([
+      'CA brut',
+      'Commissions TTC',
+      'Autres frais',
+      'Revenu net',
+    ]);
+  });
+});

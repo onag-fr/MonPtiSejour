@@ -503,6 +503,29 @@ try {
       `axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }).then((r) => r.violations.map((v) => v.id + ' ×' + v.nodes.length))`,
     );
   };
+  // Suivi des versements désactivé par défaut (E1) : section « Tarification », sans statut ni
+  // versements, Revenus sans mode Encaissements ; puis activation dans Paramètres → Tarification.
+  await goto(base + '/reservations/' + tarifId);
+  const offDetail = await flat();
+  await goto(base + '/revenue');
+  const offRevenue = await evaluate(
+    `({ mode: [...document.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Encaissements'), cards: document.querySelectorAll('.stat-card').length })`,
+  );
+  await goto(base + '/settings/pricing');
+  await click(
+    `[...document.querySelectorAll('label.pricing-check')].find((l) => l.innerText.includes('Suivre les versements')).querySelector('input')`,
+  );
+  await button('Enregistrer');
+  results.push({
+    ok:
+      offDetail.includes('Revenu net attendu : 401,00 €') &&
+      !offDetail.includes('En attente') &&
+      !offDetail.includes('Versements') &&
+      offDetail.includes('Modifier la tarification') &&
+      !offRevenue.mode &&
+      offRevenue.cards === 8,
+    text: `suivi des versements désactivé par défaut : détail sans statut ni versements, Revenus sans encaissements (${offRevenue.cards} cartes) ; puis activé`,
+  });
   await goto(base + '/reservations/' + tarifId);
   const detail = await flat();
   results.push({

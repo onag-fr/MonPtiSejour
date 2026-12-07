@@ -76,6 +76,21 @@ export function PricingSettings({ s, change }: RubricProps) {
           </SettingsField>
         </div>
       </InfoPanel>
+      <InfoPanel title="Suivi des versements" icon="info">
+        <label className="pricing-check">
+          <input
+            type="checkbox"
+            checked={s.trackPayments}
+            onChange={(e) => change('trackPayments', e.target.checked)}
+          />{' '}
+          Suivre les versements et les encaissements
+        </label>
+        <p className="muted">
+          Décoché : pas de saisie des versements, ni de statut financier, d’encaissé ou de restant à
+          encaisser ; les revenus d’activité restent calculés. Les versements déjà saisis sont
+          conservés et réapparaissent si le suivi est réactivé.
+        </p>
+      </InfoPanel>
       <InfoPanel title="Commissions des plateformes" icon="info">
         <p className="muted">
           Taux estimé sur le chiffre d’affaires du séjour (nuitées, ménage et prestations), en

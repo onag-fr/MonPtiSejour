@@ -462,3 +462,11 @@ describe('taxe de séjour et commission TTC (format 6, V0.2.9.3)', () => {
     ]);
   });
 });
+
+describe('réglage « Suivre les versements » (E1)', () => {
+  it('exige un booléen', () => {
+    const bad = (v: unknown) =>
+      validateData({ settings: { ...defaults, trackPayments: v }, bookings: [] }).errors.length > 0;
+    expect([bad(true), bad(false), bad('oui'), bad(undefined)]).toEqual([false, false, true, true]);
+  });
+});

@@ -99,12 +99,16 @@ export function ReservationDetailPage({
           {!selected.optionIds?.length && <p className="muted">Aucune option sélectionnée.</p>}
         </InfoPanel>
         {/* Tarification et versements en lecture seule (V0.2.9.2) ; modification sur la page dédiée. */}
-        <InfoPanel title="Tarification et versements" icon="pricing">
+        <InfoPanel
+          title={config.trackPayments ? 'Tarification et versements' : 'Tarification'}
+          icon="pricing"
+        >
           <p className="pricing-net">
             <b>Revenu net attendu :</b>{' '}
             {summary.expectedCents === null ? 'non renseigné' : formatEuros(summary.expectedCents)}
           </p>
-          <PaymentTotals summary={summary} />
+          {/* Suivi des versements désactivé (E1) : ni statut, ni encaissé, ni versements. */}
+          {config.trackPayments && <PaymentTotals summary={summary} />}
           {selected.pricing && finance ? (
             <>
               <p className="muted">
@@ -129,8 +133,8 @@ export function ReservationDetailPage({
           ) : (
             <p className="muted">Tarification non renseignée.</p>
           )}
-          <h4 className="payment-list-title">Versements</h4>
-          {payments.length ? (
+          {config.trackPayments && <h4 className="payment-list-title">Versements</h4>}
+          {!config.trackPayments ? null : payments.length ? (
             <ul className="payment-list">
               {payments.map((x) => (
                 <li key={x.id}>
@@ -147,7 +151,9 @@ export function ReservationDetailPage({
             <p className="muted">Aucun versement.</p>
           )}
           <button type="button" onClick={() => onEditPricing(selected)}>
-            Modifier la tarification et les versements
+            {config.trackPayments
+              ? 'Modifier la tarification et les versements'
+              : 'Modifier la tarification'}
           </button>
         </InfoPanel>
         <InfoPanel title="Informations complémentaires" icon="notes">

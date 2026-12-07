@@ -95,7 +95,10 @@ export function RevenuePage({
 }) {
   const settings = useSettings();
   const navigate = useNavigate();
-  const { year, platform, mode } = filters;
+  const { year, platform } = filters;
+  // Suivi des versements désactivé (E1) : activité seule, encaissements masqués.
+  const track = settings.trackPayments;
+  const mode: RevenueMode = track ? filters.mode : 'activity';
   const years = revenueYears(bookings, Number(today.slice(0, 4)));
   const platformLabel =
     platform === null ? 'Toutes les plateformes' : platformName(platform, settings);
@@ -142,22 +145,24 @@ export function RevenuePage({
           onChange={(v) => set({ platform: v })}
           bookings={bookings}
         />
-        <div className="field">
-          <span id="revenue-mode">Mode</span>
-          <div className="reservation-filters" role="group" aria-labelledby="revenue-mode">
-            {(['activity', 'collections'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={mode === m ? 'active' : ''}
-                aria-pressed={mode === m}
-                onClick={() => set({ mode: m })}
-              >
-                {m === 'activity' ? 'Activité' : 'Encaissements'}
-              </button>
-            ))}
+        {track && (
+          <div className="field">
+            <span id="revenue-mode">Mode</span>
+            <div className="reservation-filters" role="group" aria-labelledby="revenue-mode">
+              {(['activity', 'collections'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={mode === m ? 'active' : ''}
+                  aria-pressed={mode === m}
+                  onClick={() => set({ mode: m })}
+                >
+                  {m === 'activity' ? 'Activité' : 'Encaissements'}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
       {/* Pas de balise nav : son style mobile est celui de la barre de navigation principale. */}
       <div
@@ -271,18 +276,26 @@ export function RevenuePage({
                   previous: prev.revparCents,
                   change: relativeChange(ind.revparCents, prev.revparCents),
                 },
-                { label: 'Encaissé hors taxe (€)', kind: 'cents', current: ind.receivedCents },
-                {
-                  label: 'Restant à encaisser, toutes années (€)',
-                  kind: 'cents',
-                  current: allTime.remainingCents,
-                },
+                ...(track
+                  ? ([
+                      {
+                        label: 'Encaissé hors taxe (€)',
+                        kind: 'cents',
+                        current: ind.receivedCents,
+                      },
+                      {
+                        label: 'Restant à encaisser, toutes années (€)',
+                        kind: 'cents',
+                        current: allTime.remainingCents,
+                      },
+                    ] as const)
+                  : []),
                 { label: 'Revenus futurs (€)', kind: 'cents', current: ind.futureNetCents },
                 { label: 'Séjours à venir', kind: 'count', current: ind.futureStays },
               ],
             )}
           >
-            <div className="month-stats revenue-stats revenue-stats-5">
+            <div className={'month-stats revenue-stats' + (track ? ' revenue-stats-5' : '')}>
               <StatCard
                 value={money(ind.adrCents)}
                 label="Prix moyen par nuit"
@@ -308,12 +321,14 @@ export function RevenuePage({
                   <Delta change={relativeChange(ind.revparCents, prev.revparCents)} year={year} />
                 }
               />
-              <StatCard
-                value={formatEuros(ind.receivedCents)}
-                label={`Encaissé ${year} (hors taxe)`}
-                icon="coins"
-                detail={`Restant à encaisser : ${formatEuros(allTime.remainingCents)} (toutes années)`}
-              />
+              {track && (
+                <StatCard
+                  value={formatEuros(ind.receivedCents)}
+                  label={`Encaissé ${year} (hors taxe)`}
+                  icon="coins"
+                  detail={`Restant à encaisser : ${formatEuros(allTime.remainingCents)} (toutes années)`}
+                />
+              )}
               <StatCard
                 value={formatEuros(ind.futureNetCents)}
                 label={`Revenus futurs ${year}`}
@@ -443,7 +458,7 @@ export function RevenuePage({
               revenueContext(period, platformLabel),
               year,
               activity,
-              collections,
+              track ? collections : undefined,
             );
             return (
               <SectionCard title={`Détail mensuel ${year}`} data={d}>
@@ -472,7 +487,7 @@ export function RevenuePage({
                             m.commissionCents,
                             m.otherFeesCents,
                             m.netCents,
-                            collections[i],
+                            ...(track ? [collections[i]] : []),
                           ],
                         })),
                         {
@@ -482,7 +497,7 @@ export function RevenuePage({
                             commissions,
                             total(activity.map((m) => m.otherFeesCents)),
                             net,
-                            received,
+                            ...(track ? [received] : []),
                           ],
                         },
                       ].map((r, i) => (
@@ -505,6 +520,7 @@ export function RevenuePage({
               'Total des revenus — toutes années',
               revenueContext('Toutes années', platformLabel),
               allTime,
+              track,
             )}
           >
             <div
@@ -538,17 +554,21 @@ export function RevenuePage({
                       <td>{formatEuros(allTime.realized[k] + allTime.future[k])}</td>
                     </tr>
                   ))}
-                  <tr>
-                    <th scope="row">Encaissé hors taxe</th>
-                    <td colSpan={2} />
-                    <td>{formatEuros(allTime.receivedCents)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Restant à encaisser</th>
-                    <td colSpan={2} />
-                    <td>{formatEuros(allTime.remainingCents)}</td>
-                  </tr>
-                  {allTime.overpaidCents > 0 && (
+                  {track && (
+                    <tr>
+                      <th scope="row">Encaissé hors taxe</th>
+                      <td colSpan={2} />
+                      <td>{formatEuros(allTime.receivedCents)}</td>
+                    </tr>
+                  )}
+                  {track && (
+                    <tr>
+                      <th scope="row">Restant à encaisser</th>
+                      <td colSpan={2} />
+                      <td>{formatEuros(allTime.remainingCents)}</td>
+                    </tr>
+                  )}
+                  {track && allTime.overpaidCents > 0 && (
                     <tr>
                       <th scope="row">Trop-perçus</th>
                       <td colSpan={2} />
@@ -560,8 +580,10 @@ export function RevenuePage({
             </div>
             <p className="muted">
               Réalisé : nuits passées ; futur : nuits à venir. Les revenus futurs sont des
-              prévisions, pas des versements. Le restant à encaisser ne compte que les réservations
-              dont le revenu attendu est connu ; la taxe de séjour n’est jamais comptée.
+              prévisions, pas des versements.
+              {track &&
+                ' Le restant à encaisser ne compte que les réservations dont le revenu attendu est connu.'}{' '}
+              La taxe de séjour n’est jamais comptée.
             </p>
           </SectionCard>
           {(() => {
