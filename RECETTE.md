@@ -253,3 +253,21 @@ Contrôles automatiques préalables : `npm run quality` (239 tests), `npm run te
 - Détail d’une réservation tarifiée : section « Tarification » en lecture seule, « Revenu net attendu » en tête, synthèse identique au formulaire ; réservation sans tarification : « Non renseignée ». L’impression du détail n’inclut pas encore la tarification (V0.2.9.2).
 - Cliquer sur le logo du bandeau depuis n’importe quelle page : retour à l’Accueil (confirmation si une saisie n’est pas enregistrée) ; au clavier, le logo reçoit le focus.
 - Ordinateur et smartphone : section lisible ; les autres écrans ne changent pas (Accueil, Calendrier, liste, autres rubriques des Paramètres), hormis le logo devenu cliquable.
+
+## V0.2.9.2 — Versements et statuts financiers
+
+Contrôles automatiques préalables : `npm run quality` (253 tests), `npm run test:browser` (47 contrôles).
+
+- Faire une sauvegarde avant de lancer la version (conversion au format 5). Les réservations existantes et leur tarification sont conservées.
+- Détail d’une réservation tarifée : section « Tarification et versements » : revenu net attendu, statut « En attente », encaissé 0,00 €, restant égal au revenu net ; « Synthèse du séjour » se déplie ; « Aucun versement ».
+- « Modifier la tarification et les versements » : page dédiée ; « + Ajouter un versement » propose le restant à encaisser et la date du jour.
+- Exemple (Booking jeudi → dimanche, 407,54 €) : acompte de 200 € → « Partiellement encaissé », restant 207,54 € ; second versement de 207,54 € → « Encaissé », restant 0,00 €.
+- Remboursement : saisir « -50 » sans motif → message et Enregistrer désactivé ; avec motif → statut « Partiellement encaissé », restant 50,00 €. Versement supérieur au restant → « Trop-perçu » avec avertissement.
+- Taxe collectée par l’hébergeur avec un montant : versement taxe incluse (« Dont taxe de séjour ») ; encaissé hors taxe sans la taxe ; écart de taxe signalé une fois le séjour encaissé.
+- Cocher « Saisir le montant réel de la TVA sur commission » : le montant saisi remplace le calcul dans la synthèse.
+- Quitter la page avec des modifications : confirmation ; Enregistrer : retour au détail, versements listés.
+- Impression du détail : tarification, synthèse (même repliée) et versements inclus. CSV du détail : colonnes CA brut, commission, TVA, revenu net, encaissé, restant, statut. Partage : aucun montant.
+- Supprimer une réservation avec versements : la confirmation indique leur nombre et le montant encaissé ; annuler ne supprime rien.
+- Réservation sans tarification : statut « Non renseigné », versements possibles.
+- Sauvegarde puis restauration : versements conservés ; restauration d’une ancienne sauvegarde (formats 1 à 4) acceptée.
+- Ordinateur et smartphone : page et détail lisibles ; la liste des réservations, l’Accueil, le Calendrier et les Paramètres ne changent pas.

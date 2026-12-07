@@ -204,3 +204,14 @@ Recette : RECETTE.md, section V0.2.9.0.
 - Le logo du bandeau ramène à l’Accueil.
 
 Recette : RECETTE.md, section V0.2.9.1.
+
+## V0.2.9.2 — Versements et statuts financiers
+
+- Nouvelle page « Tarification et versements », ouverte depuis le détail d’une réservation : modification de la tarification seule et saisie des versements (date, montant, part de taxe de séjour, libellé). Un remboursement se saisit en négatif avec son motif.
+- Statut financier calculé : Non renseigné, En attente, Partiellement encaissé, Encaissé, Trop-perçu ; encaissé hors taxe et restant à encaisser ; écart de taxe signalé.
+- Montant réel de la TVA sur commission saisissable (facture mensuelle).
+- Détail de la réservation : section « Tarification et versements » en lecture seule, incluse à l’impression ; montants dans le CSV du détail, jamais dans le partage.
+- La confirmation de suppression signale les versements de la réservation.
+- Format de données 5 : conversion automatique sans perte.
+
+Recette : RECETTE.md, section V0.2.9.2.

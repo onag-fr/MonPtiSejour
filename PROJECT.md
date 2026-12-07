@@ -15,6 +15,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - Extension du périmètre décidée le 6 décembre 2026 : tarification, revenus et encaissements (V0.2.9.x, voir REVENUE_SPECIFICATION.md et la section dédiée ci-dessous), avant le backend.
 - V0.2.9.0 : fondations financières (format de données 3, moteur de calcul en centimes, rubrique « Tarification », modèle compatible Azure Table Storage) validée le 7 décembre 2026.
 - V0.2.9.1 : section Tarification du formulaire de réservation (deux modes, montants calculés ou saisis, synthèse du séjour, instantané, taxe manuelle) réalisée le 7 décembre 2026 ; corrections après recette (TVA sur commission et format de données 4, tarification dans le détail, logo vers l'Accueil) ; validée le 7 décembre 2026.
+- V0.2.9.2 : versements et statuts financiers (format de données 5), page « Tarification et versements », détail financier, montants dans le CSV du détail, avertissement de suppression ; réalisée le 7 décembre 2026, recette du propriétaire en attente.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, horloge réelle de l'hébergement (Europe/Paris) et installation vide ; mode démonstration séparé (`npm run dev:demo`) ; pas encore d'API ni d'authentification (voir CONFIDENTIALITE.md).
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 
@@ -53,6 +54,16 @@ Décisions du propriétaire (7 décembre 2026, recette V0.2.9.1) :
 - A14 : TVA sur la commission déduite du revenu net (revenu net = CA brut − commission HT − TVA sur commission − autres frais) ; montant = taux × commission HT (calculée ou saisie), arrondi au centime (0,5 vers le haut) ; taux par plateforme dans Paramètres → Tarification (20 % Airbnb et Booking, 0 % Direct, à vérifier ; non renseigné pour une plateforme ajoutée), instantané modifiable dans chaque réservation ; 0 % si la TVA est récupérée. Format de données 4 : tarifications existantes avec TVA non renseignée (incomplètes, revenu calculé sans TVA). Exemple : 497 € / 74,55 € / 14,91 € / 407,54 €. Écart possible de quelques centimes avec une facture mensuelle ; saisie du montant réel en V0.2.9.2.
 - Détail de la réservation : section Tarification en lecture seule avec le revenu net attendu (anticipation partielle de V0.2.9.2) ; impression, CSV et partage inchangés jusqu'en V0.2.9.2.
 - Logo du bandeau : lien vers l'Accueil.
+
+Décisions du propriétaire (7 décembre 2026, V0.2.9.2) :
+- B1 : versements rangés dans la réservation (format 5, 100 au plus) ; une entité par versement côté Azure Table Storage.
+- B2 : versement = date réelle, montant signé (remboursement négatif), part de taxe de séjour incluse de même signe et au plus égale au montant, libellé facultatif, motif obligatoire pour un remboursement.
+- B3 : statut = encaissé hors taxe (montants − parts de taxe) comparé au revenu net attendu ; restant = attendu − encaissé ; écart de taxe signalé (hébergeur collecteur) sans changer le statut.
+- B4 : montant réel de la TVA sur commission saisissable, prioritaire sur le calcul.
+- B5 : détail en lecture seule ; modification sur la page dédiée ; pas de versement dans le formulaire de création.
+- B6 : pas de statut financier dans la liste des réservations (menu Revenus en V0.2.9.3).
+- B7 : impression du détail avec tarification et versements ; CSV du détail avec les montants ; partage sans montants.
+- B8 : la confirmation de suppression signale les versements, supprimés avec la réservation.
 
 ### Règles de configuration initiale
 Les Chambres des Secrets : capacité 8 adultes/enfants au total, 7 adultes maximum, bébé compté séparément ; nombre de véhicules facultatif, zéro distinct d'inconnu. Arrivée 16 h, départ 11 h par défaut, horaires personnalisables par pas de 15 minutes ; durée minimale initiale 2 nuits. Ces valeurs sont configurables, pas des invariants universels. Les réservations historiques doivent rester lisibles après modification des paramètres.
