@@ -1,5 +1,5 @@
 import { type Booking, endOf, fmt, nights, people, startOf, validDate, validTime } from './domain';
-import type { BookingPricing } from './finance';
+import { type Payment, type BookingPricing } from './finance';
 import {
   defaults,
   validRateBp,
@@ -89,6 +89,14 @@ function pickBooking(r: Record<string, unknown>): Booking {
   if ('vehicleCount' in r) b.vehicleCount = r.vehicleCount as number | null | undefined;
   if ('optionIds' in r) b.optionIds = [...(r.optionIds as string[])];
   if (r.pricing !== undefined) b.pricing = pickPricing(r.pricing as BookingPricing);
+  if (r.payments !== undefined)
+    b.payments = (r.payments as Payment[]).map(({ id, date, amountCents, taxCents, label }) => ({
+      id,
+      date,
+      amountCents,
+      taxCents,
+      label,
+    }));
   return b;
 }
 
@@ -111,6 +119,8 @@ const PRICING_KEYS = [
   'commissionSource',
   'commissionVatBp',
   'commissionVatSource',
+  'commissionVatCents',
+  'commissionVatAmountSource',
   'taxStatus',
   'taxCents',
   'taxCollector',
@@ -133,6 +143,7 @@ export function pricingErrors(p: unknown): string[] {
     'actualNightsCents',
     'cleaningCents',
     'commissionCents',
+    'commissionVatCents',
     'taxCents',
   ])
     if (!amount(p[k], true)) e.push(`montant « ${k} » invalide`);
@@ -145,6 +156,7 @@ export function pricingErrors(p: unknown): string[] {
     'commissionRateSource',
     'commissionSource',
     'commissionVatSource',
+    'commissionVatAmountSource',
   ])
     if (!oneOf(p[k], ['auto', 'manual'])) e.push(`origine « ${k} » invalide`);
   if (!oneOf(p.discountKind, ['none', 'percent', 'amount'])) e.push('type de remise invalide');
@@ -163,9 +175,42 @@ export function pricingErrors(p: unknown): string[] {
   return e;
 }
 
+/** Contrôle des versements d'une réservation (V0.2.9.2, B2) ; liste des anomalies. */
+export function paymentErrors(list: unknown): string[] {
+  if (!Array.isArray(list)) return ['versements invalides'];
+  if (list.length > LIMITS.payments) return [`trop de versements (${LIMITS.payments} maximum)`];
+  const e: string[] = [];
+  const ids = new Set<unknown>();
+  list.forEach((x, i) => {
+    const n = `versement n° ${i + 1}`;
+    if (!isRecord(x)) return e.push(`${n} invalide`);
+    if (typeof x.id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(x.id) || x.id.length > LIMITS.id)
+      e.push(`${n} : identifiant invalide`);
+    else if (ids.has(x.id)) e.push(`${n} : identifiant en double`);
+    ids.add(x.id);
+    if (typeof x.date !== 'string' || !validDate(x.date)) e.push(`${n} : date invalide`);
+    const a = x.amountCents,
+      t = x.taxCents;
+    const signed = (v: unknown) =>
+      Number.isInteger(v) && Math.abs(v as number) <= LIMITS.amountCents;
+    if (!signed(a) || a === 0) e.push(`${n} : montant invalide ou nul`);
+    if (!signed(t)) e.push(`${n} : part de taxe invalide`);
+    else if (
+      signed(a) &&
+      ((t as number) * (a as number) < 0 || Math.abs(t as number) > Math.abs(a as number))
+    )
+      e.push(`${n} : part de taxe incohérente avec le montant`);
+    if (typeof x.label !== 'string' || x.label.length > LIMITS.paymentLabel)
+      e.push(`${n} : libellé invalide`);
+    else if ((a as number) < 0 && !x.label.trim()) e.push(`${n} : motif du remboursement manquant`);
+  });
+  return e;
+}
+
 function bookingErrors(r: Record<string, unknown>, s: Settings): string[] {
   const e: string[] = [];
   if (r.pricing !== undefined) e.push(...pricingErrors(r.pricing));
+  if (r.payments !== undefined) e.push(...paymentErrors(r.payments));
   if (typeof r.id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(r.id) || r.id.length > LIMITS.id)
     e.push('identifiant invalide');
   for (const [k, max] of Object.entries(BOOKING_TEXT)) {

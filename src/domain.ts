@@ -1,5 +1,5 @@
 import { minutesBetween } from './clock';
-import type { BookingPricing } from './finance';
+import type { BookingPricing, Payment } from './finance';
 import { defaults, validOptionIds, type Settings } from './settings';
 export type Platform = string;
 export interface Booking {
@@ -20,6 +20,8 @@ export interface Booking {
   optionIds?: string[];
   /** Tarification (V0.2.9.0) ; absente : statut financier « Non renseigné ». */
   pricing?: BookingPricing;
+  /** Versements reçus (V0.2.9.2) ; absents : aucun versement. */
+  payments?: Payment[];
 }
 export const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

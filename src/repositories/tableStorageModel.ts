@@ -2,8 +2,8 @@
  * Correspondance entre les données de l'application et des entités Azure Table Storage
  * (préparation du backend V0.3.x, V0.2.9.0). Aucune connexion à Azure : fonctions pures, testées
  * contre les contraintes du service. Une entité par objet dans la partition de l'hébergement :
- * paramètres (RowKey « settings ») et réservations (RowKey « booking_<id> »). Les versements
- * (V0.2.9.2) suivront le même principe (une entité par versement).
+ * paramètres (RowKey « settings »), réservations (RowKey « booking_<id> ») et versements (RowKey
+ * « payment_<id réservation>_<id versement> », V0.2.9.2), rattachés par la propriété bookingId.
  *
  * Contraintes vérifiées : clés sans « / \ # ? » ni caractère de contrôle (1 Kio maximum),
  * propriétés plates (texte, nombre, booléen), 252 propriétés au plus, texte limité à 64 Kio
@@ -12,7 +12,7 @@
  */
 import type { Data } from '../dataContent';
 import type { Booking } from '../domain';
-import type { BookingPricing } from '../finance';
+import type { BookingPricing, Payment } from '../finance';
 import type { Settings } from '../settings';
 
 export type EntityValue = string | number | boolean;
@@ -71,6 +71,7 @@ const compact = (o: Record<string, unknown>) =>
 const SETTINGS_ROW = 'settings';
 const BOOKING_PREFIX = 'booking_';
 const PRICING_PREFIX = 'pricing_';
+const PAYMENT_PREFIX = 'payment_';
 
 function settingsEntity(s: Settings, partition: string): TableEntity {
   const { logo, platforms, options, pricing, ...scalars } = s;
@@ -89,8 +90,23 @@ function settingsEntity(s: Settings, partition: string): TableEntity {
   };
 }
 
+/** Un versement par entité ; position conservée pour restituer l'ordre de saisie. */
+function paymentEntities(b: Booking, partition: string): TableEntity[] {
+  return (b.payments ?? []).map((x, position) => ({
+    PartitionKey: partition,
+    RowKey: PAYMENT_PREFIX + b.id + '_' + x.id,
+    bookingId: b.id,
+    paymentId: x.id,
+    position,
+    date: x.date,
+    amountCents: x.amountCents,
+    taxCents: x.taxCents,
+    label: x.label,
+  }));
+}
+
 function bookingEntity(b: Booking, partition: string): TableEntity {
-  const { id, optionIds, pricing, ...scalars } = b;
+  const { id, optionIds, pricing, payments: _payments, ...scalars } = b;
   return {
     PartitionKey: partition,
     RowKey: BOOKING_PREFIX + id,
@@ -109,7 +125,10 @@ function bookingEntity(b: Booking, partition: string): TableEntity {
 export function toEntities(data: Data, partition: string): TableEntity[] {
   return [
     settingsEntity(data.settings, partition),
-    ...data.bookings.map((b) => bookingEntity(b, partition)),
+    ...data.bookings.flatMap((b) => [
+      bookingEntity(b, partition),
+      ...paymentEntities(b, partition),
+    ]),
   ];
 }
 
@@ -122,6 +141,7 @@ const PRICING_NULLABLE = [
   'commissionRateBp',
   'commissionCents',
   'commissionVatBp',
+  'commissionVatCents',
   'taxCents',
   'taxCollector',
 ];
@@ -152,6 +172,21 @@ export function fromEntities(entities: TableEntity[], logo = ''): Data {
       cleaningCents: nullable(pricing_cleaningCents),
     },
   } as unknown as Settings;
+  const payments = new Map<string, { position: number; payment: Payment }[]>();
+  for (const e of entities.filter((x) => x.RowKey.startsWith(PAYMENT_PREFIX))) {
+    const list = payments.get(String(e.bookingId)) ?? [];
+    list.push({
+      position: Number(e.position),
+      payment: {
+        id: String(e.paymentId),
+        date: String(e.date),
+        amountCents: Number(e.amountCents),
+        taxCents: Number(e.taxCents),
+        label: e.label === undefined ? '' : String(e.label),
+      },
+    });
+    payments.set(String(e.bookingId), list);
+  }
   const bookings = entities
     .filter((e) => e.RowKey.startsWith(BOOKING_PREFIX))
     .map((e) => {
@@ -163,12 +198,17 @@ export function fromEntities(entities: TableEntity[], logo = ''): Data {
         else fields[k] = v;
       if (hasPricing)
         for (const k of PRICING_NULLABLE) pricing[k] = nullable(pricing[k] as EntityValue);
+      const id = RowKey.slice(BOOKING_PREFIX.length);
+      const own = payments.get(id);
       return {
-        id: RowKey.slice(BOOKING_PREFIX.length),
+        id,
         ...fields,
         vehicleCount: nullable(fields.vehicleCount as EntityValue),
         ...(optionIdsJson !== undefined ? { optionIds: JSON.parse(String(optionIdsJson)) } : {}),
         ...(hasPricing ? { pricing: pricing as unknown as BookingPricing } : {}),
+        ...(own
+          ? { payments: own.sort((a, b) => a.position - b.position).map((x) => x.payment) }
+          : {}),
       } as Booking;
     });
   return { settings, bookings };

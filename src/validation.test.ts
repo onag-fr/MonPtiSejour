@@ -250,6 +250,8 @@ describe('tarification (format 3, V0.2.9.0)', () => {
     commissionSource: 'manual',
     commissionVatBp: 2000,
     commissionVatSource: 'auto',
+    commissionVatCents: null,
+    commissionVatAmountSource: 'auto',
     taxStatus: 'amount',
     taxCents: 1518,
     taxCollector: 'host',
@@ -310,5 +312,46 @@ describe('tarification (format 3, V0.2.9.0)', () => {
       commissionRateBp: 1550,
       taxCollector: null,
     });
+  });
+});
+
+describe('versements (format 5, V0.2.9.2)', () => {
+  const ok = [
+    { id: 'p1', date: '2026-11-15', amountCents: 20000, taxCents: 0, label: 'Acompte' },
+    { id: 'p2', date: '2027-01-05', amountCents: -5000, taxCents: -100, label: 'Geste commercial' },
+  ];
+
+  it('conserve des versements valides et retire les champs inconnus', () => {
+    const r = validateData(withBooking({ payments: ok.map((x) => ({ ...x, inconnu: 1 })) }));
+    expect(r.errors).toEqual([]);
+    expect(r.data?.bookings[5].payments).toEqual(ok);
+    expect(r.data?.bookings[0]).not.toHaveProperty('payments');
+  });
+
+  it('refuse des versements incohérents', () => {
+    const cases: [string, unknown, string][] = [
+      ['liste', 'aucun', 'versements invalides'],
+      ['élément', [null], 'versement n° 1 invalide'],
+      ['identifiant', [{ ...ok[0], id: 'a b' }], 'identifiant invalide'],
+      ['doublon', [ok[0], { ...ok[1], id: 'p1' }], 'identifiant en double'],
+      ['date', [{ ...ok[0], date: '2026-02-30' }], 'date invalide'],
+      ['montant nul', [{ ...ok[0], amountCents: 0 }], 'montant invalide ou nul'],
+      ['montant décimal', [{ ...ok[0], amountCents: 1.5 }], 'montant invalide'],
+      ['taxe', [{ ...ok[0], taxCents: 'x' }], 'part de taxe invalide'],
+      ['taxe de signe opposé', [{ ...ok[0], taxCents: -1 }], 'part de taxe incohérente'],
+      ['taxe supérieure', [{ ...ok[0], taxCents: 20001 }], 'part de taxe incohérente'],
+      ['libellé', [{ ...ok[0], label: 'l'.repeat(LIMITS.paymentLabel + 1) }], 'libellé invalide'],
+      ['motif', [{ ...ok[1], label: ' ' }], 'motif du remboursement manquant'],
+      [
+        'nombre',
+        Array.from({ length: LIMITS.payments + 1 }, (_, i) => ({ ...ok[0], id: 'p' + i })),
+        'trop de versements',
+      ],
+    ];
+    for (const [label, payments, message] of cases) {
+      const r = validateData(withBooking({ payments }));
+      expect(r.data, label).toBeUndefined();
+      expect(r.errors.join(' '), label).toContain(message);
+    }
   });
 });

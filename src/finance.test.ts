@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type BookingPricing, computeStay, monthlyShares, stayNights } from './finance';
+import {
+  type BookingPricing,
+  type Payment,
+  computeStay,
+  monthlyShares,
+  paymentSummary,
+  stayNights,
+} from './finance';
 
 /**
  * Tarification automatique aux valeurs initiales indicatives (129 / 149 / 70 €, 15 %), sans TVA
@@ -24,6 +31,8 @@ const pricing = (o: Partial<BookingPricing> = {}): BookingPricing => ({
   commissionSource: 'auto',
   commissionVatBp: 0,
   commissionVatSource: 'auto',
+  commissionVatCents: null,
+  commissionVatAmountSource: 'auto',
   taxStatus: 'unknown',
   taxCents: null,
   taxCollector: null,
@@ -241,5 +250,104 @@ describe('répartition mensuelle (A1, §7)', () => {
   it('ne répartit rien si la tarification est incomplète ou le séjour vide', () => {
     expect(monthlyShares(stay, pricing({ cleaningCents: null }))).toBeNull();
     expect(monthlyShares({ start: '2026-12-10', end: '2026-12-10' }, pricing())).toBeNull();
+  });
+});
+
+describe('montant réel de la TVA sur commission (B4)', () => {
+  it('remplace le calcul par le montant saisi', () => {
+    const f = computeStay(
+      stay,
+      pricing({
+        commissionVatBp: 2000,
+        commissionVatAmountSource: 'manual',
+        commissionVatCents: 1500,
+      }),
+    );
+    expect([f.commissionVatCents, f.netCents, f.missing]).toEqual([1500, 40745, []]);
+  });
+
+  it('montant saisi vide : tarification incomplète', () => {
+    const f = computeStay(stay, pricing({ commissionVatAmountSource: 'manual' }));
+    expect(f.missing).toEqual(['TVA sur commission']);
+  });
+});
+
+describe('versements et statut financier (A9, A10, B3)', () => {
+  // Exemple de contrôle : revenu net attendu 407,54 € (TVA 20 %), taxe collectée par la plateforme.
+  const priced = pricing({ commissionVatBp: 2000, taxCollector: 'platform' });
+  const pay = (amountCents: number, o: Partial<Payment> = {}): Payment => ({
+    id: 'p' + amountCents,
+    date: '2027-01-05',
+    amountCents,
+    taxCents: 0,
+    label: '',
+    ...o,
+  });
+
+  it('enchaîne En attente, Partiellement encaissé, Encaissé et Trop-perçu', () => {
+    const s = (list: Payment[]) => paymentSummary(stay, priced, list);
+    expect(s([])).toMatchObject({ status: 'pending', expectedCents: 40754, remainingCents: 40754 });
+    expect(s([pay(20000)])).toMatchObject({
+      status: 'partial',
+      receivedCents: 20000,
+      remainingCents: 20754,
+    });
+    expect(s([pay(20000), pay(20754)])).toMatchObject({
+      status: 'paid',
+      remainingCents: 0,
+      warnings: [],
+    });
+    const over = s([pay(50000)]);
+    expect([over.status, over.remainingCents]).toEqual(['overpaid', -9246]);
+    expect(over.warnings).toEqual(['montant encaissé supérieur au revenu net attendu']);
+  });
+
+  it('déduit les remboursements et ne compte jamais la taxe comme revenu', () => {
+    const r = paymentSummary(stay, priced, [pay(40754), pay(-5000, { label: 'Geste commercial' })]);
+    expect([r.status, r.receivedCents, r.remainingCents]).toEqual(['partial', 35754, 5000]);
+    expect(paymentSummary(stay, priced, [pay(100), pay(-100)]).status).toBe('pending');
+    const host = pricing({
+      commissionVatBp: 2000,
+      taxCollector: 'host',
+      taxStatus: 'amount',
+      taxCents: 1518,
+    });
+    const paid = paymentSummary(stay, host, [pay(40754 + 1518, { taxCents: 1518 })]);
+    expect([paid.status, paid.receivedCents, paid.taxReceivedCents, paid.warnings]).toEqual([
+      'paid',
+      40754,
+      1518,
+      [],
+    ]);
+  });
+
+  it('signale les écarts de taxe sans changer le statut', () => {
+    const host = pricing({
+      commissionVatBp: 2000,
+      taxCollector: 'host',
+      taxStatus: 'amount',
+      taxCents: 1518,
+    });
+    const r = paymentSummary(stay, host, [pay(40754)]);
+    expect(r.status).toBe('paid');
+    expect(r.warnings[0]).toContain('taxe de séjour reçue');
+    // Paiement partiel : écart de taxe attendu, non signalé.
+    expect(paymentSummary(stay, host, [pay(100)]).warnings).toEqual([]);
+    expect(paymentSummary(stay, priced, [pay(41754, { taxCents: 1000 })]).warnings).toEqual([
+      'part de taxe reçue alors que la taxe est collectée par la plateforme',
+    ]);
+  });
+
+  it('séjour à 0 € encaissé ; tarification absente ou incomplète : Non renseigné', () => {
+    const free = pricing({ weekdayRateCents: 0, weekendRateCents: 0, cleaningCents: 0 });
+    expect(paymentSummary(stay, free).status).toBe('paid');
+    const none = paymentSummary(stay, undefined, [pay(1000)]);
+    expect([none.status, none.expectedCents, none.remainingCents, none.receivedCents]).toEqual([
+      'unknown',
+      null,
+      null,
+      1000,
+    ]);
+    expect(paymentSummary(stay, pricing({ commissionVatBp: null })).status).toBe('unknown');
   });
 });

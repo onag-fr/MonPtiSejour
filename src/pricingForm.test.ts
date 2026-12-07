@@ -171,3 +171,35 @@ describe('réapplication des tarifs actuels', () => {
     });
   });
 });
+
+describe('TVA sur commission saisie (V0.2.9.2)', () => {
+  it('signale un montant de TVA saisi après un changement de dates', () => {
+    const p = {
+      ...defaultBookingPricing(S, 'Booking'),
+      commissionVatAmountSource: 'manual' as const,
+      commissionVatCents: 1500,
+    };
+    expect(hasManualValues(p)).toBe(true);
+    expect(
+      syncPricing(p, { platformFrom: 'Booking', platformTo: 'Booking', datesChanged: true }, S)
+        .review,
+    ).toEqual(['TVA sur commission']);
+    expect(reapplyCurrentRates(p, S, 'Booking')).toMatchObject({
+      commissionVatCents: null,
+      commissionVatAmountSource: 'auto',
+    });
+  });
+
+  it('plateforme inconnue : taux de TVA non renseigné', () => {
+    const { pricing } = syncPricing(
+      defaultBookingPricing(S, 'Booking'),
+      { platformFrom: 'Booking', platformTo: 'inconnue', datesChanged: false },
+      S,
+    );
+    expect([pricing.commissionRateBp, pricing.commissionVatBp, pricing.taxCollector]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+});

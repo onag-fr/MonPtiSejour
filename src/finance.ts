@@ -4,7 +4,7 @@
  * taux en points de base. Le chiffre d'affaires exclut la taxe de séjour, qui n'est jamais un
  * revenu.
  */
-import { allocate, percentOf } from './money';
+import { allocate, formatEuros, percentOf } from './money';
 
 /** Origine d'une valeur : calculée à partir des paramètres, ou saisie (décision A5). */
 export type AmountSource = 'auto' | 'manual';
@@ -47,6 +47,9 @@ export interface BookingPricing {
   /** Taux de TVA sur la commission (A14, format 4) ; null : non renseigné. */
   commissionVatBp: number | null;
   commissionVatSource: AmountSource;
+  /** Montant réel de la TVA sur commission (B4, format 5), utilisé s'il est saisi. */
+  commissionVatCents: number | null;
+  commissionVatAmountSource: AmountSource;
   taxStatus: TaxStatus;
   taxCents: number | null;
   taxCollector: TaxCollector | null;
@@ -146,11 +149,15 @@ export function computeStay(stay: { start: string; end: string }, p: BookingPric
     missing.push('taux de commission');
   // TVA sur la commission (A14) : taux × commission hors taxe, arrondi au centime. Taux non
   // renseigné : revenu calculé sans TVA, tarification signalée incomplète.
-  const commissionVatCents =
-    commissionCents === null || p.commissionVatBp === null
+  // Montant réel saisi (B4) : prioritaire sur le calcul, par exemple pour une facture mensuelle.
+  const vatManual = p.commissionVatAmountSource === 'manual';
+  const commissionVatCents = vatManual
+    ? p.commissionVatCents
+    : commissionCents === null || p.commissionVatBp === null
       ? null
       : percentOf(commissionCents, p.commissionVatBp);
-  if (p.commissionVatBp === null) missing.push('TVA sur commission');
+  if (vatManual ? p.commissionVatCents === null : p.commissionVatBp === null)
+    missing.push('TVA sur commission');
   const netCents =
     grossCents === null || commissionCents === null
       ? null
@@ -244,4 +251,82 @@ export function monthlyShares(stay: { start: string; end: string }, p: BookingPr
     months.set(month, m);
   });
   return [...months.values()];
+}
+
+/**
+ * Versement reçu pour une réservation (V0.2.9.2, décisions A9 et B2). Montant signé : négatif pour
+ * un remboursement, avec motif obligatoire. La part de taxe de séjour incluse est de même signe et
+ * n'est jamais un revenu. La date réelle détermine le mois d'encaissement.
+ */
+export interface Payment {
+  id: string;
+  /** Date réelle du versement (AAAA-MM-JJ). */
+  date: string;
+  amountCents: number;
+  taxCents: number;
+  /** Libellé (acompte, solde…) ou motif du remboursement. */
+  label: string;
+}
+
+/** Statuts financiers (A10), indépendants du statut du séjour. */
+export type FinancialStatus = 'unknown' | 'pending' | 'partial' | 'paid' | 'overpaid';
+export const FINANCIAL_STATUS_LABELS: Record<FinancialStatus, string> = {
+  unknown: 'Non renseigné',
+  pending: 'En attente',
+  partial: 'Partiellement encaissé',
+  paid: 'Encaissé',
+  overpaid: 'Trop-perçu',
+};
+
+export type PaymentSummary = {
+  status: FinancialStatus;
+  /** Revenu net attendu ; null si la tarification est absente ou incomplète. */
+  expectedCents: number | null;
+  /** Encaissé hors taxe : montants moins parts de taxe, remboursements déduits. */
+  receivedCents: number;
+  /** Part de taxe de séjour reçue. */
+  taxReceivedCents: number;
+  /** Restant à encaisser (négatif en cas de trop-perçu) ; null si l'attendu est inconnu. */
+  remainingCents: number | null;
+  /** Écarts à signaler, sans effet sur le statut. */
+  warnings: string[];
+};
+
+/**
+ * Suivi des versements (B3) : l'encaissé hors taxe est comparé au revenu net attendu. Tarification
+ * absente ou incomplète : « Non renseigné ». Écart de taxe signalé si l'hébergeur la collecte.
+ */
+export function paymentSummary(
+  stay: { start: string; end: string },
+  pricing: BookingPricing | undefined,
+  payments: Payment[] = [],
+): PaymentSummary {
+  const receivedCents = payments.reduce((t, x) => t + x.amountCents - x.taxCents, 0);
+  const taxReceivedCents = payments.reduce((t, x) => t + x.taxCents, 0);
+  const f = pricing ? computeStay(stay, pricing) : null;
+  const expectedCents = f && !f.missing.length ? f.netCents : null;
+  const warnings: string[] = [];
+  let status: FinancialStatus;
+  if (expectedCents === null) status = 'unknown';
+  else if (receivedCents === expectedCents) status = 'paid';
+  else if (receivedCents > expectedCents) status = 'overpaid';
+  else status = receivedCents > 0 ? 'partial' : 'pending';
+  if (pricing && f) {
+    if (pricing.taxCollector === 'host' && f.taxCents !== null) {
+      if ((status === 'paid' || status === 'overpaid') && taxReceivedCents !== f.taxCents)
+        warnings.push(
+          `taxe de séjour reçue (${formatEuros(taxReceivedCents)}) différente de la taxe attendue (${formatEuros(f.taxCents)})`,
+        );
+    } else if (pricing.taxCollector === 'platform' && taxReceivedCents !== 0)
+      warnings.push('part de taxe reçue alors que la taxe est collectée par la plateforme');
+  }
+  if (status === 'overpaid') warnings.push('montant encaissé supérieur au revenu net attendu');
+  return {
+    status,
+    expectedCents,
+    receivedCents,
+    taxReceivedCents,
+    remainingCents: expectedCents === null ? null : expectedCents - receivedCents,
+    warnings,
+  };
 }

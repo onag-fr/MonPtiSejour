@@ -174,6 +174,9 @@ describe('format 4 : TVA sur la commission (V0.2.9.1, A14)', () => {
       ...(d.bookings[1].pricing as object),
       commissionVatBp: null,
       commissionVatSource: 'auto',
+      // Étape suivante (format 5) : montant de TVA calculé.
+      commissionVatCents: null,
+      commissionVatAmountSource: 'auto',
     });
   });
 
@@ -192,5 +195,43 @@ describe('format 4 : TVA sur la commission (V0.2.9.1, A14)', () => {
       const m = migrate({ ...v3(), schemaVersion });
       expect(m.ok && (m.value.settings as typeof defaults).platforms[1].commissionVatBp).toBe(2000);
     }
+  });
+});
+
+describe('format 5 : versements et TVA saisie (V0.2.9.2)', () => {
+  it('ajoute le montant de TVA calculé aux tarifications existantes, sans autre changement', () => {
+    const priced = {
+      ...legacyBooking(2),
+      id: 'b2',
+      pricing: { mode: 'auto', commissionVatBp: 2000 },
+    };
+    const d = {
+      schemaVersion: 4,
+      settings: structuredClone(defaults),
+      bookings: [legacyBooking(1), priced],
+    };
+    const copy = structuredClone(d);
+    const m = migrate(d);
+    if (!m.ok) throw Error(m.error);
+    const [plain, out] = m.value.bookings as Record<string, unknown>[];
+    expect(plain).not.toHaveProperty('pricing');
+    expect(plain).not.toHaveProperty('payments');
+    expect(out.pricing).toEqual({
+      ...priced.pricing,
+      commissionVatCents: null,
+      commissionVatAmountSource: 'auto',
+    });
+    expect(m.value.settings).toEqual(d.settings);
+    expect(d).toEqual(copy);
+  });
+
+  it('ne remplace pas un montant déjà présent', () => {
+    const pricing = { commissionVatCents: 1500, commissionVatAmountSource: 'manual' };
+    const m = migrate({
+      schemaVersion: 4,
+      settings: structuredClone(defaults),
+      bookings: [{ ...legacyBooking(1), id: 'x', pricing }],
+    });
+    expect(m.ok && (m.value.bookings as Record<string, unknown>[])[0].pricing).toEqual(pricing);
   });
 });

@@ -30,6 +30,8 @@ const pricing: BookingPricing = {
   commissionSource: 'auto',
   commissionVatBp: null,
   commissionVatSource: 'manual',
+  commissionVatCents: 1491,
+  commissionVatAmountSource: 'manual',
   taxStatus: 'unknown',
   taxCents: null,
   taxCollector: null,
@@ -41,7 +43,17 @@ const data = () => ({
     pricing: { weekdayNightCents: 12900, weekendNightCents: null, cleaningCents: 0 },
   },
   bookings: [
-    { ...seed[0], optionIds: ['bed'], vehicleCount: 0, pricing },
+    {
+      ...seed[0],
+      optionIds: ['bed'],
+      vehicleCount: 0,
+      pricing,
+      payments: [
+        { id: 'b', date: '2026-11-15', amountCents: 20000, taxCents: 0, label: 'Acompte' },
+        { id: 'a', date: '2027-01-05', amountCents: -5000, taxCents: -100, label: 'Geste' },
+        { id: 'c', date: '2027-01-06', amountCents: 100, taxCents: 0, label: '' },
+      ],
+    },
     { ...seed[1], pricing: { ...pricing, taxStatus: 'amount', taxCents: 0, taxCollector: 'host' } },
     seed[2],
   ] as Booking[],
@@ -54,10 +66,19 @@ describe('modèle Azure Table Storage (préparation V0.3.x)', () => {
     expect(entities.map((e) => e.RowKey)).toEqual([
       'settings',
       'booking_1',
+      'payment_1_b',
+      'payment_1_a',
+      'payment_1_c',
       'booking_2',
       'booking_3',
     ]);
+    for (const e of entities) expect(entityErrors(e), e.RowKey).toEqual([]);
     expect(fromEntities(entities)).toEqual(d);
+    // Ordre de saisie restitué même si le service renvoie les entités triées par clé.
+    const sorted = [...entities].sort((x, y) => x.RowKey.localeCompare(y.RowKey));
+    expect(fromEntities(sorted).bookings.find((b) => b.id === '1')?.payments).toEqual(
+      d.bookings[0].payments,
+    );
   });
 
   it('produit des entités plates conformes aux contraintes du service', () => {

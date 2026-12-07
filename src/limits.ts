@@ -22,4 +22,7 @@ export const LIMITS = {
   amountCents: 100_000_000,
   /** Taux maximal en points de base (100 %). */
   rateBp: 10_000,
+  /** Versements d'une réservation (V0.2.9.2) et longueur de leur libellé. */
+  payments: 100,
+  paymentLabel: 200,
 } as const;

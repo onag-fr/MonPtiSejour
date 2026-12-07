@@ -12,8 +12,10 @@ import { defaults, INITIAL_PLATFORM_PRICING, migrateSettings, type Settings } fr
  *   sans tarification (statut financier « Non renseigné »).
  * - 4 : TVA sur la commission (V0.2.9.1, A14) : taux par plateforme (20 % Airbnb et Booking,
  *   0 % Direct, non renseigné ailleurs) ; tarification existante : TVA non renseignée, à vérifier.
+ * - 5 : versements (V0.2.9.2, facultatifs) et montant réel de la TVA sur commission (calculé par
+ *   défaut) ; aucune donnée existante n'est modifiée.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 type Rec = Record<string, unknown>;
 export const isRecord = (v: unknown): v is Rec =>
@@ -89,6 +91,23 @@ const steps: Record<number, (d: Rec) => Rec> = {
             ? {
                 ...b,
                 pricing: { ...b.pricing, commissionVatBp: null, commissionVatSource: 'auto' },
+              }
+            : b,
+        )
+      : d.bookings,
+  }),
+  4: (d) => ({
+    ...d,
+    bookings: Array.isArray(d.bookings)
+      ? d.bookings.map((b) =>
+          isRecord(b) && isRecord(b.pricing) && b.pricing.commissionVatAmountSource === undefined
+            ? {
+                ...b,
+                pricing: {
+                  ...b.pricing,
+                  commissionVatCents: null,
+                  commissionVatAmountSource: 'auto',
+                },
               }
             : b,
         )

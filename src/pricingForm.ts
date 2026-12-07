@@ -31,6 +31,8 @@ export function defaultBookingPricing(s: Settings, platformId: string): BookingP
     commissionSource: 'auto',
     commissionVatBp: p ? p.commissionVatBp : null,
     commissionVatSource: 'auto',
+    commissionVatCents: null,
+    commissionVatAmountSource: 'auto',
     taxStatus: 'unknown',
     taxCents: null,
     taxCollector: p ? p.taxCollector : null,
@@ -81,6 +83,8 @@ export function syncPricing(
       review.push('tarifs des nuits');
     if (next.commissionSource === 'manual' && !review.includes('commission'))
       review.push('commission');
+    if (next.commissionVatAmountSource === 'manual' && !review.includes('TVA sur commission'))
+      review.push('TVA sur commission');
     if (next.taxStatus === 'amount' && !review.includes('taxe de séjour'))
       review.push('taxe de séjour');
   }
@@ -96,6 +100,7 @@ export const hasManualValues = (p: BookingPricing) =>
     p.commissionRateSource,
     p.commissionSource,
     p.commissionVatSource,
+    p.commissionVatAmountSource,
   ].includes('manual');
 
 /**
@@ -122,6 +127,8 @@ export function reapplyCurrentRates(
     commissionSource: 'auto',
     commissionVatBp: d.commissionVatBp,
     commissionVatSource: 'auto',
+    commissionVatCents: null,
+    commissionVatAmountSource: 'auto',
   };
 }
 
