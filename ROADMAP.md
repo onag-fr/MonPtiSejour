@@ -19,7 +19,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.3 | Taxe de séjour calculée, commission HT/TVA/TTC, commission réelle TTC (format 6) | — | Validée le 2026-12-07 |
 | 0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression, partage | — | Validée le 2026-12-07 |
 | 0.2.9.5 | Harmonisation des filtres (listes déroulantes au Calendrier, aux Réservations et aux Revenus) | — | Validée le 2026-12-07 |
-| 0.2.9.6 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | Réalisée le 2026-12-07, recette en attente |
+| 0.2.9.6 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | Validée le 2026-12-07 |
 | 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | À faire |
 
 ## Évolution V0.2.9.x — Tarification et revenus
@@ -36,15 +36,15 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - **0.2.9.6** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs), carte « Taux d'occupation » de la Synthèse, onglet Comparaison des plateformes (tableau avec total, y compris plateformes désactivées avec historique), comparaison avec l'année précédente (années complètes, prévisions comprises, « — » si vide, décision V4) ; export, impression et partage.
 - **0.2.9.7** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
 
-## Lot en cours : V0.2.9.6 — indicateurs et comparaison des plateformes
+## Lot terminé : V0.2.9.6 — indicateurs et comparaison des plateformes
 - [x] Maquette et décisions I1 à I8 validées le 2026-12-07 (PROJECT.md).
 - [x] cb7b51a — calculs purs (indicateurs de l'année, évolution vs année précédente, comparaison des plateformes) et exports.
 - [x] 512f3b5 — cartes et rangée d'indicateurs avec évolutions, définitions, onglet Comparaison des plateformes.
 - [x] `npm run quality` (302 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (53/53, axe-core sans violation), styles : seule la vue Synthèse des revenus change (42 vues identiques sur 44) ; `npm run perf` : Revenus 71 ms à 5 000 réservations, chargement 1,3 s (QUALITE.md).
 - [x] Pendant la recette : réglage « Suivre les versements » demandé (décisions E1 à E3, PROJECT.md), ajouté au lot sans changer de version.
 - [x] 0320954 — réglage désactivé par défaut, encaissements, statuts et versements masqués (données conservées) ; format de données 7 ; `npm run quality` (307 tests), `npm run test:browser` (54/54) ; styles : seules les vues détail, revenus et rubrique Tarification changent.
-- [ ] Recette navigateur du propriétaire (RECETTE.md, section V0.2.9.6).
-- [ ] Validation du lot par le propriétaire.
+- [x] Recette navigateur réussie selon le propriétaire (indicateurs, comparaison des plateformes et réglage).
+- [x] Lot validé par le propriétaire le 2026-12-07. V0.2.9.7 à démarrer sur accord.
 
 ## Lot terminé : V0.2.9.5 — harmonisation des filtres
 - [x] Demande du propriétaire lors de la recette de V0.2.9.4 ; décisions H1 à H7 validées le 2026-12-07 (PROJECT.md), lot séparé : indicateurs décalés en V0.2.9.6, recette finale en V0.2.9.7.
@@ -247,5 +247,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Validation 0.2.9.5 | Recette conforme selon le propriétaire. V0.2.9.6 (indicateurs) à démarrer sur accord, maquette soumise avant implémentation |
 | 2026-12-07 | Réalisation 0.2.9.6 | Décisions I1 à I8 ; trois commits poussés, version 0.2.9.6. 302 tests, 53 contrôles navigateur ; performances revenues au niveau de V0.2.8.6 (écart de V0.2.9.4 dû à l’environnement de mesure). Recette et validation propriétaire en attente |
 | 2026-12-07 | Suivi des versements facultatif | Question du propriétaire sur les versements ; réglage « Suivre les versements » (E1 à E3), désactivé par défaut, format de données 7, ajouté à V0.2.9.6. 307 tests, 54 contrôles navigateur |
+| 2026-12-07 | Validation 0.2.9.6 | Recette conforme selon le propriétaire (« tout semble bon »). V0.2.9.7 (recette finale) à démarrer sur accord |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
