@@ -288,3 +288,20 @@ Contrôles automatiques préalables : `npm run quality` (274 tests, dont les ré
 - Modifier les dates d’une réservation avec commission réelle : montant conservé, signalé « à vérifier ».
 - Détail : CSV avec commission HT, TVA, TTC et taxe de séjour ; partage sans montant.
 - Ordinateur et smartphone : seuls le formulaire, la page Tarification et versements et la rubrique Tarification changent.
+
+## V0.2.9.4 — Menu Revenus
+
+Contrôles automatiques préalables : `npm run quality` (291 tests), `npm run test:browser` (51 contrôles, axe-core sur 17 pages), `npm run perf`.
+
+- Menu : « Revenus » entre Réservations et Paramètres, sur ordinateur et dans la barre du bas sur smartphone (cinq boutons lisibles).
+- Synthèse (année en cours) : les montants des cartes correspondent au détail des réservations tarifées ; « Commissions (TTC), soit x % du CA brut » ; encaissé de l’année et restant à encaisser (toutes années). Une réservation sans tarification complète est signalée, non comptée.
+- Revenus mensuels : barres sur douze mois, mois vides à 0, infobulle au survol (ou au toucher), « Voir les données » ; total de l’année et moyenne mensuelle (total ÷ 12).
+- Séjour à cheval sur deux mois ou deux années : chaque nuit compte dans son mois et son année.
+- Mode « Encaissements » : versements au mois de leur date, hors taxe de séjour ; un remboursement fait baisser le mois (barre sous l’axe si le mois est négatif).
+- Filtre de plateforme : graphique et cartes filtrés ; plateforme désactivée avec historique proposée.
+- Répartition par plateforme : anneau aux couleurs des plateformes, total au centre, montants et parts dans la légende.
+- Détail des revenus : tableau mensuel (CA brut, commissions TTC, autres frais, revenu net, encaissé) ; total toutes années réalisé / futur, restant à encaisser, trop-perçus ; évolution annuelle avec la prévision hachurée.
+- Comparaison des plateformes : message indiquant l’arrivée en V0.2.9.5.
+- Précédent du navigateur entre les onglets ; lien direct vers `/revenue/details` ; adresse inconnue → Synthèse ; filtres conservés après un passage par un autre menu.
+- Exports de chaque section : CSV (montants au format français, aucun nom ni référence), impression avec graphiques, partage.
+- Les autres écrans (Accueil, Calendrier, Réservations, Paramètres) sont inchangés, hormis le bouton « Revenus » du menu.

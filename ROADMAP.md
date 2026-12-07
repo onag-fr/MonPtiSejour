@@ -17,7 +17,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.1 | Tarification dans le formulaire, synthèse, instantané, taxe manuelle | — | Validée le 2026-12-07 |
 | 0.2.9.2 | Détail financier, page de tarification, versements, statuts financiers | — | Validée le 2026-12-07 |
 | 0.2.9.3 | Taxe de séjour calculée, commission HT/TVA/TTC, commission réelle TTC (format 6) | — | Validée le 2026-12-07 |
-| 0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression, partage | — | À faire |
+| 0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression, partage | — | Réalisée le 2026-12-07, recette en attente |
 | 0.2.9.5 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | À faire |
 | 0.2.9.6 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | À faire |
 
@@ -31,8 +31,16 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - **0.2.9.2** — Détail financier, page `/reservations/:id/pricing`, versements multiples (remboursements négatifs), statuts financiers, avertissement de suppression si versements.
 - **0.2.9.3** — Taxe de séjour calculée (règles par année, plafond par personne et par nuit, exonérés), commission HT/TVA/TTC (taux TTC informatif), commission réelle TTC prioritaire avec théorique conservé ; format de données 6. Critères : cas réels Airbnb (201,54 €) et Booking (3,91 € ; 251,51 €) exacts ; tests complémentaires de la section 12.6 de la spécification.
 - **0.2.9.4** — Menu Revenus (navigation desktop/mobile vérifiée), filtres année/plateforme, modes activité/encaissements, barres sur 12 mois, répartition par plateforme, totaux toutes années (réalisé/futur) ; export CSV, impression et partage comme les autres sections, sans données personnelles inutiles. Graphiques SVG sans nouvelle dépendance, accessibles et imprimables. Commissions comptées TTC ; taxe de séjour jamais comptée dans les revenus.
-- **0.2.9.5** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs) et comparaison des plateformes, y compris désactivées avec historique ; export, impression et partage.
+- **0.2.9.5** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs), carte « Taux d'occupation » de la Synthèse, onglet Comparaison des plateformes (tableau avec total, y compris plateformes désactivées avec historique), comparaison avec l'année précédente (années complètes, prévisions comprises, « — » si vide, décision V4) ; export, impression et partage.
 - **0.2.9.6** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
+
+## Lot en cours : V0.2.9.4
+- [x] Maquette et décisions R1 à R10 validées ; direction visuelle du propriétaire adaptée, décisions V1 à V7, option (a) : V0.2.9.4 puis V0.2.9.5 (2026-12-07, PROJECT.md).
+- [x] 94867c5 — calculs purs (`revenue.ts`) et exports (`revenueExport.ts`), répartition nuit par nuit ; CSV : nombres négatifs non préfixés.
+- [x] 74b0da6 — menu Revenus, onglets et adresses, filtres conservés, cartes, barres mensuelles, anneau, tableau mensuel, total toutes années, évolution annuelle, exports par section.
+- [x] `npm run quality` (291 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (51/51, axe-core sans violation sur 17 pages), `npm run perf` (Revenus : 65 ms à 5 000 réservations ; voir QUALITE.md), styles identiques hors navigation sur les 40 vues existantes ; vues Revenus ajoutées à la capture des styles.
+- [ ] Recette navigateur du propriétaire (RECETTE.md, section V0.2.9.4).
+- [ ] Validation du lot par le propriétaire.
 
 ## Lot terminé : V0.2.9.3
 - [x] Complément du propriétaire (réservations réelles Airbnb et Booking) analysé ; décisions C1 à C8 et précisions validées le 2026-12-07 (PROJECT.md, REVENUE_SPECIFICATION.md section 12) ; implémentation autorisée avant la recette de V0.2.9.2.
@@ -214,5 +222,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Complément réservations réelles | Décisions C1 à C8 validées, découpage révisé (taxe calculée en V0.2.9.3, Revenus en V0.2.9.4) ; implémentation de V0.2.9.3 autorisée avant la recette de V0.2.9.2 |
 | 2026-12-07 | Réalisation 0.2.9.3 | Trois commits poussés, version 0.2.9.3, format de données 6. 274 tests, 49 contrôles navigateur. Recettes V0.2.9.2 et V0.2.9.3 en attente |
 | 2026-12-07 | Validation 0.2.9.2 et 0.2.9.3 | Recettes conformes selon le propriétaire. Maquette V0.2.9.4 (menu Revenus) soumise avant implémentation |
+| 2026-12-07 | Réalisation 0.2.9.4 | Décisions R1 à R10 et V1 à V7 (option a) ; trois commits poussés, version 0.2.9.4. 291 tests, 51 contrôles navigateur. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

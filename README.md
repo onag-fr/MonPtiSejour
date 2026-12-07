@@ -224,3 +224,14 @@ Recette : RECETTE.md, section V0.2.9.2.
 - Les réservations existantes ne sont pas recalculées. Format de données 6 : conversion automatique sans perte.
 
 Recette : RECETTE.md, section V0.2.9.3.
+
+## V0.2.9.4 — Menu Revenus
+
+- Nouveau menu « Revenus » entre Réservations et Paramètres, sur ordinateur et smartphone.
+- Filtres : année, plateforme, mode « Activité » (revenus nets des nuits, chaque nuit dans son mois) ou « Encaissements » (versements à leur date, hors taxe de séjour). Les filtres sont conservés pendant la navigation.
+- Synthèse : revenu net, chiffre d’affaires brut, commissions TTC, encaissé et restant à encaisser ; revenus mensuels en barres avec total et moyenne mensuelle ; répartition par plateforme.
+- Détail des revenus : tableau mensuel, total toutes années (réalisé et futur, restant à encaisser) et évolution annuelle, la part prévisionnelle hachurée.
+- Export CSV, impression et partage par section, sans nom ni référence de voyageur.
+- La comparaison des plateformes et les indicateurs arrivent en V0.2.9.5.
+
+Recette : RECETTE.md, section V0.2.9.4.

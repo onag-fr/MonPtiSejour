@@ -46,7 +46,7 @@ Le fichier `.gitattributes` impose LF dans le dépôt et la copie de travail (`*
 | @eslint/js | 10.0.1 | |
 | typescript-eslint | 8.74.0 | corrige les 7 vulnérabilités modérées (`minimatch`) des versions ≤ 8.72.2 |
 | eslint-plugin-react-hooks | 7.1.1 | seules les règles `rules-of-hooks` et `exhaustive-deps` sont activées |
-| Vitest | 5.1.2 | 274 tests (V0.2.9.3), dont les 100 assertions historiques migrées (`src/historical/`) |
+| Vitest | 5.1.2 | 291 tests (V0.2.9.4), dont les 100 assertions historiques migrées (`src/historical/`) |
 | @vitest/coverage-v8 | 5.1.2 | seuil de 90 % par fichier sur les modules métier, validation et persistance (`vitest.config.ts`) |
 | axe-core | 4.14.1 | audit d'accessibilité WCAG 2.1 A/AA des 13 pages dans `npm run test:browser` |
 
@@ -72,7 +72,17 @@ Mesures (`npm run perf`, médiane de 5) :
 | 1 000 | 254 ms | 34 ms | 296 ms | 320 ms |
 | 5 000 | 1 173 ms | 52 ms | 1 447 ms | 1 490 ms |
 
-Bundle du build normal : JavaScript 403 Ko (127 Ko compressé), CSS 29 Ko (6 Ko compressé). Avertissement de build connu et sans effet : directives `"use client"` de React Router ignorées par Rollup.
+Bundle du build normal (V0.2.8.6) : JavaScript 403 Ko (127 Ko compressé), CSS 29 Ko (6 Ko compressé).
+
+Mesures V0.2.9.4 (7 décembre 2026, `npm run perf`, médiane de 5, réservations générées avec tarification complète et versements) :
+
+| Réservations | Chargement initial | Calendrier | Réservations | Accueil | Revenus |
+|---|---|---|---|---|---|
+| 100 | 67 ms | 34 ms | 71 ms | 65 ms | 31 ms |
+| 1 000 | 576 ms | 50 ms | 495 ms | 610 ms | 29 ms |
+| 5 000 | 2 018 ms | 92 ms | 2 637 ms | 3 014 ms | 65 ms |
+
+Les temps de chargement, de la liste et de l'Accueil sont plus élevés que ceux de V0.2.8.6 sur ce poste ce jour-là. Une mesure comparative de la version précédente (c3f2d28, sans menu Revenus) dans les mêmes conditions donne les mêmes valeurs (5 000 réservations : 2 169 / 2 899 / 3 058 ms), de même qu'une mesure sans données financières : l'écart vient de l'environnement de mesure ou de lots antérieurs, pas de V0.2.9.4. À réexaminer en V0.2.9.6 (mesures de performance avec données financières). Bundle V0.2.9.4 : JavaScript 465 Ko (145 Ko compressé), CSS 34 Ko (7,5 Ko compressé). Avertissement de build connu et sans effet : directives `"use client"` de React Router ignorées par Rollup.
 
 Historique V0.2.8.0 : neutralité du formatage vérifiée sur le bundle de production (5 séparations de nœuds texte JSX, 26 espaces dans des propriétés personnalisées CSS, aucune différence de logique).
 
