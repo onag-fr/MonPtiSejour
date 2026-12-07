@@ -14,7 +14,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - V0.2.8.6 : validation technique finale (tests migrés et couverture, parcours de bout en bout, accessibilité automatique, performances) validée ; stabilisation terminée (phase 0.3.x non démarrée).
 - Extension du périmètre décidée le 6 décembre 2026 : tarification, revenus et encaissements (V0.2.9.x, voir REVENUE_SPECIFICATION.md et la section dédiée ci-dessous), avant le backend.
 - V0.2.9.0 : fondations financières (format de données 3, moteur de calcul en centimes, rubrique « Tarification », modèle compatible Azure Table Storage) validée le 7 décembre 2026.
-- V0.2.9.1 : section Tarification du formulaire de réservation (deux modes, montants calculés ou saisis, synthèse du séjour, instantané, taxe manuelle) réalisée le 7 décembre 2026 ; corrections après recette (TVA sur commission et format de données 4, tarification dans le détail, logo vers l'Accueil) ; nouvelle recette du propriétaire en attente.
+- V0.2.9.1 : section Tarification du formulaire de réservation (deux modes, montants calculés ou saisis, synthèse du séjour, instantané, taxe manuelle) réalisée le 7 décembre 2026 ; corrections après recette (TVA sur commission et format de données 4, tarification dans le détail, logo vers l'Accueil) ; validée le 7 décembre 2026.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, horloge réelle de l'hébergement (Europe/Paris) et installation vide ; mode démonstration séparé (`npm run dev:demo`) ; pas encore d'API ni d'authentification (voir CONFIDENTIALITE.md).
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 

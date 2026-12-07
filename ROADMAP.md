@@ -14,7 +14,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.8.5 | Préparation usage réel | 04, 05, préparation 06 | Validée le 2026-12-06 |
 | 0.2.8.6 | Validation technique finale | 23, 24, 25 | Validée le 2026-12-06 |
 | 0.2.9.0 | Format de données 3, rubrique Tarification, moteur de calcul financier | — | Validée le 2026-12-07 |
-| 0.2.9.1 | Tarification dans le formulaire, synthèse, instantané, taxe manuelle | — | Réalisée le 2026-12-07, recette en attente |
+| 0.2.9.1 | Tarification dans le formulaire, synthèse, instantané, taxe manuelle | — | Validée le 2026-12-07 |
 | 0.2.9.2 | Détail financier, page de tarification, versements, statuts financiers | — | À faire |
 | 0.2.9.3 | Menu Revenus : filtres, graphiques, totaux, exports | — | À faire |
 | 0.2.9.4 | Indicateurs et comparaison des plateformes, exports | — | À faire |
@@ -34,15 +34,15 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - **0.2.9.5** — Taxe de séjour automatique (proportionnelle/forfaitaire, majoration, plafond, exonérations, collecteur), seulement après validation des règles par le propriétaire.
 - **0.2.9.6** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
 
-## Lot en cours : V0.2.9.1
+## Lot terminé : V0.2.9.1
 - [x] Maquette de la section Tarification validée par le propriétaire (2026-12-07), avec mode « Non renseignée », pré-remplissage des séjours passés avec mention, taux affichés sans zéros superflus.
 - [x] 816bbc9 — règles du formulaire (`pricingForm.ts` : pré-remplissage, changements de dates ou de plateforme, réapplication des tarifs) et affichage des taux propres à chaque plateforme.
 - [x] a00c8c6 — section Tarification du formulaire (`PricingPanel`) : trois modes, valeurs calculées ou saisies, synthèse, taxe manuelle, saisie invalide bloquante.
 - [x] `npm run quality` (230 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (41/41, axe-core sans violation sur 14 pages) ; comparaison des styles : seules les 4 vues du formulaire changent, 36 vues identiques.
 - [x] Première recette du propriétaire (2026-12-07) : trois remarques, recommandations validées (décision A14 dans PROJECT.md).
 - [x] Corrections : TVA sur la commission (format de données 4, migration non destructive, taux par plateforme, arrondi au centime) ; section Tarification en lecture seule dans le détail ; logo du bandeau vers l'Accueil. `npm run quality` (239 tests), `npm run test:browser` (43/43).
-- [ ] Nouvelle recette navigateur du propriétaire (RECETTE.md, section V0.2.9.1).
-- [ ] Validation du lot par le propriétaire.
+- [x] Nouvelle recette navigateur réussie selon le propriétaire (RECETTE.md, section V0.2.9.1).
+- [x] Lot validé par le propriétaire le 2026-12-07.
 
 ## Lot terminé : V0.2.9.0
 - [x] 3f6f0b8 — documents de référence (périmètre, décisions A1 à A13, découpage V0.2.9.x).
@@ -192,5 +192,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Validation 0.2.9.0 | Recette conforme selon le propriétaire. Maquette V0.2.9.1 soumise avant implémentation |
 | 2026-12-07 | Réalisation 0.2.9.1 | Maquette validée ; trois commits poussés, version 0.2.9.1. 230 tests, 41 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-07 | Recette 0.2.9.1 | Remarques : TVA sur commission, tarification dans le détail, logo vers l'Accueil ; recommandations validées (A14) et corrigées (format de données 4). 239 tests, 43 contrôles navigateur. Nouvelle recette en attente |
+| 2026-12-07 | Validation 0.2.9.1 | Recette conforme selon le propriétaire. V0.2.9.2 à démarrer sur accord |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
