@@ -1,5 +1,6 @@
-import { CalendarDays, Moon, Percent, Receipt, Sparkles } from 'lucide-react';
-import type { TaxCollector } from '../../finance';
+import { CalendarDays, Moon, Percent, Receipt, Sparkles, Trash2 } from 'lucide-react';
+import { commissionTtcRateBp, type TaxCollector, type TouristTaxRule } from '../../finance';
+import { formatEuros, formatPercent } from '../../money';
 import type { PricingDefaults } from '../../settings';
 import { AmountInput } from '../../components/AmountInput';
 import { InfoPanel } from '../../components/InfoPanel';
@@ -27,6 +28,11 @@ export function PricingSettings({ s, change }: RubricProps) {
       s.platforms.map((p) => (p.id === id ? { ...p, ...patch } : p)),
     );
   const name = (p: { name: string; active: boolean }) => p.name + (p.active ? '' : ' (inactive)');
+  const setRule = (i: number, patch: Partial<TouristTaxRule>) =>
+    change(
+      'touristTaxRules',
+      s.touristTaxRules.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    );
   return (
     <>
       <p className="muted">
@@ -95,7 +101,17 @@ export function PricingSettings({ s, change }: RubricProps) {
         </p>
         <div className="settings-fields">
           {s.platforms.map((p) => (
-            <SettingsField key={p.id} label={name(p)} Icon={Percent} description="TVA (%)">
+            <SettingsField
+              key={p.id}
+              label={name(p)}
+              Icon={Percent}
+              description={
+                'TVA (%)' +
+                (commissionTtcRateBp(p.commissionRateBp, p.commissionVatBp) === null
+                  ? ''
+                  : ` · commission TTC : ${formatPercent(commissionTtcRateBp(p.commissionRateBp, p.commissionVatBp) as number)} (information)`)
+              }
+            >
               <AmountInput
                 kind="percent"
                 label={`TVA sur commission ${p.name} (%)`}
@@ -106,11 +122,105 @@ export function PricingSettings({ s, change }: RubricProps) {
           ))}
         </div>
       </InfoPanel>
-      <InfoPanel title="Taxe de séjour" icon="info">
+      <InfoPanel title="Taxe de séjour : règles par année" icon="info">
         <p className="muted">
-          Collecteur proposé par défaut. Le montant de la taxe sera saisi dans chaque réservation ;
-          le calcul automatique sera ajouté après validation des règles fiscales. La taxe de séjour
-          n’est jamais comptée dans les revenus.
+          Taxe proportionnelle d’un meublé non classé : prix de chaque nuit après remise (hors
+          ménage) divisé par le nombre d’occupants, multiplié par le taux communal, plafonné par
+          personne et par nuit, puis majoré ; enfants et bébés exonérés par défaut. Chaque nuit
+          utilise la règle de son année. Valeurs locales à vérifier chaque année. Les réservations
+          existantes conservent les règles enregistrées.
+        </p>
+        {s.touristTaxRules.map((rule, i) => (
+          <div key={i} className="tax-rule" role="group" aria-label={`Règle ${rule.year}`}>
+            <label className="field">
+              Année
+              <input
+                type="number"
+                inputMode="numeric"
+                min={2000}
+                max={2100}
+                value={Number.isNaN(rule.year) ? '' : rule.year}
+                onChange={(e) => setRule(i, { year: Number(e.target.value || Number.NaN) })}
+              />
+            </label>
+            <label className="field">
+              Taux communal (%)
+              <AmountInput
+                kind="percent"
+                label={`Taux communal ${rule.year} (%)`}
+                value={rule.communalRateBp}
+                onChange={(v) => setRule(i, { communalRateBp: v })}
+              />
+            </label>
+            <label className="field">
+              Majoration (%)
+              <AmountInput
+                kind="percent"
+                label={`Majoration départementale ${rule.year} (%)`}
+                value={rule.surchargeBp}
+                onChange={(v) => setRule(i, { surchargeBp: v })}
+              />
+            </label>
+            <label className="field">
+              Plafond (€)
+              <AmountInput
+                kind="euros"
+                label={`Plafond ${rule.year} par personne et par nuit, avant majoration (€)`}
+                value={rule.capCents}
+                onChange={(v) => setRule(i, { capCents: v })}
+              />
+            </label>
+            <button
+              type="button"
+              className="settings-icon delete-platform"
+              aria-label={`Supprimer la règle ${rule.year}`}
+              title="Supprimer la règle"
+              onClick={() => {
+                if (
+                  confirm(
+                    `Supprimer la règle ${rule.year} ? Les réservations existantes conservent leurs règles.`,
+                  )
+                )
+                  change(
+                    'touristTaxRules',
+                    s.touristTaxRules.filter((_, j) => j !== i),
+                  );
+              }}
+            >
+              <Trash2 size={18} aria-hidden="true" />
+            </button>
+            {rule.communalRateBp !== null &&
+              rule.surchargeBp !== null &&
+              rule.capCents !== null && (
+                <p className="muted tax-rule-summary">
+                  Taux effectif{' '}
+                  {formatPercent((rule.communalRateBp * (10_000 + rule.surchargeBp)) / 10_000)} ·
+                  plafond majoré{' '}
+                  {formatEuros(Math.round((rule.capCents * (10_000 + rule.surchargeBp)) / 10_000))}
+                </p>
+              )}
+          </div>
+        ))}
+        {!s.touristTaxRules.length && <p className="muted">Aucune règle : taxe non calculée.</p>}
+        <button
+          type="button"
+          onClick={() => {
+            const last = s.touristTaxRules.at(-1);
+            change('touristTaxRules', [
+              ...s.touristTaxRules,
+              last
+                ? { ...last, year: last.year + 1 }
+                : { year: 2026, communalRateBp: null, surchargeBp: null, capCents: null },
+            ]);
+          }}
+        >
+          + Ajouter une année
+        </button>
+      </InfoPanel>
+      <InfoPanel title="Taxe de séjour : collecteur" icon="info">
+        <p className="muted">
+          Collecteur proposé par défaut. Sans collecteur, l’encaissement attendu taxe incluse reste
+          indéterminé. La taxe de séjour n’est jamais comptée dans les revenus.
         </p>
         <div className="settings-fields">
           {s.platforms.map((p) => (

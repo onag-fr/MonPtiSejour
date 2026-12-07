@@ -5,6 +5,7 @@ import {
   type DiscountKind,
   type TaxCollector,
   type TaxStatus,
+  commissionTtcRateBp,
   computeStay,
 } from '../finance';
 import { formatEuros, formatPercent } from '../money';
@@ -86,6 +87,11 @@ export function PricingPanel({
     );
   const f = p ? computeStay(r, p) : null;
   const rate = p?.commissionRateBp;
+  const ttcRate = p ? commissionTtcRateBp(p.commissionRateBp, p.commissionVatBp) : null;
+  const occupants = r.adults + r.children + r.babies;
+  const defaultExempt = r.children + r.babies;
+  const years = new Set(f?.nights.map((n) => Number(n.date.slice(0, 4))));
+  const usedRules = (p?.taxRules ?? []).filter((x) => years.has(x.year));
   return (
     <InfoPanel level={2} title="Tarification" icon="pricing">
       <label className="field">
@@ -200,7 +206,8 @@ export function PricingPanel({
               : `${formatPercent(rate)}${r.platform ? ` (${platformName(r.platform, settings)})` : ''}`}
             {p.commissionSource === 'auto' &&
               f.commissionCents !== null &&
-              ` → ${formatEuros(f.commissionCents)}`}
+              ` → ${formatEuros(f.commissionCents)} HT`}
+            {ttcRate !== null && ` · ${formatPercent(ttcRate)} TTC (information)`}
           </p>
           <label className="pricing-check">
             <input
@@ -258,6 +265,39 @@ export function PricingPanel({
               />
             </label>
           )}
+          <label className="pricing-check">
+            <input
+              type="checkbox"
+              checked={p.commissionTtcSource === 'manual'}
+              onChange={(e) =>
+                update(
+                  e.target.checked
+                    ? { commissionTtcSource: 'manual', commissionTtcCents: f.commissionTotalCents }
+                    : { commissionTtcSource: 'auto', commissionTtcCents: null },
+                )
+              }
+            />{' '}
+            Saisir la commission réelle TTC (montant indiqué par la plateforme)
+          </label>
+          {p.commissionTtcSource === 'manual' && (
+            <>
+              <label className="field">
+                Commission réelle TTC
+                <AmountInput
+                  kind="euros"
+                  label="Commission réelle TTC (€)"
+                  value={p.commissionTtcCents}
+                  onChange={(v) => update({ commissionTtcCents: v })}
+                />
+              </label>
+              {f.commissionTheoreticalCents !== null && f.commissionTotalCents !== null && (
+                <p className="muted">
+                  Commission théorique TTC : {formatEuros(f.commissionTheoreticalCents)} · écart :{' '}
+                  {formatEuros(f.commissionTotalCents - f.commissionTheoreticalCents)}
+                </p>
+              )}
+            </>
+          )}
           <div className="grid">
             <label className="field">
               Taxe de séjour
@@ -265,14 +305,41 @@ export function PricingPanel({
                 value={p.taxStatus}
                 onChange={(e) => {
                   const taxStatus = e.target.value as TaxStatus;
-                  update({ taxStatus, taxCents: taxStatus === 'amount' ? p.taxCents : null });
+                  update({
+                    taxStatus,
+                    taxCents: taxStatus === 'amount' ? p.taxCents : null,
+                    // Calcul : instantané des règles actuelles s'il n'en existe pas (A6, C4).
+                    taxRules:
+                      taxStatus === 'auto' && !p.taxRules && settings.touristTaxRules.length
+                        ? structuredClone(settings.touristTaxRules)
+                        : p.taxRules,
+                  });
                 }}
               >
-                <option value="unknown">Non renseignée</option>
+                <option value="auto">Calculée</option>
+                <option value="amount">Montant réel</option>
                 <option value="none">Aucune (0 €)</option>
-                <option value="amount">Montant</option>
+                <option value="unknown">Non renseignée</option>
               </select>
             </label>
+            {p.taxStatus === 'auto' && (
+              <label className="field">
+                Personnes exonérées
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={occupants}
+                  value={p.taxExemptCount ?? ''}
+                  placeholder={`${defaultExempt} (enfants et bébés)`}
+                  onChange={(e) =>
+                    update({
+                      taxExemptCount: e.target.value === '' ? null : Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+            )}
             {p.taxStatus === 'amount' && (
               <label className="field">
                 Montant de la taxe
@@ -298,6 +365,20 @@ export function PricingPanel({
               </select>
             </label>
           </div>
+          {p.taxStatus === 'auto' && f.taxDetail && f.taxDetail.cents !== null && (
+            <p className="muted">
+              Taxe calculée pour {f.taxDetail.payers} personne{f.taxDetail.payers > 1 ? 's' : ''}{' '}
+              sur {f.taxDetail.occupants} occupant{f.taxDetail.occupants > 1 ? 's' : ''}
+              {usedRules.map(
+                (x) =>
+                  ` · ${x.year} : ${formatPercent(x.communalRateBp ?? 0)} majoré de ${formatPercent(x.surchargeBp ?? 0)}, plafond ${formatEuros(x.capCents ?? 0)} par personne et par nuit`,
+              )}
+              {f.taxDetail.cappedNights
+                ? ` · plafond appliqué sur ${f.taxDetail.cappedNights} nuit${f.taxDetail.cappedNights > 1 ? 's' : ''}`
+                : ''}
+              .
+            </p>
+          )}
           <PricingSummary p={p} f={f} />
           {!!f.missing.length && (
             <p className="muted" role="status">

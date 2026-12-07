@@ -4,7 +4,7 @@ import { useSettings } from '../app/SettingsContext';
 import { paths } from '../app/paths';
 import { type Booking, fmt } from '../domain';
 import { paymentSummary } from '../finance';
-import { paymentErrors, pricingErrors } from '../validation';
+import { exemptError, paymentErrors, pricingErrors } from '../validation';
 import { BackButton } from '../components/BackButton';
 import { PaymentsEditor } from '../components/PaymentsEditor';
 import { PricingPanel } from '../components/PricingPanel';
@@ -45,6 +45,7 @@ function Editor({ initial, today, save, onDirtyChange }: Props & { initial: Book
   const summary = paymentSummary(draft, draft.pricing, payments);
   const errors = [
     ...(draft.pricing ? pricingErrors(draft.pricing) : []).map(() => 'montants de la tarification'),
+    ...(exemptError(draft) ? [exemptError(draft)] : []),
     ...paymentErrors(payments),
   ];
   const invalid = errors.length > 0;

@@ -153,3 +153,28 @@
     grid-row: 2;
   }
 }
+/* Règles annuelles de taxe de séjour (V0.2.9.3). */
+.tax-rule {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  padding: 10px 0;
+  border-bottom: 1px solid #e3e6e1;
+}
+.tax-rule .field {
+  margin: 0;
+}
+.tax-rule-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.pricing-detail-row th,
+.pricing-detail-row td {
+  color: #4b5563;
+}
+@media (max-width: 600px) {
+  .tax-rule {
+    grid-template-columns: 1fr 1fr;
+  }
+}

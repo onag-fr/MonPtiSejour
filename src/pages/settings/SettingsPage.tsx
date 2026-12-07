@@ -170,7 +170,8 @@ export function SettingsPage({
                 <p role="alert">
                   Vérifiez les valeurs : capacité et adultes positifs, adultes et enfants au maximum
                   égaux à la capacité totale, durée minimale positive, couleurs et noms valides,
-                  montants et taux de tarification valides.
+                  montants et taux de tarification valides, années de taxe de séjour distinctes
+                  (2000 à 2100).
                 </p>
               )}
             </>

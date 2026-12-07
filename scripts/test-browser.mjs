@@ -351,6 +351,7 @@ try {
     );
   const platformSelect = `document.querySelector('.booking-form select')`;
   const modeSelect = `[...document.querySelectorAll('select')].find((s) => s.querySelector('option[value="actual"]'))`;
+  const flatText = async () => (await textOf()).replace(/\s+/g, ' ');
   const summaryText = async () =>
     (await evaluate(`document.querySelector('.pricing-summary')?.innerText ?? ''`)).replace(
       /\s+/g,
@@ -386,20 +387,26 @@ try {
       [
         '1 nuit × 129,00 € + 2 nuits × 149,00 €',
         '497,00 €',
-        '− 74,55 €',
-        'TVA sur commission (20 %) − 14,91 €',
+        'Commission HT (15 %) 74,55 €',
+        'TVA sur commission (20 %) 14,91 €',
+        'Commission TTC (18 %) − 89,46 €',
         '407,54 €',
       ].every((t) => example.includes(t)) &&
       manual.includes('468,00 €') &&
       resetShown &&
       rateRestored.value === '129' &&
       !rateRestored.reset &&
-      ['15,5 %', '− 77,04 €', '− 15,41 €', '404,55 €'].every((t) => airbnb.includes(t)) &&
+      [
+        'Commission HT (15,5 %) 77,04 €',
+        '15,41 €',
+        'Commission TTC (18,6 %) − 92,45 €',
+        '404,55 €',
+      ].every((t) => airbnb.includes(t)) &&
       reviewNotice.includes(
         'Montants saisis à vérifier après la modification du séjour : commission',
       ) &&
-      afterReview.includes('− 80,00 €') &&
-      afterReview.includes('− 16,00 €') &&
+      afterReview.includes('Commission HT 80,00 €') &&
+      afterReview.includes('− 96,00 €') &&
       afterReview.includes('401,00 €'),
     text: `tarification du formulaire : 497 € / 74,55 € / TVA 14,91 € / 407,54 €, retour aux paramètres, Airbnb 15,5 %, commission saisie conservée et signalée`,
   });
@@ -489,7 +496,7 @@ try {
   const pricingAxe = await axeViolations();
   results.push({
     ok:
-      vatManual.includes('− 15,00 €') &&
+      vatManual.includes('TVA sur commission 15,00 €') &&
       vatManual.includes('402,00 €') &&
       prefilled === '401' &&
       partial.includes('Partiellement encaissé') &&
@@ -535,6 +542,57 @@ try {
     text: 'suppression : confirmation signalant les 3 versements, annulation sans effet',
   });
   answer = true;
+  // Cas Booking réel (29 au 31 décembre 2026) : taxe calculée 3,91 €, total 251,51 €.
+  const pickField = (label, value) =>
+    evaluate(
+      `(() => { const s = [...document.querySelectorAll('label.field')].find((l) => l.innerText.trim().startsWith(${JSON.stringify(label)})).querySelector('select, input'); if (s.tagName === 'SELECT') { s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); } else { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(s, ${JSON.stringify(value)}); s.dispatchEvent(new Event('input', { bubbles: true })); } })()`,
+    );
+  await goto(base + '/reservations/new?date=2026-12-29');
+  await chooseSelect(platformSelect, 'Booking');
+  await pickField('Adultes', '2');
+  await pickField('Enfants', '3');
+  await setInput('Nuit en semaine (€)', '111');
+  await chooseSelect(
+    `[...document.querySelectorAll('select')].find((x) => x.querySelector('option[value="percent"]'))`,
+    'percent',
+  );
+  await setInput('Remise (%)', '20');
+  await sleep(300);
+  const bookingCase = await summaryText();
+  const taxNote = await flatText();
+  const ttcBox = `[...document.querySelectorAll('label.pricing-check')].find((l) => l.innerText.includes('commission réelle TTC')).querySelector('input')`;
+  await click(ttcBox);
+  await setInput('Commission réelle TTC (€)', '50');
+  await sleep(200);
+  const ttcReal = await summaryText();
+  const ttcNote = await flatText();
+  await setInput('Commission réelle TTC (€)', '0');
+  await sleep(200);
+  const ttcZero = await summaryText();
+  await pickField('Personnes exonérées', '6');
+  await sleep(200);
+  const exemptBlocked = await evaluate(
+    `({ disabled: [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Enregistrer').disabled, alert: document.body.innerText.includes('Vérifiez les montants de la tarification.') })`,
+  );
+  await pickField('Personnes exonérées', '5');
+  await sleep(200);
+  const allExempt = await summaryText();
+  results.push({
+    ok:
+      ['247,60 €', 'Taxe de séjour (calculée) 3,91 €', 'Total du séjour avec taxe 251,51 €'].every(
+        (t) => bookingCase.includes(t),
+      ) &&
+      taxNote.includes('Taxe calculée pour 2 personnes sur 5 occupants') &&
+      ttcReal.includes('Commission TTC (montant réel) − 50,00 €') &&
+      ttcReal.includes('Commission théorique TTC, pour comparaison 44,57 €') &&
+      ttcNote.includes('écart : 5,43 €') &&
+      ttcZero.includes('Commission TTC (montant réel) − 0,00 €') &&
+      ttcZero.includes('Revenu net attendu 247,60 €') &&
+      exemptBlocked.disabled &&
+      exemptBlocked.alert &&
+      allExempt.includes('Taxe de séjour (calculée) 0,00 €'),
+    text: 'cas Booking réel : taxe calculée 3,91 €, total 251,51 € ; commission réelle TTC (50 €, 0 €) prioritaire avec théorique conservé ; exonérés bornés',
+  });
   await goto(base + '/reservations/new?date=2027-04-01');
   const dialogsBefore = dialogs.length;
   await chooseSelect(modeSelect, 'none');
@@ -581,6 +639,27 @@ try {
       blocked.alert &&
       blocked.invalid === 'true',
     text: `tarification : valeurs initiales (${initialPricing.join(' / ')}), enregistrement conservé, saisie invalide bloquante`,
+  });
+  await goto(base + '/settings/pricing');
+  const rules0 = await evaluate(
+    `['Taux communal 2026 (%)', 'Majoration départementale 2026 (%)', 'Plafond 2026 par personne et par nuit, avant majoration (€)'].map((l) => document.querySelector('input[aria-label="' + l + '"]').value)`,
+  );
+  const settingsText = await flatText();
+  await button('+ Ajouter une année');
+  await setInput('Taux communal 2027 (%)', '6');
+  await button('Enregistrer');
+  await goto(base + '/settings/pricing');
+  const rules1 = await evaluate(
+    `document.querySelector('input[aria-label="Taux communal 2027 (%)"]')?.value ?? ''`,
+  );
+  results.push({
+    ok:
+      rules0.join('|') === '5|10|4,60' &&
+      settingsText.includes('Taux effectif 5,5 %') &&
+      settingsText.includes('plafond majoré 5,06 €') &&
+      settingsText.includes('commission TTC : 18 % (information)') &&
+      rules1 === '6',
+    text: `taxe de séjour : règle 2026 (${rules0.join(' / ')}), taux effectif 5,5 %, année 2027 ajoutée et enregistrée ; taux TTC informatif`,
   });
   answer = true;
   await goto(base + '/settings');

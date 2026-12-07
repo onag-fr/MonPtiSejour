@@ -18,7 +18,7 @@ import { LIMITS } from '../limits';
 import { useState } from 'react';
 import { PricingPanel } from './PricingPanel';
 import { syncPricing, type ReviewField } from '../pricingForm';
-import { pricingErrors } from '../validation';
+import { exemptError, pricingErrors } from '../validation';
 export function BookingForm({
   r,
   set,
@@ -53,7 +53,7 @@ export function BookingForm({
   };
   const change = <K extends keyof Booking>(k: K, v: Booking[K]) => update({ ...r, [k]: v });
   // Saisie financière invalide (montant mal formé) : enregistrement bloqué.
-  const pricingInvalid = !!r.pricing && pricingErrors(r.pricing).length > 0;
+  const pricingInvalid = !!r.pricing && (pricingErrors(r.pricing).length > 0 || !!exemptError(r));
   const { dateError, guestError } = checks(r, all, settings);
   const times = Array.from(
     { length: 96 },

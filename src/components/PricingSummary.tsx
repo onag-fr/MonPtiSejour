@@ -1,4 +1,4 @@
-import type { BookingPricing, StayFinance } from '../finance';
+import { type BookingPricing, type StayFinance, commissionTtcRateBp } from '../finance';
 import { formatEuros, formatPercent } from '../money';
 
 export const nightsLabel = (n: number) => `${n} nuit${n > 1 ? 's' : ''}`;
@@ -10,6 +10,7 @@ const money = (cents: number | null) => (cents === null ? '—' : formatEuros(ce
  */
 export function PricingSummary({ p, f }: { p: BookingPricing; f: StayFinance }) {
   const rate = p.commissionRateBp;
+  const ttcRate = commissionTtcRateBp(rate, p.commissionVatBp);
   return (
     <table className="pricing-summary">
       <caption>Synthèse du séjour</caption>
@@ -51,35 +52,76 @@ export function PricingSummary({ p, f }: { p: BookingPricing; f: StayFinance }) 
           <td>{money(f.grossCents)}</td>
         </tr>
         <tr>
-          <th scope="row">Taxe de séjour</th>
+          <th scope="row">
+            Taxe de séjour
+            {p.taxStatus === 'auto'
+              ? ' (calculée)'
+              : p.taxStatus === 'amount'
+                ? ' (montant réel)'
+                : ''}
+          </th>
           <td>{f.taxCents === null ? 'non renseignée' : formatEuros(f.taxCents)}</td>
         </tr>
         <tr>
           <th scope="row">Total du séjour avec taxe</th>
           <td>{money(f.totalWithTaxCents)}</td>
         </tr>
-        <tr>
-          <th scope="row">
-            Commission
-            {rate != null && p.commissionSource === 'auto' ? ` (${formatPercent(rate)})` : ''}
-          </th>
-          <td>{f.commissionCents === null ? '—' : '− ' + formatEuros(f.commissionCents)}</td>
-        </tr>
-        <tr>
-          <th scope="row">
-            TVA sur commission
-            {p.commissionVatBp !== null ? ` (${formatPercent(p.commissionVatBp)})` : ''}
-          </th>
-          <td>
-            {f.commissionVatCents === null
-              ? p.commissionVatBp === null
-                ? 'non renseignée'
-                : '—'
-              : f.commissionVatCents
-                ? '− ' + formatEuros(f.commissionVatCents)
-                : formatEuros(0)}
-          </td>
-        </tr>
+        {f.commissionTtcActual ? (
+          <>
+            <tr>
+              <th scope="row">Commission TTC (montant réel)</th>
+              <td>
+                {f.commissionTotalCents === null ? '—' : '− ' + formatEuros(f.commissionTotalCents)}
+              </td>
+            </tr>
+            <tr className="pricing-detail-row">
+              <th scope="row">Commission théorique TTC, pour comparaison</th>
+              <td>
+                {f.commissionTheoreticalCents === null
+                  ? '—'
+                  : formatEuros(f.commissionTheoreticalCents)}
+              </td>
+            </tr>
+          </>
+        ) : (
+          <>
+            <tr className="pricing-detail-row">
+              <th scope="row">
+                Commission HT
+                {rate != null && p.commissionSource === 'auto' ? ` (${formatPercent(rate)})` : ''}
+              </th>
+              <td>{money(f.commissionCents)}</td>
+            </tr>
+            <tr className="pricing-detail-row">
+              <th scope="row">
+                TVA sur commission
+                {p.commissionVatBp !== null && p.commissionVatAmountSource === 'auto'
+                  ? ` (${formatPercent(p.commissionVatBp)})`
+                  : ''}
+              </th>
+              <td>
+                {f.commissionVatCents === null
+                  ? p.commissionVatBp === null
+                    ? 'non renseignée'
+                    : '—'
+                  : formatEuros(f.commissionVatCents)}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">
+                Commission TTC
+                {ttcRate !== null &&
+                p.commissionSource === 'auto' &&
+                p.commissionVatAmountSource === 'auto'
+                  ? ` (${formatPercent(ttcRate)})`
+                  : ''}
+              </th>
+              <td>
+                {f.commissionTotalCents === null ? '—' : '− ' + formatEuros(f.commissionTotalCents)}
+              </td>
+            </tr>
+          </>
+        )}
         <tr>
           <th scope="row">Autres frais</th>
           <td>{f.otherFeesCents ? '− ' + formatEuros(f.otherFeesCents) : formatEuros(0)}</td>
