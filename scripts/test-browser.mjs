@@ -55,6 +55,13 @@ const typeName = (name) =>
     platform.value = platform.options[1].value;
     platform.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
+// Liste des réservations : statut « Toutes » (liste déroulante depuis V0.2.9.5).
+const showAll = async () => {
+  await evaluate(
+    `(() => { const s = [...document.querySelectorAll('label.field')].find((l) => l.innerText.trim().startsWith('Statut'))?.querySelector('select'); if (s) { s.value = 'all'; s.dispatchEvent(new Event('change', { bubbles: true })); } })()`,
+  );
+  await sleep(300);
+};
 const results = [];
 const check = async (label, expectedPath, extra = () => true) => {
   const s = await state();
@@ -92,7 +99,7 @@ try {
     (await evaluate(`document.querySelector('header a.brand-home').getAttribute('aria-label')`)) ===
     'Accueil';
   await nav('Réservations');
-  await button('Toutes');
+  await showAll();
   await click(`document.querySelector('[aria-label="Ouvrir la réservation de Martin"]')`);
   await check('ouverture du détail', '/reservations/1', (s) => s.h1 === 'Réservation');
   await button('Modifier');
@@ -250,7 +257,7 @@ try {
   );
   await button('Enregistrer');
   await check('enregistrement sans confirmation', '/reservations', () => dialogs.length === 4);
-  await button('Toutes');
+  await showAll();
   await check('réservation créée visible', '/reservations', () => true);
   results.at(-1).ok &&= await evaluate(`document.body.innerText.includes('Testeur')`);
   await nav('Réservations');
@@ -339,9 +346,56 @@ try {
   await button('Enregistrer');
   await goto(base + '/reservations');
   results.push({
-    ok: (await textOf()).includes('Nouvelle plateforme 4'),
-    text: 'plateformes : ajout visible dans les filtres de la liste',
+    ok: await evaluate(
+      `[...document.querySelectorAll('.list-filter-bar option')].some((o) => o.textContent === 'Nouvelle plateforme 4')`,
+    ),
+    text: 'plateformes : ajout proposé dans le filtre de plateforme de la liste',
   });
+  {
+    const pick = (label, value) =>
+      evaluate(
+        `(() => { const s = [...document.querySelectorAll('label.field')].find((l) => l.innerText.trim().startsWith(${JSON.stringify(label)})).querySelector('select'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+      );
+    const count = async () => Number((await textOf()).match(/(\d+) réservation\(s\)/)?.[1] ?? -1);
+    await showAll();
+    const allCount = await count();
+    await pick('Plateforme', 'Airbnb');
+    await sleep(300);
+    const airbnbCount = await count();
+    const expected = JSON.parse(
+      await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
+    ).bookings.filter((b) => b.platform === 'Airbnb').length;
+    await pick('Statut', 'future');
+    await sleep(300);
+    const futureAirbnb = await count();
+    await nav('Calendrier');
+    await nav('Réservations');
+    const kept = await evaluate(
+      `[...document.querySelectorAll('.list-filter-bar select')].map((s) => s.value).join('|')`,
+    );
+    await pick('Plateforme', '');
+    await nav('Calendrier');
+    const legendAll = await evaluate(`document.querySelectorAll('.platform-legend li').length`);
+    const bandsAll = await evaluate(`document.querySelectorAll('.calendar-band').length`);
+    await pick('Plateforme', 'Booking');
+    await sleep(300);
+    const legendOne = await evaluate(`document.querySelector('.platform-legend').innerText.trim()`);
+    const bandsOne = await evaluate(`document.querySelectorAll('.calendar-band').length`);
+    const checkboxes = await evaluate(`document.querySelectorAll('.platform-checkbox').length`);
+    await pick('Plateforme', '');
+    results.push({
+      ok:
+        allCount > airbnbCount &&
+        airbnbCount === expected &&
+        futureAirbnb <= airbnbCount &&
+        kept === 'future|Airbnb' &&
+        legendAll >= 3 &&
+        legendOne === 'Booking' &&
+        bandsOne < bandsAll &&
+        checkboxes === 0,
+      text: `filtres en listes déroulantes : statut et plateforme (${allCount} → ${airbnbCount} Airbnb), conservés ; calendrier filtré (${bandsAll} → ${bandsOne} bandes) avec légende`,
+    });
+  }
   // Tarification (V0.2.9.0) : saisie, enregistrement, conservation, saisie invalide bloquante.
   const setInput = (label, value) =>
     evaluate(
@@ -551,7 +605,7 @@ try {
   // onglets et historique, filtres conservés, adresse inconnue.
   const choose = (label, value) =>
     evaluate(
-      `(() => { const s = [...document.querySelectorAll('.revenue-filters label.field')].find((l) => l.innerText.trim().startsWith(${JSON.stringify(label)})).querySelector('select'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+      `(() => { const s = [...document.querySelectorAll('.select-filters label.field')].find((l) => l.innerText.trim().startsWith(${JSON.stringify(label)})).querySelector('select'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
     );
   const marchNet = await evaluate(
     `JSON.parse(localStorage.getItem('lcds-host-manager-v1:demonstration')).bookings.filter((b) => b.start.startsWith('2027-03')).length`,
@@ -580,7 +634,7 @@ try {
   await nav('Calendrier');
   await nav('Revenus');
   const kept = await evaluate(
-    `({ year: [...document.querySelectorAll('.revenue-filters select')][0].value, mode: document.querySelector('.revenue-filters [aria-pressed="true"]').innerText })`,
+    `({ year: [...document.querySelectorAll('.select-filters select')][0].value, mode: document.querySelector('.select-filters [aria-pressed="true"]').innerText })`,
   );
   await goto(base + '/revenue/inconnu');
   const unknownPath = (await state()).path;
@@ -728,7 +782,7 @@ try {
   await goto(base + '/reservations/2');
   await button('Supprimer');
   await sleep(300);
-  await button('Toutes');
+  await showAll();
   results.push({
     ok: !(await textOf()).includes('Dupont') && (await state()).path === '/reservations',
     text: 'suppression d’une réservation : retour à la liste, réservation absente',
@@ -759,7 +813,7 @@ try {
   await sleep(400);
   const restored = await textOf();
   await goto(base + '/reservations');
-  await button('Toutes');
+  await showAll();
   results.push({
     ok:
       summary.includes('1 réservation(s)') &&

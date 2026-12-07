@@ -1,11 +1,16 @@
 import { useSettings } from '../app/SettingsContext';
 import { DEMO_MODE } from '../app/mode';
-import { type Booking, type Platform, iso, monthMetrics } from '../domain';
+import { type Booking, iso, monthMetrics } from '../domain';
 import { bookingData } from '../sectionExport';
 import { SectionCard } from '../components/SectionCard';
 import { StatCard } from '../components/StatCard';
 import { CalendarGrid } from '../components/CalendarGrid';
-import { Filters } from '../components/Reservation';
+import {
+  matchesPlatform,
+  PlatformLegend,
+  PlatformSelect,
+  useFilterPlatforms,
+} from '../components/FilterSelects';
 
 export function CalendarPage({
   all,
@@ -14,8 +19,8 @@ export function CalendarPage({
   date,
   month,
   setMonth,
-  filters,
-  setFilters,
+  platform,
+  setPlatform,
   open,
   create,
 }: {
@@ -27,13 +32,15 @@ export function CalendarPage({
   date: string;
   month: Date;
   setMonth: (d: Date) => void;
-  filters: Platform[];
-  setFilters: (v: Platform[]) => void;
+  /** Filtre de plateforme (H1) ; null : toutes. */
+  platform: string | null;
+  setPlatform: (v: string | null) => void;
   open: (r: Booking) => void;
   /** Création d'une réservation à partir d'une date du calendrier. */
   create: (date: string) => void;
 }) {
   const config = useSettings();
+  const legendIds = useFilterPlatforms(all).map((p) => p.id);
   const y = month.getFullYear(),
     m = month.getMonth(),
     offset = (new Date(y, m, 1).getDay() + 6) % 7,
@@ -89,7 +96,7 @@ export function CalendarPage({
         data={bookingData(
           'Calendrier des réservations',
           sorted.filter(
-            (r) => r.start < last && r.end >= first && filters.includes(r.platform as Platform),
+            (r) => r.start < last && r.end >= first && matchesPlatform(platform, r.platform),
           ),
           now,
           month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }),
@@ -102,18 +109,20 @@ export function CalendarPage({
           </button>
         }
       >
-        <div className="calendar-filters">
-          <Filters value={filters} set={setFilters} />
+        <div className="calendar-filters select-filters">
+          <PlatformSelect value={platform} onChange={setPlatform} bookings={all} />
         </div>
         <CalendarGrid
           firstDay={iso(new Date(y, m, 1 - offset))}
           month={m}
           today={date}
           all={sorted}
-          filters={filters}
+          platform={platform}
           open={open}
           add={create}
         />
+        {/* Légende des couleurs (H2) : les filtres ne la portent plus. */}
+        <PlatformLegend ids={platform === null ? legendIds : [platform]} />
         <p className="muted">
           Arrivée : moitié droite · Départ : moitié gauche · Séjour : journée entière.
         </p>

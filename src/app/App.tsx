@@ -11,7 +11,7 @@ import {
 import { CalendarDays, ChartColumn, House, List, Settings as SettingsIcon } from 'lucide-react';
 import type { Data } from '../backup';
 import type { DataRepository } from '../repositories/dataRepository';
-import { type Booking, type Platform, canSave, startOf } from '../domain';
+import { type Booking, canSave, startOf } from '../domain';
 import { newId } from '../ids';
 import { SettingsContext } from './SettingsContext';
 import { paths, sectionOf, sectionPaths, type Section } from './paths';
@@ -46,8 +46,9 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
   // Horloge réelle de l'hébergement ; simulée et réglable en démonstration (AUD-04).
   const { date, time, adjust: adjustClock } = useClock(DEMO_MODE ? DEMO_CLOCK : undefined);
   const [month, setMonth] = useState(() => new Date(date.slice(0, 7) + '-01T12:00')),
-    [cf, setCf] = useState<Platform[]>(initial.settings.platforms.map((p) => p.id)),
-    [lf, setLf] = useState<Platform[]>(initial.settings.platforms.map((p) => p.id)),
+    // Filtres de plateforme (V0.2.9.5, H1) : null = toutes les plateformes.
+    [cf, setCf] = useState<string | null>(null),
+    [lf, setLf] = useState<string | null>(null),
     [filter, setFilter] = useState('future'),
     [query, setQuery] = useState(''),
     [toast, setToast] = useState(''),
@@ -71,9 +72,9 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
     initial,
     repository,
     unsaved: formDirty || settingsDirty,
-    onPlatformsReset: (s) => {
-      setCf(s.platforms.map((p) => p.id));
-      setLf(s.platforms.map((p) => p.id));
+    onPlatformsReset: () => {
+      setCf(null);
+      setLf(null);
     },
     notify: setToast,
   });
@@ -187,8 +188,8 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
                 date={date}
                 month={month}
                 setMonth={setMonth}
-                filters={cf}
-                setFilters={setCf}
+                platform={cf}
+                setPlatform={setCf}
                 open={open}
                 create={(k) => navigate(paths.newReservation(k))}
               />
@@ -204,8 +205,8 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
                 setFilter={setFilter}
                 query={query}
                 setQuery={setQuery}
-                platforms={lf}
-                setPlatforms={setLf}
+                platform={lf}
+                setPlatform={setLf}
                 open={open}
                 create={() => navigate(paths.newReservation())}
               />

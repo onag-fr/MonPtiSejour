@@ -1,16 +1,17 @@
 /* Menu Revenus (V0.2.9.4) : filtres, onglets, graphiques SVG et tableaux. */
-.revenue-filters {
+/* Barre de filtres en listes déroulantes, commune (V0.2.9.5). */
+.select-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 16px;
   align-items: end;
   margin: 12px 0;
 }
-.revenue-filters .field {
+.select-filters .field {
   margin: 0;
   min-width: 160px;
 }
-.revenue-filters .reservation-filters {
+.select-filters .reservation-filters {
   margin: 0;
 }
 .revenue-tabs {
@@ -190,8 +191,16 @@
     max-width: 220px;
     margin: 0 auto;
   }
-  .revenue-filters .field {
+  .select-filters .field {
     min-width: 0;
     flex: 1 1 140px;
   }
+}
+.platform-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
 }

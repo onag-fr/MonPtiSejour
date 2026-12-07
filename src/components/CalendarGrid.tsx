@@ -1,12 +1,13 @@
 import { useSettings } from '../app/SettingsContext';
 import { platformColor } from '../settings';
-import { type Booking, type Platform, calendarSegment, nextDay, fmt } from '../domain';
+import { type Booking, calendarSegment, nextDay, fmt } from '../domain';
+import { matchesPlatform } from './FilterSelects';
 export function CalendarGrid({
   firstDay,
   month,
   today,
   all,
-  filters,
+  platform,
   open,
   add,
 }: {
@@ -14,7 +15,8 @@ export function CalendarGrid({
   month: number;
   today: string;
   all: Booking[];
-  filters: Platform[];
+  /** Plateforme affichée ; null : toutes. */
+  platform: string | null;
   open: (r: Booking) => void;
   add: (d: string) => void;
 }) {
@@ -58,7 +60,7 @@ export function CalendarGrid({
                 );
               })}
               {all
-                .filter((r) => filters.includes(r.platform as Platform))
+                .filter((r) => matchesPlatform(platform, r.platform))
                 .map((r) => {
                   const s = calendarSegment(r, week[0]);
                   if (!s) return null;

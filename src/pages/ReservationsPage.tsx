@@ -1,10 +1,11 @@
 import { Plus } from 'lucide-react';
 import { useSettings } from '../app/SettingsContext';
-import { type Booking, type Platform, status } from '../domain';
+import { type Booking, status } from '../domain';
 import { platformName } from '../settings';
 import { bookingData } from '../sectionExport';
 import { SectionCard } from '../components/SectionCard';
-import { ReservationRow, Filters } from '../components/Reservation';
+import { ReservationRow } from '../components/Reservation';
+import { matchesPlatform, PlatformSelect } from '../components/FilterSelects';
 
 export function ReservationsPage({
   sorted,
@@ -13,8 +14,8 @@ export function ReservationsPage({
   setFilter,
   query,
   setQuery,
-  platforms,
-  setPlatforms,
+  platform,
+  setPlatform,
   open,
   create,
 }: {
@@ -25,8 +26,9 @@ export function ReservationsPage({
   setFilter: (v: string) => void;
   query: string;
   setQuery: (v: string) => void;
-  platforms: Platform[];
-  setPlatforms: (v: Platform[]) => void;
+  /** Filtre de plateforme (H1) ; null : toutes. */
+  platform: string | null;
+  setPlatform: (v: string | null) => void;
   open: (r: Booking) => void;
   create: () => void;
 }) {
@@ -34,7 +36,7 @@ export function ReservationsPage({
   const list = sorted.filter(
     (r) =>
       (filter === 'all' || status(r, now) === filter) &&
-      platforms.includes(r.platform as Platform) &&
+      matchesPlatform(platform, r.platform) &&
       (r.name + ' ' + r.reference + ' ' + platformName(r.platform, config))
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -52,25 +54,17 @@ export function ReservationsPage({
         title="Liste des réservations"
         data={bookingData('Liste des réservations', list, now, undefined, false, config)}
       >
-        <div className="list-filter-bar">
-          <div className="reservation-filters">
-            {[
-              ['all', 'Toutes'],
-              ['future', 'À venir'],
-              ['current', 'En cours'],
-              ['past', 'Terminées'],
-            ].map(([v, t]) => (
-              <button
-                key={v}
-                className={filter === v ? 'active' : ''}
-                aria-pressed={filter === v}
-                onClick={() => setFilter(v)}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          <Filters value={platforms} set={setPlatforms} />
+        <div className="list-filter-bar select-filters">
+          <label className="field">
+            Statut
+            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="all">Toutes</option>
+              <option value="future">À venir</option>
+              <option value="current">En cours</option>
+              <option value="past">Terminées</option>
+            </select>
+          </label>
+          <PlatformSelect value={platform} onChange={setPlatform} bookings={sorted} />
         </div>
         <label className="field">
           Rechercher

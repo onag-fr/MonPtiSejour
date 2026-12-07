@@ -1,7 +1,6 @@
 import { PlatformBadge } from './PlatformBadge';
-import { useSettings } from '../app/SettingsContext';
 import { ReservationMetrics } from './ReservationMetrics';
-import { type Booking, type Platform, fmt, status, labels } from '../domain';
+import { type Booking, fmt, status, labels } from '../domain';
 export const Tag = ({ r, link = true }: { r: Booking; link?: boolean }) => (
   <PlatformBadge id={r.platform} link={link} />
 );
@@ -39,24 +38,6 @@ export function ReservationRow({
       <div className="meta muted">
         <ReservationMetrics r={r} />
       </div>
-    </div>
-  );
-}
-export function Filters({ value, set }: { value: Platform[]; set: (v: Platform[]) => void }) {
-  const settings = useSettings();
-  return (
-    <div className="bar" role="group" aria-label="Plateformes">
-      {settings.platforms.map(({ id: p }) => (
-        <label key={p} className="platform-filter">
-          <input
-            className="platform-checkbox"
-            type="checkbox"
-            checked={value.includes(p)}
-            onChange={() => set(value.includes(p) ? value.filter((x) => x !== p) : [...value, p])}
-          />
-          <PlatformBadge id={p} link={false} />
-        </label>
-      ))}
     </div>
   );
 }

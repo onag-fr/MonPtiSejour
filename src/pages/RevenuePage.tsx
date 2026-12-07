@@ -31,6 +31,7 @@ import {
 import { SectionCard } from '../components/SectionCard';
 import { StatCard } from '../components/StatCard';
 import { ColumnChart } from '../components/charts/ColumnChart';
+import { PlatformSelect } from '../components/FilterSelects';
 import { DonutChart } from '../components/charts/DonutChart';
 
 export type RevenueTab = 'summary' | 'details' | 'platforms';
@@ -63,9 +64,6 @@ export function RevenuePage({
   const navigate = useNavigate();
   const { year, platform, mode } = filters;
   const years = revenueYears(bookings, Number(today.slice(0, 4)));
-  // Plateformes actives et plateformes ayant un historique (y compris désactivées).
-  const used = new Set(bookings.map((b) => b.platform));
-  const platforms = settings.platforms.filter((p) => p.active || used.has(p.id));
   const platformLabel =
     platform === null ? 'Toutes les plateformes' : platformName(platform, settings);
   const period = `Année ${year}`;
@@ -89,7 +87,7 @@ export function RevenuePage({
         Suivi des revenus, des commissions et des encaissements de l’hébergement. Il ne s’agit ni
         d’une comptabilité ni d’un bénéfice : les charges et impôts ne sont pas déduits.
       </p>
-      <div className="revenue-filters">
+      <div className="select-filters">
         <label className="field">
           Année
           <select value={year} onChange={(e) => set({ year: Number(e.target.value) })}>
@@ -100,20 +98,11 @@ export function RevenuePage({
             ))}
           </select>
         </label>
-        <label className="field">
-          Plateforme
-          <select
-            value={platform ?? ''}
-            onChange={(e) => set({ platform: e.target.value || null })}
-          >
-            <option value="">Toutes les plateformes</option>
-            {platforms.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name + (p.active ? '' : ' (inactive)')}
-              </option>
-            ))}
-          </select>
-        </label>
+        <PlatformSelect
+          value={platform}
+          onChange={(v) => set({ platform: v })}
+          bookings={bookings}
+        />
         <div className="field">
           <span id="revenue-mode">Mode</span>
           <div className="reservation-filters" role="group" aria-labelledby="revenue-mode">

@@ -88,7 +88,9 @@ const VIEWS = [
   {
     name: 'réservations-toutes',
     path: '/reservations',
-    click: "[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Toutes')",
+    // Statut « Toutes » (liste déroulante depuis V0.2.9.5).
+    script:
+      "(() => { const s = [...document.querySelectorAll('label.field')].find((l) => l.innerText.trim().startsWith('Statut')).querySelector('select'); s.value = 'all'; s.dispatchEvent(new Event('change', { bubbles: true })); })()",
   },
   { name: 'détail', path: '/reservations/1' },
   {
@@ -161,6 +163,10 @@ async function capture(file, remove) {
           await browser.goto(preview.base + v.path);
           if (v.click) {
             await browser.evaluate(`(${v.click})?.click()`);
+            await sleep(400);
+          }
+          if (v.script) {
+            await browser.evaluate(v.script);
             await sleep(400);
           }
           if (remove) {
