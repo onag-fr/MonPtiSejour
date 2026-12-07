@@ -271,3 +271,20 @@ Contrôles automatiques préalables : `npm run quality` (253 tests), `npm run te
 - Réservation sans tarification : statut « Non renseigné », versements possibles.
 - Sauvegarde puis restauration : versements conservés ; restauration d’une ancienne sauvegarde (formats 1 à 4) acceptée.
 - Ordinateur et smartphone : page et détail lisibles ; la liste des réservations, l’Accueil, le Calendrier et les Paramètres ne changent pas.
+
+## V0.2.9.3 — Taxe de séjour calculée et commission TTC
+
+Contrôles automatiques préalables : `npm run quality` (274 tests, dont les réservations réelles Airbnb et Booking), `npm run test:browser` (49 contrôles).
+
+- Faire une sauvegarde avant de lancer la version (conversion au format 6). Les réservations existantes gardent leur taxe (non recalculée).
+- Paramètres → Tarification : bloc « TVA sur les commissions » avec « commission TTC : 18,6 % (information) » pour Airbnb ; bloc « Taxe de séjour : règles par année » : 2026, 5 %, 10 %, 4,60 €, « Taux effectif 5,5 % · plafond majoré 5,06 € » ; « + Ajouter une année » crée 2027 (à vérifier) ; enregistrer, recharger.
+- Cas Booking réel : nouvelle réservation Booking du 29 au 31 décembre 2026, 2 adultes, 3 enfants, nuit en semaine 111 €, remise 20 % : CA brut 247,60 €, « Taxe de séjour (calculée) 3,91 € », total avec taxe 251,51 €, « Taxe calculée pour 2 personnes sur 5 occupants ».
+- Cas Airbnb réel : Airbnb du 27 au 29 novembre 2026, nuit en week-end 111 €, remise 20 % : commission HT 38,38 €, TVA 7,68 €, commission TTC (18,6 %) 46,06 €, revenu net 201,54 €.
+- Ajouter un bébé : il compte parmi les occupants et reste exonéré. Saisir un nombre d’exonérés égal au nombre d’occupants : taxe 0,00 € ; supérieur : enregistrement bloqué.
+- Séjour en 2027 sans règle 2027 : « Taxe de séjour non calculable : aucune règle pour 2027 », réservation enregistrable.
+- Cocher « Saisir la commission réelle TTC » : montant saisi prioritaire, commission théorique et écart affichés ; 0 € accepté.
+- Collecteur non renseigné : revenu net affiché, encaissement attendu « — ».
+- Modifier les paramètres (taux, règles) : une réservation existante ne change pas ; « Réappliquer les tarifs actuels » (avec confirmation) met à jour ses valeurs.
+- Modifier les dates d’une réservation avec commission réelle : montant conservé, signalé « à vérifier ».
+- Détail : CSV avec commission HT, TVA, TTC et taxe de séjour ; partage sans montant.
+- Ordinateur et smartphone : seuls le formulaire, la page Tarification et versements et la rubrique Tarification changent.

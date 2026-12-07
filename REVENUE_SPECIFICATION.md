@@ -154,6 +154,8 @@ Utiliser les dates civiles locales de l'hébergement pour éviter les décalages
 
 ## 9. Roadmap proposée
 
+*Découpage initial de la spécification ; découpage en vigueur : ROADMAP.md (révisé le 7 décembre 2026, section 12.6).*
+
 À intégrer dans ROADMAP.md après validation explicite du plan. Terminer la stabilisation V0.2.8.x avant le nouveau lot, sauf décision contraire du propriétaire.
 
 | Version | Périmètre |
@@ -193,3 +195,82 @@ Ne pas commencer immédiatement l'implémentation. Lire cette spécification et 
 6. Fournir un plan d'action, les risques et les critères de validation de chaque lot.
 
 Attendre la validation explicite du propriétaire avant toute modification. Ne pas modifier le code, les dépendances, les documents de référence, ni réaliser de commit/push pendant cette première analyse. Communiquer en français et distinguer constats vérifiés, hypothèses et propositions.
+
+## 12. Complément du 7 décembre 2026 — réservations réelles, TVA et taxe de séjour
+
+Complément issu de l'analyse de deux réservations réelles (Airbnb et Booking). Il précise les sections 3.2, 3.3 et 4 sans modifier le périmètre. Décisions C1 à C8 validées par le propriétaire le 7 décembre 2026 (détail dans PROJECT.md).
+
+### 12.1 Commission des plateformes
+
+- Paramètres par plateforme, modifiables dans chaque réservation : commission HT, TVA sur commission ; le **taux TTC** (HT × (1 + TVA)) est **uniquement informatif** (C1).
+- Calcul : commission HT = taux × assiette, arrondie au centime ; TVA = taux × commission HT arrondie, arrondie au centime ; TTC = HT + TVA. Ne jamais appliquer le taux TTC : 247,60 € × 18,6 % = 46,05 €, alors qu'Airbnb facture 46,06 € (38,38 + 7,68).
+- Assiette par défaut : CA brut (nuitées remisées + ménage + prestations) (C2). Confirmée pour Airbnb (nuitées remisées + ménage) ; **à confirmer** pour les prestations complémentaires et pour Booking.
+- Frais de traitement des paiements : champ « Autres frais ».
+- Commission réelle TTC (C3) : prioritaire sur le calcul ; montant théorique conservé et affiché pour comparaison (écart) ; aucune ventilation HT/TVA reconstituée lorsque seul le TTC est connu ; 0 € est une valeur valide, distincte de « non renseigné ». Les montants réels HT et TVA restent saisissables séparément.
+- Valeurs confirmées pour Airbnb : 15,5 % HT, TVA 20 %, 18,6 % TTC. Valeurs Booking (15 % HT, TVA 20 %) : **hypothèses à confirmer** (C7).
+
+### 12.2 Taxe de séjour proportionnelle (meublé de tourisme non classé)
+
+Règle confirmée par une réservation Booking réelle (source : https://heraultmediterranee.taxesejour.fr/ ; valeurs locales : https://chemindesdames.taxesejour.fr/, à vérifier chaque année).
+
+1. Montant des nuitées après remises commerciales, nuit par nuit (le ménage est exclu).
+2. Prix par occupant et par nuit = prix de la nuit / nombre d'occupants (adultes + enfants + bébés) (C5).
+3. Application du taux communal (5 %).
+4. Plafond par personne et par nuit (4,60 € en 2026, avant majoration), appliqué à chaque nuit.
+5. Majoration départementale (10 %), soit un taux effectif de 5,5 % et un plafond majoré de 5,06 €.
+6. Multiplication par le nombre de personnes non exonérées, pour chaque nuit.
+7. Arrondi du total au centime (0,5 vers le haut), sans arrondi intermédiaire (calcul exact en entiers).
+
+Exonérations : enfants et bébés par défaut ; nombre de personnes exonérées modifiable dans chaque réservation, entre 0 et le nombre d'occupants. Les règles de capacité de l'hébergement restent inchangées. Taux, majoration et plafond sont paramétrables **par année d'application** ; chaque nuit utilise la règle de son année ; sans règle pour une année, la taxe n'est pas calculable (signalé). Statuts de la taxe : calculée, montant réel (prioritaire, communiqué par la plateforme), aucune (0 €), non renseignée. La taxe n'est jamais un revenu.
+
+Collecteur : plateforme ou hébergeur. Collecteur non renseigné : revenu net calculable, encaissement attendu taxe incluse **indéterminé**, aucune hypothèse automatique. Collecteur Booking : à confirmer.
+
+### 12.3 Historisation et précision
+
+- Instantané dans chaque réservation : tarifs, taux de commission et de TVA, règles de taxe utilisées, montants réels. Une modification des paramètres globaux ne recalcule jamais une réservation existante.
+- Une modification volontaire d'une réservation (dates, voyageurs, tarifs) recalcule les montants théoriques à partir des paramètres **enregistrés dans la réservation** ; « Réappliquer les tarifs actuels » (avec confirmation) met à jour l'instantané.
+- Les montants réels saisis ne sont jamais écrasés silencieusement : ils sont conservés et signalés « à vérifier ».
+- Montants en centimes entiers ; taux en points de base ; taxe calculée en arithmétique entière exacte ; arrondi propre à chaque calcul ; totaux cohérents avec le détail. Montants calculés, montants réels confirmés et montants encaissés distingués.
+
+### 12.4 Cas de test — réservation Airbnb réelle
+
+Du 27/11/2026 au 29/11/2026, 2 nuits à 111,00 €, remise 20 %, ménage 70,00 €, commission 15,5 % HT, TVA 20 %.
+
+| Indicateur | Montant |
+|---|---:|
+| Nuitées avant remise | 222,00 € |
+| Remise | 44,40 € |
+| Nuitées après remise | 177,60 € |
+| CA brut | 247,60 € |
+| Commission HT | 38,38 € |
+| TVA sur commission | 7,68 € |
+| Commission TTC | 46,06 € |
+| Revenu net | 201,54 € |
+
+Taxe de séjour non visible sur le justificatif : non validée pour ce cas.
+
+### 12.5 Cas de test — réservation Booking réelle
+
+Du 29/12/2026 au 31/12/2026, 2 nuits à 111,00 €, remise 20 %, ménage 70,00 €, 2 adultes, 3 enfants mineurs, 0 bébé, taux communal 5 %, majoration 10 %.
+
+| Indicateur | Montant |
+|---|---:|
+| Nuitées avant remise | 222,00 € |
+| Remise | 44,40 € |
+| Nuitées après remise | 177,60 € |
+| CA brut | 247,60 € |
+| Taxe de séjour | 3,91 € |
+| Total facturé au voyageur | 251,51 € |
+
+Vérification : 88,80 € / 5 occupants = 17,76 € ; × 5,5 % = 0,9768 € par adulte et par nuit ; × 2 adultes × 2 nuits = 3,9072 € ; arrondi : 3,91 €. Commission Booking, TVA, assiette et frais de paiement : à confirmer à réception des justificatifs. Ce cas ne valide pas toutes les situations fiscales (notamment les tarifs différents selon les nuits, couverts par des tests du calcul).
+
+### 12.6 Découpage révisé (C8)
+
+| Version | Périmètre |
+|---|---|
+| V0.2.9.3 | Taxe de séjour calculée, commission HT/TVA/TTC et commission réelle TTC (format de données 6) |
+| V0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression et partage |
+| V0.2.9.5 | Indicateurs et comparaison des plateformes, avec exports, impression et partage |
+| V0.2.9.6 | Recette fonctionnelle, sécurité, non-régression, performances et validation |
+
+Tests complémentaires exigés : les deux réservations réelles, un bébé, uniquement des personnes exonérées, plafond appliqué, tarifs différents selon les nuits, commission réelle différente et égale à zéro, collecteur non renseigné, paramètres globaux modifiés sans effet sur l'historique, modification d'une réservation avec montants réels, migration depuis le format précédent.

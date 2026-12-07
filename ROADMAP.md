@@ -16,25 +16,33 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.0 | Format de données 3, rubrique Tarification, moteur de calcul financier | — | Validée le 2026-12-07 |
 | 0.2.9.1 | Tarification dans le formulaire, synthèse, instantané, taxe manuelle | — | Validée le 2026-12-07 |
 | 0.2.9.2 | Détail financier, page de tarification, versements, statuts financiers | — | Réalisée le 2026-12-07, recette en attente |
-| 0.2.9.3 | Menu Revenus : filtres, graphiques, totaux, exports | — | À faire |
-| 0.2.9.4 | Indicateurs et comparaison des plateformes, exports | — | À faire |
-| 0.2.9.5 | Taxe de séjour automatique (après validation des règles fiscales) | — | À faire, facultatif |
+| 0.2.9.3 | Taxe de séjour calculée, commission HT/TVA/TTC, commission réelle TTC (format 6) | — | Réalisée le 2026-12-07, recette en attente |
+| 0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression, partage | — | À faire |
+| 0.2.9.5 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | À faire |
 | 0.2.9.6 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | À faire |
 
 ## Évolution V0.2.9.x — Tarification et revenus
-Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié) ; taxe de séjour automatique isolée en V0.2.9.5 après validation des règles fiscales.
+Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié). Révision du 7 décembre 2026 (décision C8, REVENUE_SPECIFICATION.md section 12) : taxe de séjour calculée et commission TTC avancées en V0.2.9.3, avant le menu Revenus, pour que les indicateurs s'appuient sur le modèle définitif ; Revenus et indicateurs décalés en V0.2.9.4 et V0.2.9.5 ; l'ancien lot V0.2.9.5 (taxe automatique) est absorbé par V0.2.9.3.
 
-Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fichier, dont le moteur financier) ; `npm run test:browser` étendu aux nouvelles pages, audit axe-core sans violation ; comparaison des styles prouvant l'absence de changement des écrans existants ; compatibilité des sauvegardes (formats 1 à 5) ; recette du propriétaire avant le lot suivant.
+Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fichier, dont le moteur financier) ; `npm run test:browser` étendu aux nouvelles pages, audit axe-core sans violation ; comparaison des styles prouvant l'absence de changement des écrans existants ; compatibilité des sauvegardes (formats 1 à 6) ; recette du propriétaire avant le lot suivant.
 
 - **0.2.9.0** — Format de données 3 (types, migration non destructive, validation conservant les nouveaux champs, limites) ; rubrique Paramètres « Tarification » (tarifs par défaut, commission et collecteur de taxe par défaut dans la configuration des plateformes ; règles de calcul de la taxe reportées en V0.2.9.5, décision du 6 décembre 2026) ; moteur de calcul pur en centimes (nuits semaine/week-end, remises, commission, répartition mensuelle au centime près) ; test de conversion aller-retour vers des entités compatibles Table Storage. Critère : exemple 497 € / 74,55 € / 422,45 € et séjour du 29 décembre au 3 janvier (3 + 2 nuits) exacts.
 - **0.2.9.1** — Section Tarification du formulaire (maquette soumise avant implémentation) : deux modes, montants calculés/saisis, comportement sur changement de dates ou de plateforme, synthèse du séjour, instantané, taxe manuelle.
 - **0.2.9.2** — Détail financier, page `/reservations/:id/pricing`, versements multiples (remboursements négatifs), statuts financiers, avertissement de suppression si versements.
-- **0.2.9.3** — Menu Revenus (navigation desktop/mobile vérifiée), filtres année/plateforme, modes activité/encaissements, barres sur 12 mois, répartition par plateforme, totaux toutes années (réalisé/futur), exports sans données personnelles inutiles. Graphiques SVG sans nouvelle dépendance, accessibles et imprimables.
-- **0.2.9.4** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs) et comparaison des plateformes, y compris désactivées avec historique.
-- **0.2.9.5** — Taxe de séjour automatique (proportionnelle/forfaitaire, majoration, plafond, exonérations, collecteur), seulement après validation des règles par le propriétaire.
+- **0.2.9.3** — Taxe de séjour calculée (règles par année, plafond par personne et par nuit, exonérés), commission HT/TVA/TTC (taux TTC informatif), commission réelle TTC prioritaire avec théorique conservé ; format de données 6. Critères : cas réels Airbnb (201,54 €) et Booking (3,91 € ; 251,51 €) exacts ; tests complémentaires de la section 12.6 de la spécification.
+- **0.2.9.4** — Menu Revenus (navigation desktop/mobile vérifiée), filtres année/plateforme, modes activité/encaissements, barres sur 12 mois, répartition par plateforme, totaux toutes années (réalisé/futur) ; export CSV, impression et partage comme les autres sections, sans données personnelles inutiles. Graphiques SVG sans nouvelle dépendance, accessibles et imprimables. Commissions comptées TTC ; taxe de séjour jamais comptée dans les revenus.
+- **0.2.9.5** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs) et comparaison des plateformes, y compris désactivées avec historique ; export, impression et partage.
 - **0.2.9.6** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
 
-## Lot en cours : V0.2.9.2
+## Lot en cours : V0.2.9.3
+- [x] Complément du propriétaire (réservations réelles Airbnb et Booking) analysé ; décisions C1 à C8 et précisions validées le 2026-12-07 (PROJECT.md, REVENUE_SPECIFICATION.md section 12) ; implémentation autorisée avant la recette de V0.2.9.2.
+- [x] 3ec4b40 — moteur : commission HT/TVA/TTC, commission réelle TTC, taxe de séjour calculée exacte (BigInt), règles par année, exonérés ; format de données 6 ; Table Storage (règles en JSON) ; CSV du détail.
+- [x] 056cc45 — interface : règles annuelles et taux TTC dans Paramètres → Tarification, taxe calculée et exonérés, commission réelle TTC et écart.
+- [x] `npm run quality` (274 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (49/49, axe-core sans violation) ; styles : seuls le formulaire et la rubrique Tarification changent.
+- [ ] Recette navigateur du propriétaire (RECETTE.md, sections V0.2.9.2 et V0.2.9.3).
+- [ ] Validation des lots V0.2.9.2 et V0.2.9.3 par le propriétaire.
+
+## Lot réalisé : V0.2.9.2 (recette en attente)
 - [x] Maquette et décisions B1 à B8 validées par le propriétaire (2026-12-07, PROJECT.md).
 - [x] 3483da4 — versements, statut financier (`paymentSummary`), montant réel de la TVA sur commission, format de données 5, entités de versement Table Storage.
 - [x] 1602851 — page `/reservations/:id/pricing`, saisie des versements, détail en lecture seule (imprimé), avertissement de suppression.
@@ -203,5 +211,7 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Recette 0.2.9.1 | Remarques : TVA sur commission, tarification dans le détail, logo vers l'Accueil ; recommandations validées (A14) et corrigées (format de données 4). 239 tests, 43 contrôles navigateur. Nouvelle recette en attente |
 | 2026-12-07 | Validation 0.2.9.1 | Recette conforme selon le propriétaire. V0.2.9.2 à démarrer sur accord |
 | 2026-12-07 | Réalisation 0.2.9.2 | Décisions B1 à B8 validées ; quatre commits poussés, version 0.2.9.2. 253 tests, 47 contrôles navigateur. Recette et validation propriétaire en attente |
+| 2026-12-07 | Complément réservations réelles | Décisions C1 à C8 validées, découpage révisé (taxe calculée en V0.2.9.3, Revenus en V0.2.9.4) ; implémentation de V0.2.9.3 autorisée avant la recette de V0.2.9.2 |
+| 2026-12-07 | Réalisation 0.2.9.3 | Trois commits poussés, version 0.2.9.3, format de données 6. 274 tests, 49 contrôles navigateur. Recettes V0.2.9.2 et V0.2.9.3 en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

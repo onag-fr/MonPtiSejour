@@ -215,3 +215,12 @@ Recette : RECETTE.md, section V0.2.9.1.
 - Format de données 5 : conversion automatique sans perte.
 
 Recette : RECETTE.md, section V0.2.9.2.
+
+## V0.2.9.3 — Taxe de séjour calculée et commission TTC
+
+- Taxe de séjour calculée automatiquement pour un meublé non classé : prix de chaque nuit après remise (hors ménage) divisé par le nombre d’occupants, taux communal, plafond par personne et par nuit, majoration départementale, multiplié par les personnes non exonérées (enfants et bébés exonérés par défaut, nombre modifiable). Arrondi final au centime.
+- Paramètres → Tarification : règles de taxe par année (2026 : 5 %, majoration 10 %, plafond 4,60 €, à vérifier chaque année) ; taux de commission TTC affiché à titre d’information.
+- Commission détaillée en HT, TVA et TTC ; commission réelle TTC saisissable, prioritaire, avec le montant théorique et l’écart.
+- Les réservations existantes ne sont pas recalculées. Format de données 6 : conversion automatique sans perte.
+
+Recette : RECETTE.md, section V0.2.9.3.
