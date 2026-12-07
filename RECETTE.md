@@ -232,10 +232,14 @@ Contrôles automatiques préalables : `npm run quality` (221 tests), `npm run te
 
 ## V0.2.9.1 — Tarification des réservations
 
-Contrôles automatiques préalables : `npm run quality` (230 tests), `npm run test:browser` (41 contrôles, dont l’exemple 497 / 74,55 / 422,45 € dans le formulaire).
+Contrôles automatiques préalables : `npm run quality` (239 tests), `npm run test:browser` (43 contrôles, dont l’exemple 497 / 74,55 / 14,91 / 407,54 € dans le formulaire, le détail et le logo).
 
-- Nouvelle réservation Booking du jeudi au dimanche (3 nuits : 1 en semaine, 2 en week-end) : synthèse 1 nuit × 129 € + 2 nuits × 149 €, ménage 70 €, chiffre d’affaires 497,00 €, commission (15 %) − 74,55 €, revenu net 422,45 €.
-- Passer la plateforme à Airbnb : commission 15,5 % (− 77,04 €) ; à Direct : commission 0 %, taxe collectée par l’hébergeur.
+- Faire une sauvegarde avant de lancer la version (conversion au format 4). Une réservation déjà tarifiée lors de la première recette affiche « TVA sur commission non renseignée » : saisir le taux ou « Réappliquer les tarifs actuels ».
+
+- Nouvelle réservation Booking du jeudi au dimanche (3 nuits : 1 en semaine, 2 en week-end) : synthèse 1 nuit × 129 € + 2 nuits × 149 €, ménage 70 €, chiffre d’affaires 497,00 €, commission (15 %) − 74,55 €, TVA sur commission (20 %) − 14,91 €, revenu net 407,54 €.
+- Passer la plateforme à Airbnb : commission 15,5 % (− 77,04 €), TVA − 15,41 €, revenu net 404,55 € ; à Direct : commission et TVA 0 %, taxe collectée par l’hébergeur.
+- Modifier le taux de « TVA sur la commission » (par exemple 0) : synthèse mise à jour, « ↺ Revenir aux paramètres » disponible ; changer de plateforme : le taux saisi est conservé et signalé à vérifier.
+- Paramètres → Tarification : nouveau bloc « TVA sur les commissions » (Airbnb 20, Booking 20, Direct 0 ; plateforme ajoutée : non renseigné).
 - Modifier le tarif de semaine : « ↺ Revenir aux paramètres » apparaît et remet la valeur des paramètres.
 - Cocher « Saisir le montant réel de la commission », saisir un montant, puis changer les dates ou la plateforme : le montant est conservé et le message « Montants saisis à vérifier » s’affiche.
 - « Réappliquer les tarifs actuels » : demande de confirmation si des montants ont été saisis, puis retour aux valeurs des paramètres (remise, prestations et taxe conservées).
@@ -246,4 +250,6 @@ Contrôles automatiques préalables : `npm run quality` (230 tests), `npm run te
 - Enregistrer, rouvrir en modification : valeurs conservées. Modifier ensuite les tarifs dans Paramètres → Tarification : la réservation existante garde ses valeurs.
 - Réservation existante sans tarification (créée avant V0.2.9.1) : modification possible sans tarification ; « Renseigner la tarification » pré-remplit les valeurs.
 - Séjour passé : message indiquant que les tarifs actuels sont proposés à titre indicatif.
-- Ordinateur et smartphone : section lisible ; aucun autre écran ne change (Accueil, Calendrier, liste, détail, Paramètres).
+- Détail d’une réservation tarifiée : section « Tarification » en lecture seule, « Revenu net attendu » en tête, synthèse identique au formulaire ; réservation sans tarification : « Non renseignée ». L’impression du détail n’inclut pas encore la tarification (V0.2.9.2).
+- Cliquer sur le logo du bandeau depuis n’importe quelle page : retour à l’Accueil (confirmation si une saisie n’est pas enregistrée) ; au clavier, le logo reçoit le focus.
+- Ordinateur et smartphone : section lisible ; les autres écrans ne changent pas (Accueil, Calendrier, liste, autres rubriques des Paramètres), hormis le logo devenu cliquable.

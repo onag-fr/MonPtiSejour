@@ -24,7 +24,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 ## Évolution V0.2.9.x — Tarification et revenus
 Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié) ; taxe de séjour automatique isolée en V0.2.9.5 après validation des règles fiscales.
 
-Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fichier, dont le moteur financier) ; `npm run test:browser` étendu aux nouvelles pages, audit axe-core sans violation ; comparaison des styles prouvant l'absence de changement des écrans existants ; compatibilité des sauvegardes (formats 1, 2 et 3) ; recette du propriétaire avant le lot suivant.
+Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fichier, dont le moteur financier) ; `npm run test:browser` étendu aux nouvelles pages, audit axe-core sans violation ; comparaison des styles prouvant l'absence de changement des écrans existants ; compatibilité des sauvegardes (formats 1 à 4) ; recette du propriétaire avant le lot suivant.
 
 - **0.2.9.0** — Format de données 3 (types, migration non destructive, validation conservant les nouveaux champs, limites) ; rubrique Paramètres « Tarification » (tarifs par défaut, commission et collecteur de taxe par défaut dans la configuration des plateformes ; règles de calcul de la taxe reportées en V0.2.9.5, décision du 6 décembre 2026) ; moteur de calcul pur en centimes (nuits semaine/week-end, remises, commission, répartition mensuelle au centime près) ; test de conversion aller-retour vers des entités compatibles Table Storage. Critère : exemple 497 € / 74,55 € / 422,45 € et séjour du 29 décembre au 3 janvier (3 + 2 nuits) exacts.
 - **0.2.9.1** — Section Tarification du formulaire (maquette soumise avant implémentation) : deux modes, montants calculés/saisis, comportement sur changement de dates ou de plateforme, synthèse du séjour, instantané, taxe manuelle.
@@ -39,7 +39,9 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - [x] 816bbc9 — règles du formulaire (`pricingForm.ts` : pré-remplissage, changements de dates ou de plateforme, réapplication des tarifs) et affichage des taux propres à chaque plateforme.
 - [x] a00c8c6 — section Tarification du formulaire (`PricingPanel`) : trois modes, valeurs calculées ou saisies, synthèse, taxe manuelle, saisie invalide bloquante.
 - [x] `npm run quality` (230 tests, couverture ≥ 90 % par fichier), `npm run test:browser` (41/41, axe-core sans violation sur 14 pages) ; comparaison des styles : seules les 4 vues du formulaire changent, 36 vues identiques.
-- [ ] Recette navigateur du propriétaire (RECETTE.md, section V0.2.9.1).
+- [x] Première recette du propriétaire (2026-12-07) : trois remarques, recommandations validées (décision A14 dans PROJECT.md).
+- [x] Corrections : TVA sur la commission (format de données 4, migration non destructive, taux par plateforme, arrondi au centime) ; section Tarification en lecture seule dans le détail ; logo du bandeau vers l'Accueil. `npm run quality` (239 tests), `npm run test:browser` (43/43).
+- [ ] Nouvelle recette navigateur du propriétaire (RECETTE.md, section V0.2.9.1).
 - [ ] Validation du lot par le propriétaire.
 
 ## Lot terminé : V0.2.9.0
@@ -189,5 +191,6 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-06 | Réalisation 0.2.9.0 | Quatre commits poussés, version 0.2.9.0. 221 tests, 38 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-07 | Validation 0.2.9.0 | Recette conforme selon le propriétaire. Maquette V0.2.9.1 soumise avant implémentation |
 | 2026-12-07 | Réalisation 0.2.9.1 | Maquette validée ; trois commits poussés, version 0.2.9.1. 230 tests, 41 contrôles navigateur. Recette et validation propriétaire en attente |
+| 2026-12-07 | Recette 0.2.9.1 | Remarques : TVA sur commission, tarification dans le détail, logo vers l'Accueil ; recommandations validées (A14) et corrigées (format de données 4). 239 tests, 43 contrôles navigateur. Nouvelle recette en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

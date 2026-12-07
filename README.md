@@ -198,6 +198,9 @@ Recette : RECETTE.md, section V0.2.9.0.
 - Chaque nouvelle réservation reprend les tarifs, la commission et le collecteur de taxe de sa plateforme ; ces valeurs sont enregistrées avec la réservation et ne changent plus si les paramètres changent.
 - Un montant modifié à la main est conservé lors d’un changement de dates ou de plateforme, et signalé « à vérifier » ; « ↺ Revenir aux paramètres » et « Réappliquer les tarifs actuels » permettent de revenir aux valeurs des paramètres.
 - Remise en pourcentage ou en euros, prestations complémentaires, autres frais, commission réelle, taxe de séjour saisie manuellement et collecteur.
-- Synthèse du séjour : nuits, ménage, chiffre d’affaires brut, taxe, commission, revenu net attendu, encaissement attendu.
+- Synthèse du séjour : nuits, ménage, chiffre d’affaires brut, taxe, commission, TVA sur la commission, revenu net attendu, encaissement attendu.
+- TVA sur la commission déduite du revenu net : taux par plateforme dans Paramètres → Tarification (20 % Airbnb et Booking, 0 % Direct, à vérifier), arrondi au centime. Format de données 4 : conversion automatique sans perte.
+- Détail de la réservation : section Tarification en lecture seule avec le revenu net attendu.
+- Le logo du bandeau ramène à l’Accueil.
 
 Recette : RECETTE.md, section V0.2.9.1.

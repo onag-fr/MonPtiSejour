@@ -14,7 +14,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - V0.2.8.6 : validation technique finale (tests migrés et couverture, parcours de bout en bout, accessibilité automatique, performances) validée ; stabilisation terminée (phase 0.3.x non démarrée).
 - Extension du périmètre décidée le 6 décembre 2026 : tarification, revenus et encaissements (V0.2.9.x, voir REVENUE_SPECIFICATION.md et la section dédiée ci-dessous), avant le backend.
 - V0.2.9.0 : fondations financières (format de données 3, moteur de calcul en centimes, rubrique « Tarification », modèle compatible Azure Table Storage) validée le 7 décembre 2026.
-- V0.2.9.1 : section Tarification du formulaire de réservation (deux modes, montants calculés ou saisis, synthèse du séjour, instantané, taxe manuelle) réalisée le 7 décembre 2026 ; recette du propriétaire en attente.
+- V0.2.9.1 : section Tarification du formulaire de réservation (deux modes, montants calculés ou saisis, synthèse du séjour, instantané, taxe manuelle) réalisée le 7 décembre 2026 ; corrections après recette (TVA sur commission et format de données 4, tarification dans le détail, logo vers l'Accueil) ; nouvelle recette du propriétaire en attente.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, horloge réelle de l'hébergement (Europe/Paris) et installation vide ; mode démonstration séparé (`npm run dev:demo`) ; pas encore d'API ni d'authentification (voir CONFIDENTIALITE.md).
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 
@@ -48,6 +48,11 @@ Décisions du propriétaire (6 décembre 2026) :
 - A11 : indicateurs sur l'année civile sélectionnée et les nuits calendaires (pas de gestion des indisponibilités) ; nuits affectées à leur mois ; un séjour compte pour la période de son arrivée dans « revenu net par séjour » ; « réalisé » = nuits passées, « futur » = nuits à venir ; dénominateur nul : « — ».
 - A12 : modification de la tarification seule par une page dédiée (`/reservations/:id/pricing`) protégée contre la perte de saisie ; section Tarification aussi dans le formulaire.
 - A13 : valeurs initiales 129 € / 149 € / 70 €, commissions 15 % (Booking), 15,5 % (Airbnb), 0 % (Direct) présentées comme à vérifier ; une plateforme ajoutée n'a pas de taux tant qu'il n'est pas saisi ; calcul automatique de la taxe désactivé.
+
+Décisions du propriétaire (7 décembre 2026, recette V0.2.9.1) :
+- A14 : TVA sur la commission déduite du revenu net (revenu net = CA brut − commission HT − TVA sur commission − autres frais) ; montant = taux × commission HT (calculée ou saisie), arrondi au centime (0,5 vers le haut) ; taux par plateforme dans Paramètres → Tarification (20 % Airbnb et Booking, 0 % Direct, à vérifier ; non renseigné pour une plateforme ajoutée), instantané modifiable dans chaque réservation ; 0 % si la TVA est récupérée. Format de données 4 : tarifications existantes avec TVA non renseignée (incomplètes, revenu calculé sans TVA). Exemple : 497 € / 74,55 € / 14,91 € / 407,54 €. Écart possible de quelques centimes avec une facture mensuelle ; saisie du montant réel en V0.2.9.2.
+- Détail de la réservation : section Tarification en lecture seule avec le revenu net attendu (anticipation partielle de V0.2.9.2) ; impression, CSV et partage inchangés jusqu'en V0.2.9.2.
+- Logo du bandeau : lien vers l'Accueil.
 
 ### Règles de configuration initiale
 Les Chambres des Secrets : capacité 8 adultes/enfants au total, 7 adultes maximum, bébé compté séparément ; nombre de véhicules facultatif, zéro distinct d'inconnu. Arrivée 16 h, départ 11 h par défaut, horaires personnalisables par pas de 15 minutes ; durée minimale initiale 2 nuits. Ces valeurs sont configurables, pas des invariants universels. Les réservations historiques doivent rester lisibles après modification des paramètres.
