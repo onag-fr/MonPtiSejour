@@ -18,7 +18,7 @@ Anciennement LCDS Host Manager, MonPtiSéjour est né du besoin des deux propri�
 - V0.2.9.2 : versements et statuts financiers (format de données 5), page « Tarification et versements », détail financier, montants dans le CSV du détail, avertissement de suppression ; validée le 7 décembre 2026.
 - V0.2.9.3 : taxe de séjour calculée (règles par année, exonérés), commission HT/TVA/TTC et commission réelle TTC (format de données 6), après analyse de deux réservations réelles ; validée le 7 décembre 2026.
 - V0.2.9.4 : menu Revenus (synthèse, détail des revenus, filtres, graphiques, totaux toutes années, exports) ; validée le 7 décembre 2026.
-- V0.2.9.5 : harmonisation des filtres (listes déroulantes Plateforme et Statut, légende du calendrier), demandée lors de la recette de V0.2.9.4 ; réalisée le 7 décembre 2026, recette du propriétaire en attente.
+- V0.2.9.5 : harmonisation des filtres (listes déroulantes Plateforme et Statut, légende du calendrier), demandée lors de la recette de V0.2.9.4 ; validée le 7 décembre 2026.
 - Prototype React/TypeScript/Vite, stockage LocalStorage, horloge réelle de l'hébergement (Europe/Paris) et installation vide ; mode démonstration séparé (`npm run dev:demo`) ; pas encore d'API ni d'authentification (voir CONFIDENTIALITE.md).
 - Dépôt Git créé par le propriétaire ; développement local Windows, Node 24.9.0/npm 11.6.0. Déploiement manuel Azure prévu.
 
