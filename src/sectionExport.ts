@@ -1,3 +1,4 @@
+import { computeStay, FINANCIAL_STATUS_LABELS, paymentSummary } from './finance';
 import { platformName, type Settings } from './settings';
 import { type Booking, guests, nights, vehicleLabel, labels, status, fmt } from './domain';
 export type SectionData = {
@@ -6,7 +7,34 @@ export type SectionData = {
   headers: string[];
   rows: string[][];
   privateColumns?: number[];
+  /** Colonnes exclues du partage (montants financiers, B7). */
+  shareExcludedColumns?: number[];
 };
+/** Montant pour un tableur français (« 1234,50 ») ; vide si inconnu. */
+const amountCell = (cents: number | null) =>
+  cents === null ? '' : (cents / 100).toFixed(2).replace('.', ',');
+const FINANCE_HEADERS = [
+  'CA brut (€)',
+  'Commission (€)',
+  'TVA sur commission (€)',
+  'Revenu net attendu (€)',
+  'Encaissé hors taxe (€)',
+  'Restant à encaisser (€)',
+  'Statut financier',
+];
+function financeCells(r: Booking): string[] {
+  const f = r.pricing ? computeStay(r, r.pricing) : null;
+  const p = paymentSummary(r, r.pricing, r.payments);
+  return [
+    amountCell(f?.grossCents ?? null),
+    amountCell(f?.commissionCents ?? null),
+    amountCell(f?.commissionVatCents ?? null),
+    amountCell(p.expectedCents),
+    amountCell(p.receivedCents),
+    amountCell(p.remainingCents),
+    FINANCIAL_STATUS_LABELS[p.status],
+  ];
+}
 /** Données d'export d'une section ; paramètres de l'hébergement explicites (AUD-09). */
 export function bookingData(
   title: string,
@@ -25,7 +53,7 @@ export function bookingData(
     'Nuits',
     'Voyageurs',
     'Véhicules',
-    ...(detail ? ['Référence', 'Accueil', 'Note'] : []),
+    ...(detail ? ['Référence', 'Accueil', 'Note', ...FINANCE_HEADERS] : []),
   ];
   return {
     title,
@@ -40,9 +68,10 @@ export function bookingData(
       String(nights(r)),
       guests(r),
       vehicleLabel(r),
-      ...(detail ? [r.reference, r.welcome, r.notes] : []),
+      ...(detail ? [r.reference, r.welcome, r.notes, ...financeCells(r)] : []),
     ]),
     privateColumns: detail ? [8, 10] : [],
+    shareExcludedColumns: detail ? FINANCE_HEADERS.map((_, i) => 11 + i) : [],
   };
 }
 /**
@@ -66,7 +95,10 @@ export function shareText(data: SectionData, includePrivate: boolean, s: Setting
     ...data.rows.map((r) =>
       data.headers
         .map((h, i) =>
-          !includePrivate && data.privateColumns?.includes(i) ? '' : `${h} : ${r[i] || '—'}`,
+          (!includePrivate && data.privateColumns?.includes(i)) ||
+          data.shareExcludedColumns?.includes(i)
+            ? ''
+            : `${h} : ${r[i] || '—'}`,
         )
         .filter(Boolean)
         .join('\n'),
