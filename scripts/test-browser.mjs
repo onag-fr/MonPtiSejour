@@ -636,6 +636,35 @@ try {
   const kept = await evaluate(
     `({ year: [...document.querySelectorAll('.select-filters select')][0].value, mode: document.querySelector('.select-filters [aria-pressed="true"]').innerText })`,
   );
+  // Indicateurs et comparaison des plateformes (V0.2.9.6).
+  await goto(base + '/revenue');
+  await choose('Année', '2027');
+  await button('Activité');
+  await sleep(300);
+  const indicators = await evaluate(`({
+    cards: document.querySelectorAll('.revenue-stats-5 .stat-card').length,
+    occupancy: [...document.querySelectorAll('.stat-card-label')].find((l) => l.innerText.startsWith('Taux d’occupation'))?.innerText ?? '',
+    net: document.querySelector('.revenue-stats .stat-card-value').innerText,
+    deltas: document.querySelectorAll('.delta').length,
+  })`);
+  await button('Comparaison des plateformes');
+  const comparison = await evaluate(`({
+    path: location.pathname,
+    total: [...document.querySelectorAll('.revenue-table tr.pricing-total td')].map((td) => td.innerText),
+    rows: document.querySelectorAll('.revenue-table tbody tr').length,
+  })`);
+  const comparisonAxe = await axeViolations();
+  results.push({
+    ok:
+      indicators.cards === 5 &&
+      /\d+ nuits \/ 365/.test(indicators.occupancy) &&
+      indicators.deltas >= 6 &&
+      comparison.path === '/revenue/platforms' &&
+      comparison.rows >= 4 &&
+      norm(comparison.total[4] ?? '') === norm(indicators.net) &&
+      comparisonAxe.length === 0,
+    text: `indicateurs : 5 cartes, ${indicators.occupancy}, évolutions vs 2026 ; comparaison des plateformes : total ${norm(comparison.total[4] ?? '?')} = synthèse ${norm(indicators.net)}, axe-core : ${comparisonAxe.join(', ') || 'aucune violation'}`,
+  });
   await goto(base + '/revenue/inconnu');
   const unknownPath = (await state()).path;
   results.push({

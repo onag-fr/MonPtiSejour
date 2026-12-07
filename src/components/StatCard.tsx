@@ -1,6 +1,6 @@
 import { useSettings } from '../app/SettingsContext';
 import { platformName, platformColor } from '../settings';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   CalendarDays,
   Moon,
@@ -10,6 +10,8 @@ import {
   Percent,
   Receipt,
   Wallet,
+  TrendingUp,
+  CalendarClock,
 } from 'lucide-react';
 const icons = {
   calendar: CalendarDays,
@@ -20,6 +22,8 @@ const icons = {
   receipt: Receipt,
   percent: Percent,
   coins: Coins,
+  trend: TrendingUp,
+  future: CalendarClock,
 };
 type Tooltip = {
   title: string;
@@ -34,11 +38,14 @@ export function StatCard({
   label,
   icon,
   tooltip,
+  detail,
 }: {
   value: number | string;
   label: string;
   icon: keyof typeof icons;
   tooltip?: Tooltip;
+  /** Complément sous le libellé (évolution, précision), V0.2.9.6. */
+  detail?: ReactNode;
 }) {
   const settings = useSettings();
   const Icon = icons[icon],
@@ -51,6 +58,7 @@ export function StatCard({
       <Icon size={20} aria-hidden="true" />
       <strong className="stat-card-value">{value}</strong>
       <span className="stat-card-label">{label}</span>
+      {detail && <span className="stat-card-detail">{detail}</span>}
     </>
   );
   if (!tooltip) return <div className="stat-card">{content}</div>;

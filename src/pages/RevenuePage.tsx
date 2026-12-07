@@ -12,7 +12,10 @@ import {
   monthlyAverage,
   monthlyCollections,
   platformBreakdown,
+  platformComparison,
+  relativeChange,
   revenueYears,
+  yearIndicators,
   total,
   type RevenueMode,
 } from '../revenue';
@@ -24,14 +27,20 @@ import {
   MONTHS,
   monthlyData,
   platformData,
+  changeText,
+  comparisonData,
+  indicatorsData,
+  percentText,
+  pointsText,
   revenueContext,
   SHORT_MONTHS,
-  summaryData,
 } from '../revenueExport';
 import { SectionCard } from '../components/SectionCard';
+import { PlatformBadge } from '../components/PlatformBadge';
+import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { StatCard } from '../components/StatCard';
 import { ColumnChart } from '../components/charts/ColumnChart';
-import { PlatformSelect } from '../components/FilterSelects';
+import { PlatformSelect, useFilterPlatforms } from '../components/FilterSelects';
 import { DonutChart } from '../components/charts/DonutChart';
 
 export type RevenueTab = 'summary' | 'details' | 'platforms';
@@ -41,6 +50,30 @@ export const revenueTabs: { tab: RevenueTab; slug: string | undefined; title: st
   { tab: 'platforms', slug: 'platforms', title: 'Comparaison des plateformes' },
 ];
 export type RevenueFilters = { year: number; platform: string | null; mode: RevenueMode };
+
+/**
+ * Évolution par rapport à l'année précédente (I2, I3) : flèche, signe et texte ; vert en hausse,
+ * rouge en baisse ; « — » si l'année précédente est vide.
+ */
+function Delta({
+  change,
+  points,
+  year,
+}: {
+  change: number | null;
+  points?: boolean;
+  year: number;
+}) {
+  if (change === null) return <span className="delta">— vs {year - 1}</span>;
+  const dir = Math.round(change * 1000) === 0 ? 'flat' : change > 0 ? 'up' : 'down';
+  const Icon = dir === 'up' ? TrendingUp : dir === 'down' ? TrendingDown : Minus;
+  return (
+    <span className={'delta delta-' + dir}>
+      <Icon size={14} aria-hidden="true" />
+      {points ? pointsText(change) : changeText(change)} vs {year - 1}
+    </span>
+  );
+}
 
 const pct = (part: number, whole: number) =>
   whole > 0 ? formatPercent(Math.round((part * 10000) / whole)) : '—';
@@ -77,6 +110,12 @@ export function RevenuePage({
   const received = total(collections);
   const allTime = allTimeSummary(bookings, today, platform);
   const incomplete = incompleteCount(bookings, year, platform);
+  // Indicateurs de l'année et de l'année précédente, années complètes (I2).
+  const ind = yearIndicators(bookings, year, platform, today);
+  const prev = yearIndicators(bookings, year - 1, platform, today);
+  const occupancyChange = prev.bookedNights ? ind.occupancy - prev.occupancy : null;
+  const money = (cents: number | null) => (cents === null ? '—' : formatEuros(cents));
+  const comparePlatforms = useFilterPlatforms(bookings).map((p) => p.id);
   const set = (patch: Partial<RevenueFilters>) => setFilters({ ...filters, ...patch });
   const description = (label: string, rows: { label: string; cents: number }[]) =>
     `${label} : ` + rows.map((r) => `${r.label} ${formatEuros(r.cents)}`).join(' ; ');
@@ -142,20 +181,54 @@ export function RevenuePage({
         <>
           <SectionCard
             title={`Synthèse ${year}`}
-            data={summaryData(`Synthèse ${year}`, revenueContext(period, platformLabel), [
-              { label: `Revenu net ${year}`, cents: net },
-              { label: `CA brut ${year}`, cents: gross },
-              { label: `Commissions TTC ${year}`, cents: commissions },
-              { label: `Encaissé hors taxe ${year}`, cents: received },
-              { label: 'Restant à encaisser (toutes années)', cents: allTime.remainingCents },
+            data={indicatorsData(`Synthèse ${year}`, revenueContext(period, platformLabel), year, [
+              {
+                label: 'Revenu net (€)',
+                kind: 'cents',
+                current: net,
+                previous: prev.netCents,
+                change: relativeChange(net, prev.netCents),
+              },
+              {
+                label: 'CA brut (€)',
+                kind: 'cents',
+                current: gross,
+                previous: prev.grossCents,
+                change: relativeChange(gross, prev.grossCents),
+              },
+              {
+                label: 'Commissions TTC (€)',
+                kind: 'cents',
+                current: commissions,
+                previous: prev.commissionCents,
+              },
+              {
+                label: 'Taux d’occupation (%)',
+                kind: 'rate',
+                current: ind.occupancy,
+                previous: prev.occupancy,
+                change: occupancyChange,
+              },
+              {
+                label: 'Nuits réservées',
+                kind: 'count',
+                current: ind.bookedNights,
+                previous: prev.bookedNights,
+              },
             ])}
           >
             <div className="month-stats revenue-stats">
-              <StatCard value={formatEuros(net)} label={`Revenu net ${year}`} icon="wallet" />
+              <StatCard
+                value={formatEuros(net)}
+                label={`Revenu net ${year}`}
+                icon="wallet"
+                detail={<Delta change={relativeChange(net, prev.netCents)} year={year} />}
+              />
               <StatCard
                 value={formatEuros(gross)}
                 label={`Chiffre d’affaires brut ${year}`}
                 icon="receipt"
+                detail={<Delta change={relativeChange(gross, prev.grossCents)} year={year} />}
               />
               <StatCard
                 value={formatEuros(commissions)}
@@ -163,17 +236,126 @@ export function RevenuePage({
                 icon="percent"
               />
               <StatCard
-                value={formatEuros(received)}
-                label={`Encaissé ${year} (hors taxe) · restant à encaisser : ${formatEuros(allTime.remainingCents)} (toutes années)`}
+                value={percentText(ind.occupancy)}
+                label={`Taux d’occupation : ${ind.bookedNights} nuits / ${ind.availableNights}`}
+                icon="occupation"
+                detail={<Delta change={occupancyChange} points year={year} />}
+              />
+            </div>
+          </SectionCard>
+          <SectionCard
+            title={`Indicateurs de performance ${year}`}
+            data={indicatorsData(
+              `Indicateurs de performance ${year}`,
+              revenueContext(period, platformLabel),
+              year,
+              [
+                {
+                  label: 'Prix moyen par nuit (€)',
+                  kind: 'cents',
+                  current: ind.adrCents,
+                  previous: prev.adrCents,
+                  change: relativeChange(ind.adrCents, prev.adrCents),
+                },
+                {
+                  label: 'Revenu net par séjour (€)',
+                  kind: 'cents',
+                  current: ind.netPerStayCents,
+                  previous: prev.netPerStayCents,
+                  change: relativeChange(ind.netPerStayCents, prev.netPerStayCents),
+                },
+                {
+                  label: 'RevPAR (€)',
+                  kind: 'cents',
+                  current: ind.revparCents,
+                  previous: prev.revparCents,
+                  change: relativeChange(ind.revparCents, prev.revparCents),
+                },
+                { label: 'Encaissé hors taxe (€)', kind: 'cents', current: ind.receivedCents },
+                {
+                  label: 'Restant à encaisser, toutes années (€)',
+                  kind: 'cents',
+                  current: allTime.remainingCents,
+                },
+                { label: 'Revenus futurs (€)', kind: 'cents', current: ind.futureNetCents },
+                { label: 'Séjours à venir', kind: 'count', current: ind.futureStays },
+              ],
+            )}
+          >
+            <div className="month-stats revenue-stats revenue-stats-5">
+              <StatCard
+                value={money(ind.adrCents)}
+                label="Prix moyen par nuit"
+                icon="moon"
+                detail={<Delta change={relativeChange(ind.adrCents, prev.adrCents)} year={year} />}
+              />
+              <StatCard
+                value={money(ind.netPerStayCents)}
+                label="Revenu net par séjour"
+                icon="wallet"
+                detail={
+                  <Delta
+                    change={relativeChange(ind.netPerStayCents, prev.netPerStayCents)}
+                    year={year}
+                  />
+                }
+              />
+              <StatCard
+                value={money(ind.revparCents)}
+                label="RevPAR (revenu par nuit disponible)"
+                icon="trend"
+                detail={
+                  <Delta change={relativeChange(ind.revparCents, prev.revparCents)} year={year} />
+                }
+              />
+              <StatCard
+                value={formatEuros(ind.receivedCents)}
+                label={`Encaissé ${year} (hors taxe)`}
                 icon="coins"
+                detail={`Restant à encaisser : ${formatEuros(allTime.remainingCents)} (toutes années)`}
+              />
+              <StatCard
+                value={formatEuros(ind.futureNetCents)}
+                label={`Revenus futurs ${year}`}
+                icon="future"
+                detail={`${ind.futureStays} séjour${ind.futureStays > 1 ? 's' : ''} à venir`}
               />
             </div>
             {incomplete > 0 && (
               <p className="notice">
                 {incomplete} réservation{incomplete > 1 ? 's' : ''} de {year} sans tarification
-                complète, non comptée{incomplete > 1 ? 's' : ''} dans les revenus d’activité.
+                complète : non comptée{incomplete > 1 ? 's' : ''} dans les montants et les prix
+                moyens ; {incomplete > 1 ? 'leurs' : 'ses'} nuits comptent dans l’occupation.
               </p>
             )}
+            <details className="chart-data">
+              <summary>Définitions des indicateurs</summary>
+              <dl className="revenue-definitions">
+                <dt>Taux d’occupation</dt>
+                <dd>
+                  Nuits réservées de l’année (toutes réservations, nuits à venir comprises) ÷ nuits
+                  du calendrier (365 ou 366), sans gestion des indisponibilités.
+                </dd>
+                <dt>Prix moyen par nuit</dt>
+                <dd>
+                  Nuitées après remise des nuits de l’année ÷ nombre de ces nuits ; ménage exclu ;
+                  réservations tarifées.
+                </dd>
+                <dt>Revenu net par séjour</dt>
+                <dd>Revenu net des séjours arrivés dans l’année ÷ nombre de ces séjours.</dd>
+                <dt>RevPAR</dt>
+                <dd>Nuitées après remise de l’année ÷ nuits du calendrier (nuits disponibles).</dd>
+                <dt>Revenus futurs</dt>
+                <dd>
+                  Revenu net des nuits de l’année encore à venir : une prévision, pas un versement.
+                </dd>
+                <dt>Évolution</dt>
+                <dd>
+                  Comparaison avec l’année précédente complète, prévisions comprises ; « — » si elle
+                  est vide. Taux d’occupation en points.
+                </dd>
+              </dl>
+            </details>
           </SectionCard>
           <SectionCard
             title={`Revenus mensuels — ${MODE_LABELS[mode].toLowerCase()} ${year}`}
@@ -414,15 +596,91 @@ export function RevenuePage({
           })()}
         </>
       )}
-      {tab === 'platforms' && (
-        <SectionCard title="Comparaison des plateformes">
-          <p className="muted">
-            Le tableau comparatif des plateformes (réservations, nuits, chiffre d’affaires,
-            commissions, revenus nets) et les indicateurs de performance arrivent avec la version
-            0.2.9.6. La répartition des revenus par plateforme figure dans la Synthèse.
-          </p>
-        </SectionCard>
-      )}
+      {tab === 'platforms' &&
+        (() => {
+          const { rows, total: sum } = platformComparison(bookings, year, comparePlatforms);
+          const title = `Performance des plateformes ${year}`;
+          const cells = (r: typeof sum) => [
+            String(r.stays),
+            String(r.nights),
+            formatEuros(r.grossCents),
+            formatEuros(r.commissionCents),
+            formatEuros(r.netCents),
+            money(r.netPerStayCents),
+            money(r.netPerNightCents),
+          ];
+          return (
+            <SectionCard
+              title={title}
+              data={comparisonData(
+                title,
+                revenueContext(period, 'Toutes les plateformes', 'activity'),
+                rows.map((r) => ({ ...r, name: platformName(r.platform, settings) })),
+                sum,
+              )}
+            >
+              <div
+                className="table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Performance des plateformes, tableau défilant"
+              >
+                <table className="revenue-table">
+                  <thead>
+                    <tr>
+                      {[
+                        'Plateforme',
+                        'Réservations',
+                        'Nuits',
+                        'CA brut',
+                        'Commissions TTC',
+                        'Revenu net',
+                        'Net par séjour',
+                        'Net par nuit',
+                      ].map((h) => (
+                        <th key={h} scope="col">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.platform}>
+                        <th scope="row">
+                          <PlatformBadge id={r.platform} link={false} />
+                          {!settings.platforms.find((x) => x.id === r.platform)?.active &&
+                            ' (inactive)'}
+                        </th>
+                        {cells(r).map((c, i) => (
+                          <td key={i}>{c}</td>
+                        ))}
+                      </tr>
+                    ))}
+                    <tr className="pricing-total">
+                      <th scope="row">Total</th>
+                      {cells(sum).map((c, i) => (
+                        <td key={i}>{c}</td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="muted">
+                Nuits et montants à la date de chaque nuit ; réservations et revenu net par séjour à
+                la date d’arrivée. Montants, revenu net par séjour et par nuit calculés sur les
+                réservations tarifées ; commissions TTC. Le filtre de plateforme ne s’applique pas à
+                cette comparaison.
+              </p>
+              {incompleteCount(bookings, year, null) > 0 && (
+                <p className="notice">
+                  {incompleteCount(bookings, year, null)} réservation(s) de {year} sans tarification
+                  complète : comptées dans les réservations et les nuits, pas dans les montants.
+                </p>
+              )}
+            </SectionCard>
+          );
+        })()}
     </>
   );
 }

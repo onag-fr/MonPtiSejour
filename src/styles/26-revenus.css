@@ -204,3 +204,60 @@
   margin: 10px 0 0;
   padding: 0;
 }
+/* Indicateurs et évolution vs année précédente (V0.2.9.6). */
+.revenue-stats-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.stat-card-detail {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #626b65;
+}
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.delta svg {
+  color: currentColor !important;
+}
+.delta-up {
+  color: #1f6b3a;
+}
+.delta-down {
+  color: #9b1c1c;
+}
+.revenue-definitions {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.revenue-definitions dt {
+  font-weight: 600;
+}
+.revenue-definitions dd {
+  margin: 0;
+}
+.revenue-table .platform-badge,
+.revenue-table th .badge {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .revenue-stats-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .revenue-stats-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .revenue-definitions {
+    grid-template-columns: 1fr;
+  }
+  .revenue-definitions dd {
+    margin-bottom: 6px;
+  }
+}
