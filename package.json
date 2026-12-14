@@ -19,6 +19,7 @@
     "test:coverage": "vitest run --coverage",
     "check": "npm run test:coverage && npm run typecheck && npm run build && npm run smoke",
     "smoke": "npm run smoke --workspace=backend",
+    "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Package.ps1 -Verify",
     "openapi": "vitest run backend/src/openapi.test.ts -u",
     "format": "prettier --write shared/src shared/package.json shared/tsconfig.json shared/tsconfig.test.json backend/package.json backend/tsconfig.json backend/vite.config.ts backend/src backend/scripts version.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json frontend/vite.config.ts package.json eslint.config.mjs vitest.config.ts",
     "format:check": "prettier --check shared/src shared/package.json shared/tsconfig.json shared/tsconfig.test.json backend/package.json backend/tsconfig.json backend/vite.config.ts backend/src backend/scripts version.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json frontend/vite.config.ts package.json eslint.config.mjs vitest.config.ts",

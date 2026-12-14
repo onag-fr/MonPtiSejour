@@ -3,6 +3,7 @@ dist/
 dist-demo/
 coverage/
 *.local
-# Archives (documents reçus, paquets de déploiement) et répertoires temporaires
+# Archives (documents reçus, paquets de déploiement), paquets construits et répertoires temporaires
 *.zip
 /MonPtiSejour-Architecture/
+artifacts/
