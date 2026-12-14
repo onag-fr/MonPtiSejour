@@ -43,6 +43,43 @@ export default [
       ],
     },
   },
+  // Backend (V0.3.2.0) : TypeScript sous Node ; ni React ni frontend.
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ['backend/src/**/*.ts', 'backend/vite.config.ts'],
+  })),
+  {
+    files: ['backend/src/**/*.ts', 'backend/vite.config.ts'],
+    languageOptions: { globals: globals.node },
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'react',
+                'react-*',
+                'lucide-react',
+                '@monptisejour/frontend',
+                '../../frontend/*',
+              ],
+              message: 'Le backend ne dépend pas du frontend (ADR-027).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    ...js.configs.recommended,
+    files: ['backend/scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+  },
   // Pureté des modules partagés (V0.3.1.0, ADR-027) : ni interface, ni serveur, ni Azure, ni Node,
   // ni stockage du navigateur. Complète la compilation sans DOM de shared/tsconfig.json.
   {

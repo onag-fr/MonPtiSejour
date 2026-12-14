@@ -2,7 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 // Couverture des modules métier, de validation et de persistance (AUD-23) : seuil de 90 %.
 // L'interface (composants, pages) est couverte par les tests navigateur (npm run test:browser).
-// Une seule configuration pour tous les espaces de travail (V0.3.1.0).
+// Une seule configuration pour tous les espaces de travail (V0.3.1.0). backend/src/server.ts
+// (point d'entrée, écoute réseau) est vérifié par le test de démarrage du serveur compilé.
 export default defineConfig({
   test: {
     coverage: {
@@ -26,6 +27,14 @@ export default defineConfig({
         'frontend/src/repositories/localStorageRepository.ts',
         'shared/src/tableStorageModel.ts',
         'frontend/src/app/paths.ts',
+        'backend/src/config.ts',
+        'backend/src/contracts.ts',
+        'backend/src/problem.ts',
+        'backend/src/logger.ts',
+        'backend/src/identity.ts',
+        'backend/src/security.ts',
+        'backend/src/app.ts',
+        'backend/src/openapi.ts',
       ],
       reporter: ['text', 'html'],
       // Seuil appliqué à chaque fichier, pas seulement en moyenne.

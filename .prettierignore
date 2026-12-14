@@ -4,3 +4,5 @@ dist-demo/
 coverage/
 reference.html
 package-lock.json
+# Généré par npm run openapi (JSON.stringify), vérifié par backend/src/openapi.test.ts
+backend/openapi/

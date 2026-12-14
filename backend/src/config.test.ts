@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { ConfigError, DEFAULT_LOCAL_USER_ID, loadConfig } from './config';
+
+const OWNER = '11111111-2222-4333-8444-555555555555';
+const prod = {
+  NODE_ENV: 'production',
+  ALLOWED_USER_OBJECT_IDS: OWNER,
+  PUBLIC_ORIGIN: 'https://monptisejour.example',
+};
+const issues = (env: Record<string, string>) => {
+  try {
+    loadConfig(env);
+  } catch (e) {
+    expect(e).toBeInstanceOf(ConfigError);
+    return (e as ConfigError).issues;
+  }
+  throw Error('configuration acceptée à tort');
+};
+
+describe('configuration technique (ADR-033)', () => {
+  it('développement : identité simulée et origines locales par défaut', () => {
+    const c = loadConfig({});
+    expect(c).toEqual({
+      env: 'development',
+      port: 3000,
+      authMode: 'local',
+      allowedUserObjectIds: [DEFAULT_LOCAL_USER_ID],
+      localUser: { objectId: DEFAULT_LOCAL_USER_ID, name: 'Utilisateur local' },
+      publicOrigins: ['http://localhost:5173', 'http://localhost:3000'],
+      frontendDist: null,
+      logLevel: 'debug',
+    });
+  });
+
+  it('production : Easy Auth, identités autorisées en minuscules, journaux INFO', () => {
+    const c = loadConfig({
+      ...prod,
+      ALLOWED_USER_OBJECT_IDS: `${OWNER.toUpperCase()}, ${OWNER.replace('1', '9')}`,
+      PORT: '8080',
+      FRONTEND_DIST: '/srv/public',
+    });
+    expect(c.authMode).toBe('easyauth');
+    expect(c.localUser).toBeNull();
+    expect(c.allowedUserObjectIds).toEqual([OWNER, OWNER.replace('1', '9')]);
+    expect(c.port).toBe(8080);
+    expect(c.frontendDist).toBe('/srv/public');
+    expect(c.logLevel).toBe('info');
+  });
+
+  it('valeurs explicites du mode local', () => {
+    const c = loadConfig({
+      LOCAL_USER_OBJECT_ID: OWNER,
+      LOCAL_USER_NAME: 'Propriétaire de test',
+      LOG_LEVEL: 'warn',
+      PUBLIC_ORIGIN: 'http://localhost:4000',
+    });
+    expect(c.localUser).toEqual({ objectId: OWNER, name: 'Propriétaire de test' });
+    expect(c.allowedUserObjectIds).toEqual([OWNER]);
+    expect(c.logLevel).toBe('warn');
+    expect(c.publicOrigins).toEqual(['http://localhost:4000']);
+  });
+
+  it('refuse l’identité simulée en production (ADR-032)', () => {
+    expect(issues({ ...prod, AUTH_MODE: 'local' })).toContain(
+      'AUTH_MODE=local (identité simulée) interdit en production',
+    );
+  });
+
+  it('exige les identités autorisées et l’origine publique', () => {
+    expect(issues({ NODE_ENV: 'production' })).toEqual([
+      'ALLOWED_USER_OBJECT_IDS est obligatoire',
+      'PUBLIC_ORIGIN est obligatoire en production',
+    ]);
+    expect(issues({ AUTH_MODE: 'easyauth' })).toEqual(['ALLOWED_USER_OBJECT_IDS est obligatoire']);
+  });
+
+  it('refuse les identifiants, origines et valeurs invalides', () => {
+    expect(issues({ ...prod, ALLOWED_USER_OBJECT_IDS: 'pas-un-guid' })).toEqual([
+      'ALLOWED_USER_OBJECT_IDS : chaque identifiant doit être un GUID',
+    ]);
+    expect(
+      issues({ ...prod, ALLOWED_USER_OBJECT_IDS: Array.from({ length: 11 }, () => OWNER).join() }),
+    ).toEqual(['ALLOWED_USER_OBJECT_IDS : 10 identifiants au plus']);
+    expect(issues({ LOCAL_USER_OBJECT_ID: 'x' })).toContain(
+      'LOCAL_USER_OBJECT_ID doit être un GUID',
+    );
+    expect(issues({ ...prod, PUBLIC_ORIGIN: 'http://monptisejour.example' })).toEqual([
+      'PUBLIC_ORIGIN invalide : http://monptisejour.example',
+    ]);
+    expect(issues({ PUBLIC_ORIGIN: 'https://a.example/chemin' })).toEqual([
+      'PUBLIC_ORIGIN invalide : https://a.example/chemin',
+    ]);
+    expect(issues({ PUBLIC_ORIGIN: 'pas une adresse' })).toEqual([
+      'PUBLIC_ORIGIN invalide : pas une adresse',
+    ]);
+    expect(issues({ PORT: '70000' })[0]).toMatch(/^PORT : /);
+    expect(issues({ AUTH_MODE: 'autre' })[0]).toMatch(/^AUTH_MODE : /);
+  });
+});
