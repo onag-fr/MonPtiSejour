@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+// Version du produit à quatre segments (AB14) : source unique, manifeste à la racine du dépôt.
+import productManifest from '../../../version.json';
 import {
   Link,
   Navigate,
@@ -131,7 +133,9 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
         </Link>
         <div>
           <b>{config.appName}</b>
-          <small>{config.propertyName} · V0.2.9.7</small>
+          <small>
+            {config.propertyName} · V{productManifest.version}
+          </small>
         </div>
       </header>
       <nav aria-label="Navigation principale">

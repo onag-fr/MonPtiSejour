@@ -1,6 +1,6 @@
 {
   "name": "monptisejour",
-  "version": "0.2.9.7",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -16,8 +16,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "check": "npm run test:coverage && npm run typecheck && npm run build",
-    "format": "prettier --write shared/src shared/package.json shared/tsconfig.json shared/tsconfig.test.json backend/package.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
-    "format:check": "prettier --check shared/src shared/package.json shared/tsconfig.json shared/tsconfig.test.json backend/package.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
+    "format": "prettier --write shared/src shared/package.json shared/tsconfig.json shared/tsconfig.test.json backend/package.json version.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
+    "format:check": "prettier --check shared/src shared/package.json shared/tsconfig.json shared/tsconfig.test.json backend/package.json version.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
     "lint": "eslint shared/src frontend/src frontend/scripts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "quality": "npm run format:check && npm run lint && npm run check",
