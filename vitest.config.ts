@@ -3,7 +3,8 @@ import { defineConfig } from 'vitest/config';
 // Couverture des modules métier, de validation et de persistance (AUD-23) : seuil de 90 %.
 // L'interface (composants, pages) est couverte par les tests navigateur (npm run test:browser).
 // Une seule configuration pour tous les espaces de travail (V0.3.1.0). backend/src/server.ts
-// (point d'entrée, écoute réseau) est vérifié par le test de démarrage du serveur compilé.
+// (point d'entrée, écoute réseau) est vérifié par le test de démarrage du serveur compilé ;
+// backend/src/azureStorageProbe.ts (accès réel à Azure) est exercé pendant le POC Azure.
 export default defineConfig({
   test: {
     coverage: {
@@ -35,6 +36,8 @@ export default defineConfig({
         'backend/src/security.ts',
         'backend/src/app.ts',
         'backend/src/openapi.ts',
+        'backend/src/telemetry.ts',
+        'backend/src/pocDiagnostics.ts',
       ],
       reporter: ['text', 'html'],
       // Seuil appliqué à chaque fichier, pas seulement en moyenne.

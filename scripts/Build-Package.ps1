@@ -4,9 +4,12 @@
   pour le POC Azure).
 
 .DESCRIPTION
-  ZIP autonome, sans node_modules ni lien symbolique :
+  ZIP autonome, sans lien symbolique :
     public/          frontend compilé (frontend/dist)
-    server/server.js backend regroupé par Vite (Express, Helmet, Zod inclus)
+    server/          backend regroupé par Vite (server.js et chunks/ : Express, Helmet, Zod, SDK
+                     de stockage Azure inclus)
+    node_modules/    seulement les dépendances non regroupables (télémétrie Azure Monitor),
+                     installées par npm au moment de la construction (package-lock.json joint)
     package.json     démarrage : npm start (node server/server.js)
     manifest.json    application, version du produit, format des données, commit, date
   Produit dans artifacts/ (exclu de Git). Avec -Verify, le paquet est extrait dans un dossier
@@ -46,11 +49,16 @@ foreach ($required in @('frontend/dist/index.html', 'backend/dist/server.js')) {
 $name = "MonPtiSejour-v$version"
 $staging = Join-Path $root (Join-Path $OutDir $name)
 $zip = Join-Path $root (Join-Path $OutDir "$name.zip")
-if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
+Invoke-Checked 'node' @('scripts/zip.mjs', 'remove', $staging)
 if (Test-Path $zip) { Remove-Item -Force $zip }
-New-Item -ItemType Directory -Force (Join-Path $staging 'server') | Out-Null
+New-Item -ItemType Directory -Force $staging | Out-Null
 Copy-Item -Recurse 'frontend/dist' (Join-Path $staging 'public')
-Copy-Item 'backend/dist/server.js' (Join-Path $staging 'server/server.js')
+Copy-Item -Recurse 'backend/dist' (Join-Path $staging 'server')
+
+# Dépendances externes au regroupement (backend/vite.config.ts : ssr.external), à la version
+# exacte de backend/package.json.
+$backendDeps = (Get-Content -Raw -Encoding UTF8 'backend/package.json' | ConvertFrom-Json).dependencies
+$external = [ordered]@{ '@azure/monitor-opentelemetry' = $backendDeps.'@azure/monitor-opentelemetry' }
 
 $package = [ordered]@{
   name    = 'monptisejour'
@@ -58,6 +66,7 @@ $package = [ordered]@{
   type    = 'module'
   scripts = [ordered]@{ start = 'node server/server.js' }
   engines = [ordered]@{ node = '>=24.0.0 <25' }
+  dependencies = $external
 }
 $manifest = [ordered]@{
   application   = 'MonPtiSéjour'
@@ -69,33 +78,25 @@ $manifest = [ordered]@{
 }
 [IO.File]::WriteAllText((Join-Path $staging 'package.json'), ($package | ConvertTo-Json -Depth 5), $utf8)
 [IO.File]::WriteAllText((Join-Path $staging 'manifest.json'), ($manifest | ConvertTo-Json -Depth 5), $utf8)
+Push-Location $staging
+try { Invoke-Checked 'npm' @('install', '--omit=dev', '--no-audit', '--no-fund', '--ignore-scripts') }
+finally { Pop-Location }
 
-# ZIP avec des séparateurs « / » (Compress-Archive de PowerShell 5.1 écrit des « \ », illisibles
-# sous Linux) ; aucun lien symbolique n'est copié.
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
-try {
-  Get-ChildItem -Recurse -File $staging | ForEach-Object {
-    $entry = $_.FullName.Substring($staging.Length + 1).Replace('\', '/')
-    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-      $archive, $_.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
-  }
-}
-finally { $archive.Dispose() }
-Remove-Item -Recurse -Force $staging
+# ZIP par scripts/zip.mjs (Node) : entrées en « / » (lisibles sous Linux), chemins longs des
+# dépendances de télémétrie pris en charge (l'API ZIP de .NET Framework, utilisée par Windows
+# PowerShell 5.1, est limitée à 260 caractères). Raccourcis node_modules/.bin retirés (Windows).
+Invoke-Checked 'node' @('scripts/zip.mjs', 'remove', (Join-Path $staging 'node_modules/.bin'))
+Invoke-Checked 'node' @('scripts/zip.mjs', 'create', $staging, $zip)
+Invoke-Checked 'node' @('scripts/zip.mjs', 'remove', $staging)
 if ($dirty) { Write-Warning 'Copie de travail modifiée : paquet non reproductible depuis un commit (gitDirty).' }
 Write-Output "Paquet : $zip ($([math]::Round((Get-Item $zip).Length / 1KB)) Ko)"
 
 if ($Verify) {
   $check = Join-Path ([IO.Path]::GetTempPath()) "monptisejour-paquet-$([guid]::NewGuid())"
-  [IO.Compression.ZipFile]::ExtractToDirectory($zip, $check)
   try {
-    $entries = [IO.Compression.ZipFile]::OpenRead($zip)
-    $backslash = @($entries.Entries | Where-Object { $_.FullName.Contains('\') }).Count
-    $entries.Dispose()
-    if ($backslash) { throw "Entrées du ZIP avec « \ » : $backslash" }
+    # Extraction contrôlée (CRC, entrées sans « \ » ni sortie du dossier), puis démarrage réel.
+    Invoke-Checked 'node' @('scripts/zip.mjs', 'extract', $zip, $check)
     Invoke-Checked 'node' @('backend/scripts/smoke-test.mjs', '--server', (Join-Path $check 'server/server.js'))
   }
-  finally { Remove-Item -Recurse -Force $check }
+  finally { & node scripts/zip.mjs remove $check }
 }

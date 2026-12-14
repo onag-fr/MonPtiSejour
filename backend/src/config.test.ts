@@ -29,6 +29,7 @@ describe('configuration technique (ADR-033)', () => {
       publicOrigins: ['http://localhost:5173', 'http://localhost:3000'],
       frontendDist: null,
       logLevel: 'debug',
+      poc: null,
     });
   });
 
@@ -58,6 +59,31 @@ describe('configuration technique (ADR-033)', () => {
     expect(c.allowedUserObjectIds).toEqual([OWNER]);
     expect(c.logLevel).toBe('warn');
     expect(c.publicOrigins).toEqual(['http://localhost:4000']);
+  });
+
+  it('diagnostic du POC : inactif par défaut, paramètres exigés s’il est activé', () => {
+    expect(loadConfig(prod).poc).toBeNull();
+    expect(loadConfig({ ...prod, POC_DIAGNOSTICS: 'false' }).poc).toBeNull();
+    expect(
+      loadConfig({
+        ...prod,
+        POC_DIAGNOSTICS: 'true',
+        AZURE_CLIENT_ID: OWNER,
+        STORAGE_ACCOUNT_DATA: 'sbxfcstmps001',
+        STORAGE_ACCOUNT_BACKUP: 'sbxwestmpsbkp001',
+      }).poc,
+    ).toEqual({
+      managedIdentityClientId: OWNER,
+      storageDataAccount: 'sbxfcstmps001',
+      storageBackupAccount: 'sbxwestmpsbkp001',
+    });
+    expect(
+      issues({ ...prod, POC_DIAGNOSTICS: 'true', STORAGE_ACCOUNT_DATA: 'Nom-Invalide' }),
+    ).toEqual([
+      'AZURE_CLIENT_ID doit être un GUID (diagnostic du POC)',
+      'STORAGE_ACCOUNT_DATA : nom de compte de stockage invalide',
+      'STORAGE_ACCOUNT_BACKUP : nom de compte de stockage invalide',
+    ]);
   });
 
   it('refuse l’identité simulée en production (ADR-032)', () => {

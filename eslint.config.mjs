@@ -77,7 +77,7 @@ export default [
   },
   {
     ...js.configs.recommended,
-    files: ['backend/scripts/**/*.mjs'],
+    files: ['backend/scripts/**/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   // Pureté des modules partagés (V0.3.1.0, ADR-027) : ni interface, ni serveur, ni Azure, ni Node,

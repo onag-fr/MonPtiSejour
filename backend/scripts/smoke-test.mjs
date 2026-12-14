@@ -98,6 +98,38 @@ try {
   await prod.exited;
 }
 
+// 3. Télémétrie et diagnostic du POC activés (valeurs fictives, aucun appel à Azure) : la
+// distribution Azure Monitor (externe, node_modules) et le SDK de stockage (fragment regroupé)
+// se chargent réellement.
+const extended = start({
+  NODE_ENV: 'production',
+  PORT: String(PORT),
+  ALLOWED_USER_OBJECT_IDS: OWNER,
+  PUBLIC_ORIGIN: 'https://monptisejour.example',
+  APPLICATIONINSIGHTS_CONNECTION_STRING:
+    'InstrumentationKey=00000000-0000-4000-8000-000000000000;IngestionEndpoint=http://127.0.0.1:9/',
+  POC_DIAGNOSTICS: 'true',
+  AZURE_CLIENT_ID: OWNER,
+  STORAGE_ACCOUNT_DATA: 'stdiagnostic',
+  STORAGE_ACCOUNT_BACKUP: 'stsauvegarde',
+});
+let extendedReady = false;
+for (let i = 0; i < 75 && !extendedReady; i++) {
+  await sleep(200);
+  extendedReady = await fetch(`${base}/api/v1/health`).then(
+    (r) => r.ok,
+    () => false,
+  );
+}
+check(
+  extendedReady &&
+    extended.output().includes('"telemetry":true') &&
+    extended.output().includes('"pocDiagnostics":true'),
+  'télémétrie et diagnostic du POC chargés (configuration fictive)',
+);
+extended.proc.kill();
+await extended.exited;
+
 const failed = results.filter((r) => !r).length;
 console.log(
   failed ? `${failed} échec(s) au démarrage du serveur compilé.` : 'Serveur compilé : OK.',
