@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -49,6 +49,43 @@ export async function startPreview(port, outDir = 'dist') {
   }
   proc.kill();
   throw Error('vite preview ne répond pas (lancer `npm run build` au préalable).');
+}
+
+/**
+ * Sert un build pour les tests : `vite preview` par défaut, ou, avec l'option `--server=api`,
+ * le backend Express compilé (V0.3.2.0), comme en production : en-têtes de sécurité et politique
+ * de sécurité du contenu compris. Identité simulée (mode local), aucune donnée réelle.
+ */
+export async function startServer(port, outDir = 'dist') {
+  if (!process.argv.includes('--server=api')) return startPreview(port, outDir);
+  const server = join(
+    dirname(createRequire(import.meta.url).resolve('@monptisejour/backend/package.json')),
+    'dist/server.js',
+  );
+  if (!existsSync(server)) throw Error(`Backend compilé introuvable : ${server}`);
+  const proc = spawn(process.execPath, [server], {
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      NODE_ENV: 'development',
+      AUTH_MODE: 'local',
+      PORT: String(port),
+      PUBLIC_ORIGIN: `http://localhost:${port}`,
+      FRONTEND_DIST: resolve(outDir),
+      LOG_LEVEL: 'warn',
+    },
+  });
+  const base = `http://localhost:${port}`;
+  for (let i = 0; i < 60; i++) {
+    try {
+      if ((await fetch(base + '/api/v1/health')).ok) return { base, stop: () => proc.kill() };
+    } catch {
+      // pas encore prêt
+    }
+    await sleep(250);
+  }
+  proc.kill();
+  throw Error('Le backend ne répond pas (lancer `npm run build --workspace=backend`).');
 }
 
 /** Lance un navigateur headless et ouvre une session DevTools sur son premier onglet. */
@@ -134,6 +171,8 @@ async function connect(url) {
   };
   await send('Runtime.enable');
   await send('Page.enable');
+  // Journal du navigateur : violations de la politique de sécurité du contenu (V0.3.2.0).
+  await send('Log.enable');
   return {
     ws,
     send,

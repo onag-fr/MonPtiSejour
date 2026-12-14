@@ -5,10 +5,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launchBrowser, sleep, startPreview } from './browser/cdp.mjs';
+import { launchBrowser, sleep, startServer } from './browser/cdp.mjs';
 
-// Suite principale sur le build de démonstration (données fictives, horloge simulée).
-const preview = await startPreview(4799, 'dist-demo');
+// Suite principale sur le build de démonstration (données fictives, horloge simulée), servi par
+// `vite preview` ou, avec --server=api, par le backend Express (V0.3.2.0).
+const viaApi = process.argv.includes('--server=api');
+const preview = await startServer(4799, 'dist-demo');
 let normal;
 const browser = await launchBrowser({ port: 9333 });
 const { base } = preview;
@@ -20,6 +22,9 @@ browser.on((m) => {
     errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error')
     errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+  // Politique de sécurité du contenu (Helmet, --server=api) : toute violation est une erreur.
+  if (m.method === 'Log.entryAdded' && /Content Security Policy/i.test(m.params.entry.text))
+    errors.push('Politique de sécurité du contenu : ' + m.params.entry.text);
   if (m.method === 'Page.javascriptDialogOpening') {
     dialogs.push(m.params.message);
     browser.send('Page.handleJavaScriptDialog', { accept: answer });
@@ -913,7 +918,7 @@ try {
   });
 
   // Mode normal (AUD-04, AUD-05) : installation vide, horloge réelle de l'hébergement.
-  normal = await startPreview(4798, 'dist');
+  normal = await startServer(4798, 'dist');
   const paris = (options) =>
     new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', ...options }).format(new Date());
   await goto(normal.base + '/');
@@ -957,6 +962,7 @@ console.log(
 );
 const failed = results.filter((r) => !r.ok).length + errors.length;
 console.log(
-  `${results.length - results.filter((r) => !r.ok).length}/${results.length} contrôles navigateur réussis`,
+  `${results.length - results.filter((r) => !r.ok).length}/${results.length} contrôles navigateur réussis` +
+    (viaApi ? ' (frontend servi par le backend Express)' : ''),
 );
 process.exit(failed ? 1 : 0);
