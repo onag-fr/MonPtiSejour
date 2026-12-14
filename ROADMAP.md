@@ -22,9 +22,9 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.4 | Menu Revenus : filtres, graphiques, totaux, exports, impression, partage | — | Validée le 2026-12-07 |
 | 0.2.9.5 | Harmonisation des filtres (listes déroulantes au Calendrier, aux Réservations et aux Revenus) | — | Validée le 2026-12-07 |
 | 0.2.9.6 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | Validée le 2026-12-07 |
-| 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | Réalisée le 2026-12-07, recette en attente |
-| 0.3.0.0 | Analyse, arbitrages et consolidation documentaire du backend | 06 (plan) | Validée le 2026-12-14 (clôture définitive après la recette de 0.2.9.7) |
-| 0.3.1.0 | Restructuration npm Workspaces | — | À démarrer sur accord |
+| 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | Validée le 2026-12-14 |
+| 0.3.0.0 | Analyse, arbitrages et consolidation documentaire du backend | 06 (plan) | Validée le 2026-12-14 |
+| 0.3.1.0 | Restructuration npm Workspaces | — | Démarrage autorisé le 2026-12-14, plan à valider |
 | 0.3.2.0 | Backend Foundation | 06 | Planifiée |
 | 0.3.2.x | POC Azure | — | Planifiée |
 | 0.3.3.0 | Data Persistence | — | Planifiée |
@@ -258,7 +258,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Arbitrages AB19 à AB22 rendus par le propriétaire (2026-12-14) et intégrés ; ADR-067 et ADR-068 validées, ADR-069 ajoutée ; contrôle de concurrence de la configuration (ETag global de `CONFIG_VERSION`) validé.
 - [x] Arbitrages renommés A1 à A22 → AB01 à AB22 ; rapports d'analyse déplacés dans `docs/analysis/` ; `BACKEND_ROADMAP.md` et `README-INTEGRATION.md` supprimés après vérification de la reprise de leur contenu.
 - [x] Bilan du lot enregistré (`docs/analysis/ANALYSE_0.3.0.0.md`).
-- [x] Lot validé par le propriétaire le 2026-12-14 ; commit documentaire et push. Clôture définitive de la phase préparatoire après la recette de V0.2.9.7 ; V0.3.1.0 à démarrer sur accord explicite.
+- [x] Lot validé par le propriétaire le 2026-12-14 ; commit documentaire et push. V0.2.9.7 validée le même jour : phase préparatoire close ; démarrage de V0.3.1.0 autorisé le 2026-12-14.
 
 ## Évolution V0.2.9.x — Tarification et revenus
 Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié). Révision du 7 décembre 2026 (décision C8, REVENUE_SPECIFICATION.md section 12) : taxe de séjour calculée et commission TTC avancées en V0.2.9.3, avant le menu Revenus, pour que les indicateurs s'appuient sur le modèle définitif ; Revenus et indicateurs décalés en V0.2.9.4 et V0.2.9.5 ; l'ancien lot V0.2.9.5 (taxe automatique) est absorbé par V0.2.9.3.
@@ -274,7 +274,7 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - **0.2.9.6** — Indicateurs (prix moyen par nuit, revenu net par séjour, RevPAR, occupation, commissions, revenus futurs), carte « Taux d'occupation » de la Synthèse, onglet Comparaison des plateformes (tableau avec total, y compris plateformes désactivées avec historique), comparaison avec l'année précédente (années complètes, prévisions comprises, « — » si vide, décision V4) ; export, impression et partage.
 - **0.2.9.7** — Recette fonctionnelle complète, confidentialité (CONFIDENTIALITE.md), non-régression, mesures de performance avec données financières, validation.
 
-## Lot en cours : V0.2.9.7 — recette finale de la tarification et des revenus
+## Lot terminé : V0.2.9.7 — recette finale de la tarification et des revenus
 - [x] Plan validé par le propriétaire le 2026-12-07 : version 0.2.9.7 dès le début du lot ; défauts mineurs corrigés dans le lot, lot séparé s'ils dépassent une simple correction.
 - [x] Non-régression : restauration de bout en bout d'une sauvegarde de chaque format 1 à 7 (`compatibility.test.ts` : migration, validation, calculs, revenus, réexportation sans perte) ; comparaison des styles : seul le numéro de version change sur les 44 vues.
 - [x] Sécurité : `npm audit` et `npm audit --omit=dev` : 0 ; protection contre les formules vérifiée pour les noms de plateformes des CSV de revenus (test ajouté) ; limites d'import des données financières déjà testées.
@@ -282,8 +282,8 @@ Critères communs à chaque lot : `npm run quality` (couverture ≥ 90 % par fic
 - [x] Performances : `npm run perf` au format 7 avec suivi des versements et onglets des revenus ; poste instable, mesures alternées avec la référence (QUALITE.md) ; à refaire sur un poste au repos.
 - [x] `npm run quality` (315 tests), `npm run test:browser` (54/54) réussis.
 - [x] Aucun défaut fonctionnel trouvé par les contrôles automatiques.
-- [ ] Recette d'ensemble du propriétaire (RECETTE.md, section V0.2.9.7).
-- [ ] Validation du lot et clôture de la phase V0.2.9.x par le propriétaire.
+- [x] Recette d'ensemble réussie selon le propriétaire (RECETTE.md, section V0.2.9.7).
+- [x] Lot validé et phase V0.2.9.x clôturée par le propriétaire le 2026-12-14.
 
 Points à confirmer hors code (décisions C2, C7 et C6) : assiette et taux de commission Booking, collecteur de la taxe Booking, assiette de commission des prestations complémentaires, règles de taxe de séjour 2027 à saisir chaque année.
 
@@ -498,5 +498,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-14 | Arbitrages AB01 à AB18 et lot 0.3.0.0 | Décisions intégrées à la documentation (ADR, architecture, roadmap fusionnée) ; AB19 à AB22 soumis. Aucun code, aucune dépendance, aucune version ni ressource Azure modifiés ; aucun commit. Validation du propriétaire en attente ; 0.3.1.0 à démarrer sur accord explicite, après la recette de 0.2.9.7 |
 | 2026-12-14 | Arbitrages AB19 à AB22 et finalisation documentaire | Suppression logique (ADR-067), entité `SYSTEM` (ADR-068), borne de 50 versements propre au backend et refus d'import (AB21), export non chiffré avec avertissement (ADR-069) ; contrôle de concurrence validé ; arbitrages renommés AB ; `docs/analysis/` créé ; deux notes temporaires supprimées. Aucun code, aucune dépendance, aucune version ni ressource Azure modifiés ; aucun commit. Clôture soumise à la validation du propriétaire et à la recette de V0.2.9.7 |
 | 2026-12-14 | Validation 0.3.0.0 | Lot documentaire validé par le propriétaire ; commits et push. V0.2.9.7 en attente de recette ; V0.3.1.0 à démarrer sur accord explicite |
+| 2026-12-14 | Validation 0.2.9.7 et clôture de V0.2.9.x | Recette conforme selon le propriétaire ; phase tarification et revenus close. Démarrage de V0.3.1.0 (npm Workspaces) autorisé : plan soumis avant toute modification |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
