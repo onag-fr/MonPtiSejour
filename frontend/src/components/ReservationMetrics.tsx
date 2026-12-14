@@ -1,5 +1,5 @@
 import { Users, Moon, CarFront } from 'lucide-react';
-import { type Booking, formatGuestSummary, nights, nightLabel } from '../domain';
+import { type Booking, formatGuestSummary, nights, nightLabel } from '@monptisejour/shared/domain';
 const icons = { guests: Users, nights: Moon, vehicles: CarFront };
 export type MetricKind = keyof typeof icons;
 export function ReservationMetrics({

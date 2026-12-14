@@ -1,5 +1,5 @@
 import { BackButton } from './BackButton';
-import { platformName } from '../settings';
+import { platformName } from '@monptisejour/shared/settings';
 import { useSettings } from '../app/SettingsContext';
 import { ReservationMetrics } from './ReservationMetrics';
 import { CarFront } from 'lucide-react';
@@ -12,13 +12,13 @@ import {
   dateOccupancy,
   selectableDate,
   changeArrivalDate,
-} from '../domain';
+} from '@monptisejour/shared/domain';
 import { DateField } from './DateField';
-import { LIMITS } from '../limits';
+import { LIMITS } from '@monptisejour/shared/limits';
 import { useState } from 'react';
 import { PricingPanel } from './PricingPanel';
-import { syncPricing, type ReviewField } from '../pricingForm';
-import { exemptError, pricingErrors } from '../validation';
+import { syncPricing, type ReviewField } from '@monptisejour/shared/pricingForm';
+import { exemptError, pricingErrors } from '@monptisejour/shared/validation';
 export function BookingForm({
   r,
   set,

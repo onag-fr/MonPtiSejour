@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { centsToInput, parseEuros, parsePercent, rateToInput } from '../money';
+import { centsToInput, parseEuros, parsePercent, rateToInput } from '@monptisejour/shared/money';
 
 /**
  * Saisie d'un montant en euros ou d'un taux en pourcentage, au format français (« 129,50 »,

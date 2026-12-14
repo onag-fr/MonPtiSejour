@@ -3,9 +3,9 @@
 // l'identique ; les fonctions dépendant des paramètres reçoivent explicitement les paramètres
 // courants (anciennement variable globale modifiée par applySettings).
 import { assert, describe, it } from 'vitest';
-import { defaults, validSettings, type Settings } from '../settings';
+import { defaults, validSettings, type Settings } from '@monptisejour/shared/settings';
 import { parseBackup, validData } from '../backup';
-import * as domain from '../domain';
+import * as domain from '@monptisejour/shared/domain';
 
 let current: Settings = defaults;
 const applySettings = (s: Settings) => {

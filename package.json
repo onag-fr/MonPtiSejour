@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "workspaces": [
+    "shared",
     "frontend"
   ],
   "scripts": {
@@ -14,9 +15,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "check": "npm run test:coverage && npm run build",
-    "format": "prettier --write frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
-    "format:check": "prettier --check frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
-    "lint": "eslint frontend/src frontend/scripts",
+    "format": "prettier --write shared/src shared/package.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
+    "format:check": "prettier --check shared/src shared/package.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
+    "lint": "eslint shared/src frontend/src frontend/scripts",
     "typecheck": "npm run typecheck --workspace=frontend",
     "quality": "npm run format:check && npm run lint && npm run check",
     "test:browser": "npm run test:browser --workspace=frontend",

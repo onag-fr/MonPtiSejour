@@ -1,5 +1,5 @@
 import { useSettings } from '../app/SettingsContext';
-import { platformName, platformColor } from '../settings';
+import { platformName, platformColor } from '@monptisejour/shared/settings';
 import { useId, useState, type ReactNode } from 'react';
 import {
   CalendarDays,

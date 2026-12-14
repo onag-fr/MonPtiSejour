@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { inspectBackup, parseBackup } from './backup';
-import { blank } from './domain';
-import { computeStay, paymentSummary, type BookingPricing } from './finance';
-import { SCHEMA_VERSION } from './migrations';
-import { allTimeSummary, monthlyActivity, platformComparison, yearIndicators } from './revenue';
-import { defaults } from './settings';
+import { blank } from '@monptisejour/shared/domain';
+import { computeStay, paymentSummary, type BookingPricing } from '@monptisejour/shared/finance';
+import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
+import {
+  allTimeSummary,
+  monthlyActivity,
+  platformComparison,
+  yearIndicators,
+} from '@monptisejour/shared/revenue';
+import { defaults } from '@monptisejour/shared/settings';
 
 /**
  * Non-régression V0.2.9.7 : une sauvegarde de chaque format (1 à 7), telle que l'écrivait la

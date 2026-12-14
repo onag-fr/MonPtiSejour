@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Trash2, Plus } from 'lucide-react';
-import type { AccommodationOption } from '../settings';
-import type { Booking } from '../domain';
-import { newId } from '../ids';
-import { LIMITS } from '../limits';
+import type { AccommodationOption } from '@monptisejour/shared/settings';
+import type { Booking } from '@monptisejour/shared/domain';
+import { newId } from '@monptisejour/shared/ids';
+import { LIMITS } from '@monptisejour/shared/limits';
 export function OptionsEditor({
   options,
   bookings,

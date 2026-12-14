@@ -1,6 +1,6 @@
-import { seed } from '../domain';
-import { defaults } from '../settings';
-import type { Data } from '../dataContent';
+import { seed } from '@monptisejour/shared/domain';
+import { defaults } from '@monptisejour/shared/settings';
+import type { Data } from '@monptisejour/shared/dataContent';
 import { STORAGE_KEY } from '../repositories/localStorageRepository';
 
 /**

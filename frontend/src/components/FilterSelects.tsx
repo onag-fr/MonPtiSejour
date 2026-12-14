@@ -1,5 +1,5 @@
 import { useSettings } from '../app/SettingsContext';
-import type { Booking } from '../domain';
+import type { Booking } from '@monptisejour/shared/domain';
 import { PlatformBadge } from './PlatformBadge';
 
 /** Une réservation correspond au filtre de plateforme (null : toutes les plateformes). */

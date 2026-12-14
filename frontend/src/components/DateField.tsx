@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { CalendarDays } from 'lucide-react';
-import { iso, fmt, nightLabel } from '../domain';
+import { iso, fmt, nightLabel } from '@monptisejour/shared/domain';
 import { useSettings } from '../app/SettingsContext';
 export function DateField({
   label,

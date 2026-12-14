@@ -1,4 +1,4 @@
-import { formatEuros } from '../../money';
+import { formatEuros } from '@monptisejour/shared/money';
 import { shareCell } from '../../revenueExport';
 
 export type Slice = { key: string; name: string; color: string; cents: number };

@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { Data } from '../../backup';
-import type { Settings } from '../../settings';
+import type { Settings } from '@monptisejour/shared/settings';
 
 /** Propriétés communes aux rubriques des paramètres (brouillon non enregistré). */
 export type RubricProps = {

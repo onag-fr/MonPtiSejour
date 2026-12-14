@@ -1,6 +1,6 @@
 import { useSettings } from '../app/SettingsContext';
 import { DEMO_MODE } from '../app/mode';
-import { type Booking, iso, monthMetrics } from '../domain';
+import { type Booking, iso, monthMetrics } from '@monptisejour/shared/domain';
 import { bookingData } from '../sectionExport';
 import { SectionCard } from '../components/SectionCard';
 import { StatCard } from '../components/StatCard';

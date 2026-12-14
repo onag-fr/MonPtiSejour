@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { validateData, summarize, MAX_OVERLAP_WARNINGS } from './validation';
-import { defaults } from './settings';
-import { seed, type Booking } from './domain';
-import { LIMITS } from './limits';
+import { validateData, summarize, MAX_OVERLAP_WARNINGS } from '@monptisejour/shared/validation';
+import { defaults } from '@monptisejour/shared/settings';
+import { seed, type Booking } from '@monptisejour/shared/domain';
+import { LIMITS } from '@monptisejour/shared/limits';
 import { DataError, inspectBackup } from './backup';
-import { SCHEMA_VERSION } from './migrations';
+import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
 
 // Données fictives uniquement.
 const base = () => ({ settings: structuredClone(defaults), bookings: structuredClone(seed) });

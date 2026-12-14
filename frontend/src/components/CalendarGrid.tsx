@@ -1,6 +1,6 @@
 import { useSettings } from '../app/SettingsContext';
-import { platformColor } from '../settings';
-import { type Booking, calendarSegment, nextDay, fmt } from '../domain';
+import { platformColor } from '@monptisejour/shared/settings';
+import { type Booking, calendarSegment, nextDay, fmt } from '@monptisejour/shared/domain';
 import { matchesPlatform } from './FilterSelects';
 export function CalendarGrid({
   firstDay,

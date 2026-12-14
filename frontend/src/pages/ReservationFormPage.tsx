@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSettings } from '../app/SettingsContext';
 import { dateParam, paths } from '../app/paths';
-import { type Booking, blank } from '../domain';
+import { type Booking, blank } from '@monptisejour/shared/domain';
 import { BookingForm } from '../components/BookingForm';
-import { defaultBookingPricing } from '../pricingForm';
+import { defaultBookingPricing } from '@monptisejour/shared/pricingForm';
 import { useBack, useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 
 type Props = {

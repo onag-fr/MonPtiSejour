@@ -1,7 +1,11 @@
 import { CalendarDays, Moon, Percent, Receipt, Sparkles, Trash2 } from 'lucide-react';
-import { commissionTtcRateBp, type TaxCollector, type TouristTaxRule } from '../../finance';
-import { formatEuros, formatPercent } from '../../money';
-import type { PricingDefaults } from '../../settings';
+import {
+  commissionTtcRateBp,
+  type TaxCollector,
+  type TouristTaxRule,
+} from '@monptisejour/shared/finance';
+import { formatEuros, formatPercent } from '@monptisejour/shared/money';
+import type { PricingDefaults } from '@monptisejour/shared/settings';
 import { AmountInput } from '../../components/AmountInput';
 import { InfoPanel } from '../../components/InfoPanel';
 import { SettingsField } from '../../components/SettingsField';

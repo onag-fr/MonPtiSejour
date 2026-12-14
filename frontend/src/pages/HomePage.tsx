@@ -1,7 +1,12 @@
 import { useSettings } from '../app/SettingsContext';
 import { DEMO_CLOCK } from '../app/mode';
-import type { WallClock } from '../clock';
-import { type Booking, formatPreparationDuration, staySituation, status } from '../domain';
+import type { WallClock } from '@monptisejour/shared/clock';
+import {
+  type Booking,
+  formatPreparationDuration,
+  staySituation,
+  status,
+} from '@monptisejour/shared/domain';
 import { bookingData } from '../sectionExport';
 import { InfoPanel } from '../components/InfoPanel';
 import { SectionCard } from '../components/SectionCard';

@@ -17,10 +17,10 @@ export default [
   },
   ...tseslint.configs.recommended.map((config) => ({
     ...config,
-    files: ['frontend/src/**/*.{ts,tsx}'],
+    files: ['shared/src/**/*.ts', 'frontend/src/**/*.{ts,tsx}'],
   })),
   {
-    files: ['frontend/src/**/*.{ts,tsx}'],
+    files: ['shared/src/**/*.ts', 'frontend/src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },
     rules: {

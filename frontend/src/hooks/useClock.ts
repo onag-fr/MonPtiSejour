@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { wallClock, type WallClock } from '../clock';
+import { wallClock, type WallClock } from '@monptisejour/shared/clock';
 
 /**
  * Date et heure courantes de l'hébergement (AUD-04). Horloge réelle rafraîchie toutes les

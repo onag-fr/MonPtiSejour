@@ -11,8 +11,8 @@ import {
 import { CalendarDays, ChartColumn, House, List, Settings as SettingsIcon } from 'lucide-react';
 import type { Data } from '../backup';
 import type { DataRepository } from '../repositories/dataRepository';
-import { type Booking, canSave, startOf } from '../domain';
-import { newId } from '../ids';
+import { type Booking, canSave, startOf } from '@monptisejour/shared/domain';
+import { newId } from '@monptisejour/shared/ids';
 import { SettingsContext } from './SettingsContext';
 import { paths, sectionOf, sectionPaths, type Section } from './paths';
 import { useAppData } from '../hooks/useAppData';

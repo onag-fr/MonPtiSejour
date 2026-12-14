@@ -1,7 +1,7 @@
 import { type ComponentType, useEffect, useState } from 'react';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { BadgeCheck, Clock, Database, Euro, Globe, House, ListChecks, Palette } from 'lucide-react';
-import { validSettings, type Settings } from '../../settings';
+import { validSettings, type Settings } from '@monptisejour/shared/settings';
 import type { Data } from '../../backup';
 import { SectionCard } from '../../components/SectionCard';
 import { SettingsActions, SettingsHeader, SettingsMenuItem } from '../../components/SettingsUI';

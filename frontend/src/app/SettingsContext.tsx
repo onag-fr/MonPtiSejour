@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Settings } from '../settings';
+import type { Settings } from '@monptisejour/shared/settings';
 
 /**
  * Paramètres de l'hébergement actuellement enregistrés (AUD-09). Fournis par l'application ;

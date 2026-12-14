@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { formatEuros } from '../../money';
+import { formatEuros } from '@monptisejour/shared/money';
 
 /** Graduations « rondes » de l'axe (1, 2, 2,5 ou 5 × 10^n euros), zéro inclus. */
 export function niceTicks(minCents: number, maxCents: number): number[] {

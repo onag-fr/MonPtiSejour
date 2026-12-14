@@ -1,6 +1,14 @@
-import { computeStay, FINANCIAL_STATUS_LABELS, paymentSummary } from './finance';
-import { platformName, type Settings } from './settings';
-import { type Booking, guests, nights, vehicleLabel, labels, status, fmt } from './domain';
+import { computeStay, FINANCIAL_STATUS_LABELS, paymentSummary } from '@monptisejour/shared/finance';
+import { platformName, type Settings } from '@monptisejour/shared/settings';
+import {
+  type Booking,
+  guests,
+  nights,
+  vehicleLabel,
+  labels,
+  status,
+  fmt,
+} from '@monptisejour/shared/domain';
 export type SectionData = {
   title: string;
   context?: string;

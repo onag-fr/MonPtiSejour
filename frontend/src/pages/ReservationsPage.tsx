@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useSettings } from '../app/SettingsContext';
-import { type Booking, status } from '../domain';
-import { platformName } from '../settings';
+import { type Booking, status } from '@monptisejour/shared/domain';
+import { platformName } from '@monptisejour/shared/settings';
 import { bookingData } from '../sectionExport';
 import { SectionCard } from '../components/SectionCard';
 import { ReservationRow } from '../components/Reservation';

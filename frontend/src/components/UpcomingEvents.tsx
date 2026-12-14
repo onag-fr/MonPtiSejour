@@ -9,7 +9,7 @@ import {
   relativeDate,
   rotationMinutes,
   formatPreparationDuration,
-} from '../domain';
+} from '@monptisejour/shared/domain';
 import { Tag } from './Reservation';
 export function UpcomingEvents({
   all,

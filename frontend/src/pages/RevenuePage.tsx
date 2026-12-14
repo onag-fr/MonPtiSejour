@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useSettings } from '../app/SettingsContext';
 import { paths } from '../app/paths';
-import type { Booking } from '../domain';
-import { formatEuros, formatPercent } from '../money';
-import { platformColor, platformName } from '../settings';
+import type { Booking } from '@monptisejour/shared/domain';
+import { formatEuros, formatPercent } from '@monptisejour/shared/money';
+import { platformColor, platformName } from '@monptisejour/shared/settings';
 import {
   allTimeSummary,
   annualEvolution,
@@ -18,7 +18,7 @@ import {
   yearIndicators,
   total,
   type RevenueMode,
-} from '../revenue';
+} from '@monptisejour/shared/revenue';
 import {
   allTimeData,
   annualData,

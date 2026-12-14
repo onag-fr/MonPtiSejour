@@ -14,7 +14,7 @@ import {
   shareCell,
 } from './revenueExport';
 import { csv, shareText } from './sectionExport';
-import { defaults } from './settings';
+import { defaults } from '@monptisejour/shared/settings';
 
 const ctx = revenueContext('Année 2026', 'Toutes les plateformes', 'collections');
 const months = [100000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -3000];

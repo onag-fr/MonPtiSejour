@@ -4,9 +4,9 @@
 // courants (anciennement variable globale modifiée par applySettings).
 import { assert, describe, it } from 'vitest';
 import { vi } from 'vitest';
-import { defaults, validSettings, type Settings } from '../settings';
+import { defaults, validSettings, type Settings } from '@monptisejour/shared/settings';
 import { parseBackup, load, key } from '../backup';
-import * as domain from '../domain';
+import * as domain from '@monptisejour/shared/domain';
 
 const { seed } = domain;
 let current: Settings = defaults;

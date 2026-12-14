@@ -4,8 +4,13 @@
  * indiqués ; montants au format des tableurs français.
  */
 import { amountCell, type SectionData } from './sectionExport';
-import type { AllTimeSummary, Amounts, PlatformRow, RevenueMode } from './revenue';
-import { monthlyAverage, total } from './revenue';
+import type {
+  AllTimeSummary,
+  Amounts,
+  PlatformRow,
+  RevenueMode,
+} from '@monptisejour/shared/revenue';
+import { monthlyAverage, total } from '@monptisejour/shared/revenue';
 
 export const MONTHS = [
   'janvier',

@@ -1,6 +1,6 @@
 import { CheckCircle, Handshake, StickyNote } from 'lucide-react';
 import { useSettings } from '../app/SettingsContext';
-import { type Booking, fmt, labels, status } from '../domain';
+import { type Booking, fmt, labels, status } from '@monptisejour/shared/domain';
 import { bookingData } from '../sectionExport';
 import { BackButton } from '../components/BackButton';
 import { InfoPanel } from '../components/InfoPanel';
@@ -8,9 +8,9 @@ import { SectionCard } from '../components/SectionCard';
 import { ReservationMetrics } from '../components/ReservationMetrics';
 import { Tag } from '../components/Reservation';
 import { PricingSummary } from '../components/PricingSummary';
-import { computeStay, paymentSummary } from '../finance';
+import { computeStay, paymentSummary } from '@monptisejour/shared/finance';
 import { PaymentTotals } from '../components/PaymentsEditor';
-import { formatEuros } from '../money';
+import { formatEuros } from '@monptisejour/shared/money';
 
 export function ReservationDetailPage({
   booking: selected,

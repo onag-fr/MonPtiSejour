@@ -1,5 +1,5 @@
-import type { Booking } from '../domain';
-import { platformName, type Settings } from '../settings';
+import type { Booking } from '@monptisejour/shared/domain';
+import { platformName, type Settings } from '@monptisejour/shared/settings';
 import {
   type BookingPricing,
   type DiscountKind,
@@ -7,15 +7,15 @@ import {
   type TaxStatus,
   commissionTtcRateBp,
   computeStay,
-} from '../finance';
-import { formatEuros, formatPercent } from '../money';
+} from '@monptisejour/shared/finance';
+import { formatEuros, formatPercent } from '@monptisejour/shared/money';
 import {
   defaultBookingPricing,
   hasManualValues,
   reapplyCurrentRates,
   settingsValue,
   type ReviewField,
-} from '../pricingForm';
+} from '@monptisejour/shared/pricingForm';
 import { AmountInput } from './AmountInput';
 import { nightsLabel, PricingSummary } from './PricingSummary';
 import { InfoPanel } from './InfoPanel';

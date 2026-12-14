@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { allowPageUnload } from './useUnsavedChangesGuard';
 import type { Data } from '../backup';
-import type { Booking } from '../domain';
-import type { Settings } from '../settings';
+import type { Booking } from '@monptisejour/shared/domain';
+import type { Settings } from '@monptisejour/shared/settings';
 import type { DataRepository } from '../repositories/dataRepository';
 
 /**

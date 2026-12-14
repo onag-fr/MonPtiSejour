@@ -7,9 +7,9 @@ import {
   type StorageEvents,
   type StorageLike,
 } from './localStorageRepository';
-import { SCHEMA_VERSION } from '../migrations';
-import { defaults } from '../settings';
-import { seed } from '../domain';
+import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
+import { defaults } from '@monptisejour/shared/settings';
+import { seed } from '@monptisejour/shared/domain';
 
 let store: Map<string, string>;
 const memory = (): StorageLike => ({

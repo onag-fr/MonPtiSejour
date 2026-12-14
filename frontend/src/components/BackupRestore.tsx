@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { type Data, DataError, inspectBackup } from '../backup';
-import { LIMITS } from '../limits';
-import { summarize } from '../validation';
+import { LIMITS } from '@monptisejour/shared/limits';
+import { summarize } from '@monptisejour/shared/validation';
 
 type Picked = { data: Data; warnings: string[] };
 type Failure = { message: string; details: string[] };

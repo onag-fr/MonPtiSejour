@@ -4,8 +4,8 @@
 // courants (anciennement variable globale modifiée par applySettings).
 import { assert, describe, it } from 'vitest';
 import * as exp from '../sectionExport';
-import { seed } from '../domain';
-import { defaults } from '../settings';
+import { seed } from '@monptisejour/shared/domain';
+import { defaults } from '@monptisejour/shared/settings';
 
 // Comportements historiques : CSV complet par défaut, partage sans données privées par défaut.
 const csv = (d: any, includePrivate = true) => exp.csv(d, includePrivate);

@@ -1,4 +1,4 @@
-import type { Data } from '../dataContent';
+import type { Data } from '@monptisejour/shared/dataContent';
 
 export type LoadSuccess = {
   ok: true;

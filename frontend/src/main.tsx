@@ -1,8 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import './styles/index.css';
-import { defaults } from './settings';
-import { SCHEMA_VERSION } from './migrations';
+import { defaults } from '@monptisejour/shared/settings';
+import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
 import { createLocalStorageRepository } from './repositories/localStorageRepository';
 import { SettingsContext } from './app/SettingsContext';
 import { App } from './app/App';

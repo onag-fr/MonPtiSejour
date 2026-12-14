@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import { platformName, platformColor, safeManagementUrl } from '../settings';
+import { platformName, platformColor, safeManagementUrl } from '@monptisejour/shared/settings';
 import { useSettings } from '../app/SettingsContext';
 export function PlatformBadge({
   id,

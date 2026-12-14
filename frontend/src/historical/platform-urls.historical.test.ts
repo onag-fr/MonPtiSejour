@@ -2,9 +2,14 @@
 // l'identique ; les fonctions dépendant des paramètres reçoivent explicitement les paramètres
 // courants (anciennement variable globale modifiée par applySettings).
 import { assert, describe, it } from 'vitest';
-import { defaults, validSettings, safeManagementUrl, validManagementUrl } from '../settings';
+import {
+  defaults,
+  validSettings,
+  safeManagementUrl,
+  validManagementUrl,
+} from '@monptisejour/shared/settings';
 import { parseBackup } from '../backup';
-import { seed } from '../domain';
+import { seed } from '@monptisejour/shared/domain';
 
 describe('scripts/test-platform-urls.cjs (historique)', () => {
   it('12 assertions', () => {

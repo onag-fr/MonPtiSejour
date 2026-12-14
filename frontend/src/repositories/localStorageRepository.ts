@@ -1,6 +1,6 @@
-import { defaults } from '../settings';
-import { SCHEMA_VERSION } from '../migrations';
-import { analyzeContent, DataError, type Data } from '../dataContent';
+import { defaults } from '@monptisejour/shared/settings';
+import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
+import { analyzeContent, DataError, type Data } from '@monptisejour/shared/dataContent';
 import {
   CONFLICT_MESSAGE,
   type DataRepository,

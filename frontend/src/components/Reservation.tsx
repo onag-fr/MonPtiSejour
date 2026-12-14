@@ -1,6 +1,6 @@
 import { PlatformBadge } from './PlatformBadge';
 import { ReservationMetrics } from './ReservationMetrics';
-import { type Booking, fmt, status, labels } from '../domain';
+import { type Booking, fmt, status, labels } from '@monptisejour/shared/domain';
 export const Tag = ({ r, link = true }: { r: Booking; link?: boolean }) => (
   <PlatformBadge id={r.platform} link={link} />
 );

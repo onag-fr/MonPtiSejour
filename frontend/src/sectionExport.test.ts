@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bookingData, csv, shareText } from './sectionExport';
-import { defaults } from './settings';
-import { seed } from './domain';
+import { defaults } from '@monptisejour/shared/settings';
+import { seed } from '@monptisejour/shared/domain';
 
 const detail = () =>
   bookingData(

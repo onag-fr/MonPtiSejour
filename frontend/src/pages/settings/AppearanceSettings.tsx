@@ -1,4 +1,4 @@
-import { defaults } from '../../settings';
+import { defaults } from '@monptisejour/shared/settings';
 import { InfoPanel } from '../../components/InfoPanel';
 import { ColorPicker } from '../../components/ColorPicker';
 import { ThemeCard } from '../../components/SettingsUI';

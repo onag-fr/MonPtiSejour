@@ -1,5 +1,9 @@
-import { type BookingPricing, type StayFinance, commissionTtcRateBp } from '../finance';
-import { formatEuros, formatPercent } from '../money';
+import {
+  type BookingPricing,
+  type StayFinance,
+  commissionTtcRateBp,
+} from '@monptisejour/shared/finance';
+import { formatEuros, formatPercent } from '@monptisejour/shared/money';
 
 export const nightsLabel = (n: number) => `${n} nuit${n > 1 ? 's' : ''}`;
 const money = (cents: number | null) => (cents === null ? '—' : formatEuros(cents));

@@ -1,8 +1,8 @@
-import { SCHEMA_VERSION } from './migrations';
-import { analyzeContent, type Data } from './dataContent';
+import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
+import { analyzeContent, type Data } from '@monptisejour/shared/dataContent';
 import { createLocalStorageRepository, STORAGE_KEY } from './repositories/localStorageRepository';
 
-export { DataError, validData, type Data } from './dataContent';
+export { DataError, validData, type Data } from '@monptisejour/shared/dataContent';
 
 // Compatibilité des scripts historiques (scripts/test-settings.cjs).
 export const key = STORAGE_KEY;

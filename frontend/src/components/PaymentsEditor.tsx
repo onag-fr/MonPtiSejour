@@ -1,8 +1,12 @@
 import { Trash2 } from 'lucide-react';
-import { FINANCIAL_STATUS_LABELS, type Payment, type PaymentSummary } from '../finance';
-import { newId } from '../ids';
-import { LIMITS } from '../limits';
-import { formatEuros } from '../money';
+import {
+  FINANCIAL_STATUS_LABELS,
+  type Payment,
+  type PaymentSummary,
+} from '@monptisejour/shared/finance';
+import { newId } from '@monptisejour/shared/ids';
+import { LIMITS } from '@monptisejour/shared/limits';
+import { formatEuros } from '@monptisejour/shared/money';
 import { AmountInput } from './AmountInput';
 import { DateField } from './DateField';
 import { InfoPanel } from './InfoPanel';

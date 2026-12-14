@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import { type Data, downloadRaw } from '../backup';
 import type { DataRepository, LoadFailure } from '../repositories/dataRepository';
-import { summarize } from '../validation';
+import { summarize } from '@monptisejour/shared/validation';
 import { DEMO_MODE } from '../app/mode';
 import { InfoPanel } from './InfoPanel';
 import { SectionCard } from './SectionCard';

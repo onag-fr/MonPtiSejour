@@ -1,5 +1,5 @@
 import { AppWindow, House, Image } from 'lucide-react';
-import { LIMITS } from '../../limits';
+import { LIMITS } from '@monptisejour/shared/limits';
 import { SettingsField } from '../../components/SettingsField';
 import { LogoPicker } from '../../components/LogoPicker';
 import type { RubricProps } from './types';

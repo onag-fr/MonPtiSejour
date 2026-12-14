@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { key, load, parseBackup } from './backup';
-import { SCHEMA_VERSION } from './migrations';
-import { defaults } from './settings';
-import { seed } from './domain';
+import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
+import { defaults } from '@monptisejour/shared/settings';
+import { seed } from '@monptisejour/shared/domain';
 
 const legacySeed = () => seed.map((r) => ({ ...r, id: Number(r.id) }));
 

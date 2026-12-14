@@ -3,8 +3,8 @@
 // repris à l'identique ; seules les fonctions dépendant des paramètres sont enveloppées pour
 // recevoir explicitement les paramètres initiaux, comme le faisait la variable globale.
 import { assert, describe, expect, it } from 'vitest';
-import * as domain from '../domain';
-import { defaults } from '../settings';
+import * as domain from '@monptisejour/shared/domain';
+import { defaults } from '@monptisejour/shared/settings';
 
 const S = defaults;
 const {

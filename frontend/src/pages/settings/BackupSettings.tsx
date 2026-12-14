@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react';
 import { type Data, downloadBackup } from '../../backup';
-import type { Settings } from '../../settings';
+import type { Settings } from '@monptisejour/shared/settings';
 import { InfoPanel } from '../../components/InfoPanel';
 import { BackupRestore } from '../../components/BackupRestore';
 

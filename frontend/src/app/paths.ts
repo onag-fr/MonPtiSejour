@@ -1,4 +1,4 @@
-import { validDate } from '../domain';
+import { validDate } from '@monptisejour/shared/domain';
 
 /**
  * Adresses de l'application (AUD-11). Toute navigation passe par ces fonctions.

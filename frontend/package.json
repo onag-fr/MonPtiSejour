@@ -15,6 +15,7 @@
     "perf": "vite build && vite build --mode demo --outDir dist-demo && node scripts/perf.mjs"
   },
   "dependencies": {
+    "@monptisejour/shared": "*",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

@@ -1,7 +1,7 @@
 import { ExternalLink, Trash2 } from 'lucide-react';
-import { safeManagementUrl, validManagementUrl } from '../../settings';
-import { LIMITS } from '../../limits';
-import { newId } from '../../ids';
+import { safeManagementUrl, validManagementUrl } from '@monptisejour/shared/settings';
+import { LIMITS } from '@monptisejour/shared/limits';
+import { newId } from '@monptisejour/shared/ids';
 import { ColorPicker } from '../../components/ColorPicker';
 import type { RubricProps } from './types';
 

@@ -6,10 +6,10 @@ import {
   TABLE_LIMITS,
   toEntities,
 } from './tableStorageModel';
-import { defaults } from '../settings';
-import { seed, type Booking } from '../domain';
-import type { BookingPricing } from '../finance';
-import { LIMITS } from '../limits';
+import { defaults } from './settings';
+import { seed, type Booking } from './domain';
+import type { BookingPricing } from './finance';
+import { LIMITS } from './limits';
 
 const pricing: BookingPricing = {
   mode: 'auto',

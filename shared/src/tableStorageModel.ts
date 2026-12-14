@@ -10,10 +10,10 @@
  * (32 000 caractères UTF-16), entité limitée à 1 Mio. Une propriété null n'est pas stockée.
  * Le logo (jusqu'à 3 Mo) dépasse ces limites : il sera stocké dans Azure Blob Storage.
  */
-import type { Data } from '../dataContent';
-import type { Booking } from '../domain';
-import type { BookingPricing, Payment } from '../finance';
-import type { Settings } from '../settings';
+import type { Data } from './dataContent';
+import type { Booking } from './domain';
+import type { BookingPricing, Payment } from './finance';
+import type { Settings } from './settings';
 
 export type EntityValue = string | number | boolean;
 export type TableEntity = { PartitionKey: string; RowKey: string; [property: string]: EntityValue };
