@@ -1,0 +1,101 @@
+# Application Architecture
+
+Mise à jour : 14 décembre 2026 (arbitrages AB06, AB14, AB15 ; ADR-020, 026 à 035, 054, 065).
+
+## Organisation du dépôt (npm Workspaces, lot 0.3.1.0)
+
+| Paquet | Contenu |
+|---|---|
+| `frontend/` | Application React actuelle (React 19, Vite, React Router, Lucide), composants, pages, exports CSV, impression, partage, tests navigateur |
+| `backend/` | Express 5, TypeScript, Node 24 : API, dépôts Azure, sécurité, télémétrie, sauvegardes, anonymisation |
+| `shared/` | Types, limites, règles métier, validation, migrations, calculs financiers et de revenus, horloge de l'hébergement, contrats d'échange |
+
+Un seul lockfile à la racine. Pas de Nx, d'ORM, de NestJS ni de Redux. Les paquets portent des versions SemVer valides ; la version du produit (quatre segments) est portée par un manifeste applicatif (ADR-054).
+
+### Contenu de `shared` (modules actuels, réutilisés sans réécriture)
+
+`money`, `finance`, `revenue`, `clock`, `ids`, `limits`, `domain`, `settings`, `validation`, `migrations`, `dataContent`, `colors`, avec leurs tests (dont les 100 assertions historiques de `src/historical/`). Adaptations connues :
+
+- séparer dans `backup.ts` le téléchargement, propre au navigateur, de l'analyse, qui est partagée ;
+- garder les contrôles de clés et d'entités de `tableStorageModel.ts` ;
+- réécrire la correspondance des entités selon DATA_MODEL.md.
+
+Les limites fonctionnelles du prototype (`LIMITS`) ne sont pas modifiées lors du déplacement (0.3.1.0) ; la borne de 50 versements est propre au backend jusqu'à l'harmonisation du frontend en 0.4.3.0 (AB21).
+
+Restent dans le frontend : `pricingForm`, `sectionExport`, `revenueExport`, `app/paths`, composants et pages.
+
+Pureté imposée par le compilateur et le lint : `shared` n'importe ni React, ni le DOM, ni Express, ni Azure, ni les modules `node:`. Sa configuration TypeScript n'inclut ni la bibliothèque DOM ni les types Node, et une règle ESLint interdit ces imports.
+
+## Backend
+
+Modules par domaine (ADR-028) : `configuration` (paramètres, plateformes, options), `reservations`, `revenues`, `assets`, `backups`, `privacy` (anonymisation), `system` (santé, identité, bootstrap, maintenance). Chaque module comprend des routes, des contrôleurs, des services, des interfaces de dépôt, des implémentations (Azure Table ou Blob, et mémoire pour les tests) et des correspondances d'entités. Les contrôleurs n'accèdent jamais directement à Azure.
+
+Infrastructure transverse :
+
+- stockage ;
+- identité (Easy Auth ou identité locale simulée) ;
+- télémétrie ;
+- intergiciels d'authentification, de validation des contrats, d'erreurs RFC 9457 et de sécurité (Helmet, Origin, en-tête personnalisé) ;
+- tâches planifiées (sauvegarde, anonymisation) avec rattrapage au démarrage.
+
+Le backend fait autorité ; le frontend ne calcule qu'en prévisualisation, avec les mêmes fonctions partagées.
+
+## Persistance par usage (AB15)
+
+| Usage | Persistance |
+|---|---|
+| Développement local | Azurite |
+| Démonstration locale | Azurite avec données fictives isolées et horloge simulée (refusée en production) |
+| Tests unitaires | Dépôt en mémoire |
+| Tests d'intégration | Azurite |
+| Tests navigateur | Express et Azurite |
+| Production | Azure Storage |
+
+Les données de démonstration et de test sont isolées des données de développement ordinaires (préfixe de tables ou instance Azurite distincte, à fixer en 0.3.3.0). Aucun test n'utilise les ressources Azure de production. Le LocalStorage métier est retiré progressivement pendant la phase 0.4.x.
+
+## Exécution
+
+- **Local** : Vite (port 5173) avec mandataire vers Express (port 3000) ; Azurite ; identité simulée strictement locale.
+- **Production** :
+  - Express sert le frontend compilé, avec retour sur `index.html` pour toute adresse hors `/api` ;
+  - Easy Auth, UAMI, aucun LocalStorage métier ;
+  - démarrage refusé avec l'identité simulée, l'horloge simulée ou une configuration incohérente.
+
+Configuration technique dans les App Settings :
+
+- `NODE_ENV`, `PORT`, `AUTH_MODE`, `AZURE_CLIENT_ID` ;
+- noms des comptes de stockage ;
+- `ALLOWED_USER_OBJECT_IDS` ;
+- `BACKUP_ENABLED`, `BACKUP_SCHEDULE`, `BACKUP_TIMEZONE` ;
+- `LOG_LEVEL`.
+
+Les paramètres métier sont dans la table Configuration.
+
+## Expiration de session (ADR-065)
+
+Le client API traite `401` sans perdre la saisie : il garde l'état du formulaire en mémoire, propose de se reconnecter sans quitter la page, puis rejoue l'enregistrement. Aucune persistance durable de la saisie (ni LocalStorage, ni IndexedDB). La protection actuelle des modifications non enregistrées (`useUnsavedChangesGuard`) est conservée.
+
+## Construction et paquet (ADR-035)
+
+Un ZIP déployable unique pour Linux, sans lien symbolique :
+
+- le frontend compilé dans `public/` ;
+- le backend et `shared` regroupés (proposition : Vite en mode SSR, déjà présent dans le projet) ;
+- les dépendances d'exécution installées hors regroupement (l'instrumentation OpenTelemetry l'exige) ;
+- un manifeste : application, version du produit, `schemaVersion`, commit Git, date de construction.
+
+L'exécution TypeScript native de Node n'est pas retenue pour `shared`, qui contient des imports sans extension et une propriété de constructeur dans `DataError`. Mode de construction à confirmer en 0.3.1.0 et au POC.
+
+## Commandes racine (cible)
+
+`npm ci`, `dev`, `dev:demo`, `build`, `start`, `test`, `lint`, `typecheck`, `format`, `format:check`, `quality`, `test:browser`, `perf`, `package`. Les commandes actuelles restent valables jusqu'au lot 0.3.1.0.
+
+## Tests
+
+- Métier : Vitest, existants conservés.
+- API : Supertest.
+- Dépôts, concurrence, restauration et reprise : Azurite.
+- Navigateur : banc maison actuel (protocole DevTools, axe-core, comparaison des styles, mesures), contre Express et Azurite.
+- Recette desktop et mobile ; recette Azure manuelle.
+
+Couverture d'au moins 90 % par fichier pour `shared` et les services du backend. Playwright non retenu.

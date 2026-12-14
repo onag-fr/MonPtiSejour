@@ -1,0 +1,626 @@
+# Registre des décisions d'architecture (ADR)
+
+Mise à jour : 14 décembre 2026 (lot 0.3.0.0, arbitrages AB01 à AB22 du propriétaire, voir `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`). Les identifiants existants sont conservés ; une décision devenue obsolète est marquée « Remplacée » ou « Amendée », jamais supprimée.
+
+**Statuts**
+
+- **Validée** : décision retenue par le propriétaire.
+- **Validée — POC** : décision retenue reposant sur une hypothèse technique à confirmer par le POC Azure (lot 0.3.2.x) ; elle peut être revue si le POC l'infirme.
+- **Amendée** : décision retenue, modifiée ou précisée le 14 décembre 2026 ; la référence de l'arbitrage est indiquée.
+- **Remplacée** : décision abandonnée au profit d'une autre ADR.
+- **Proposée** : à arbitrer par le propriétaire avant le lot indiqué (aucune ADR dans cet état au 14 décembre 2026).
+
+Les décisions fonctionnelles (A1 à A14, B1 à B8, C1 à C8, R, V, H, I, E) restent dans `PROJECT.md` ; ce registre ne traite que l'architecture. **Convention des identifiants** (décision du 14 décembre 2026) :
+
+| Préfixe | Responsabilité |
+|---|---|
+| A, B (et C, R, V, H, I, E) | Décisions fonctionnelles (PROJECT.md) |
+| AB | Arbitrages de conception du backend (`docs/analysis/`) |
+| ADR | Décisions d'architecture (ce registre) |
+
+Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 = ancien A1, AB22 = ancien A22). Dans ce registre, une référence comme « (AB08) » désigne un arbitrage du backend ; une décision fonctionnelle est citée explicitement, par exemple « décision A8 de PROJECT.md ».
+
+## Index
+
+| ID | Titre | Statut |
+|---|---|---|
+| ADR-001 | Azure Table Storage | Validée |
+| ADR-002 | Environnement de production unique | Validée |
+| ADR-003 | Déploiement manuel sans CI/CD | Validée |
+| ADR-004 | Région France Central | Validée |
+| ADR-005 | App Service Linux B1 | Validée — POC |
+| ADR-006 | Express | Validée |
+| ADR-007 | Easy Auth Entra ID mono-locataire | Amendée (AB10) |
+| ADR-008 | VNet Integration et point de terminaison Storage Global | Validée — POC (AB11) |
+| ADR-009 | Sauvegardes dédiées en France South | Validée — POC (AB11) |
+| ADR-010 | Pas d'infrastructure as code | Validée |
+| ADR-011 | Dépôt unique | Validée |
+| ADR-012 | Monolithe modulaire | Validée |
+| ADR-013 | Node.js 24 LTS | Validée — POC |
+| ADR-014 | Deux identités managées (UAMI) | Validée — POC |
+| ADR-015 | Quatre tables | Remplacée par ADR-061 (AB03) |
+| ADR-016 | Partitions fixes | Amendée (AB03) |
+| ADR-017 | Identifiants UUID | Amendée (AB05) |
+| ADR-018 | ETags, marqueurs de version et transactions | Amendée (AB08, AB20, contrôle de concurrence validé) |
+| ADR-019 | Instantané financier | Validée |
+| ADR-020 | Repository Pattern | Amendée (AB15) |
+| ADR-021 | Mono-hébergement et mono-locataire | Validée |
+| ADR-022 | Pas d'audit métier | Validée, complétée par ADR-063 (AB09) |
+| ADR-023 | Production initialisée à vide (greenfield) | Amendée (AB05, AB21) |
+| ADR-024 | Revenus calculés à la demande | Validée (AB07) |
+| ADR-025 | Versionnement du schéma | Amendée (AB05) |
+| ADR-026 | npm Workspaces | Validée |
+| ADR-027 | Paquets frontend, backend et shared | Validée |
+| ADR-028 | Modules par domaine | Amendée (AB03) |
+| ADR-029 | Règles métier partagées | Validée (AB06) |
+| ADR-030 | Zod | Amendée (AB06) |
+| ADR-031 | Azurite | Amendée (AB15) |
+| ADR-032 | Identité locale simulée | Validée |
+| ADR-033 | Configuration technique séparée | Validée |
+| ADR-034 | Vitest, Supertest et Azurite | Amendée (AB15) |
+| ADR-035 | Paquet déployable unique | Amendée (précision) |
+| ADR-036 | REST JSON | Validée |
+| ADR-037 | Préfixe /api/v1 | Validée |
+| ADR-038 | Erreurs RFC 9457 | Validée |
+| ADR-039 | ETag et If-Match | Amendée (AB08, contrôle de concurrence validé) |
+| ADR-040 | OpenAPI 3.1 | Amendée (précision) |
+| ADR-041 | Bootstrap du frontend | Amendée (précision) |
+| ADR-042 | Helmet et protection CSRF | Validée |
+| ADR-043 | Maintenance et sauvegarde avant restauration | Amendée (AB08, AB20, AB21) |
+| ADR-044 | Application Insights basé sur un espace de travail | Validée |
+| ADR-045 | OpenTelemetry | Validée — POC |
+| ADR-046 | Journaux JSON | Validée |
+| ADR-047 | Rétention de 30 jours | Validée (AB09) |
+| ADR-048 | Health check | Amendée (AB12) |
+| ADR-049 | Alertes par e-mail | Validée |
+| ADR-050 | Budget Cost Management | Validée |
+| ADR-051 | Provisionnement par le portail Azure | Validée |
+| ADR-052 | ZIP Deploy par Azure CLI | Validée — POC |
+| ADR-053 | Scripts PowerShell | Validée |
+| ADR-054 | Versions, paquets et tags | Amendée (AB14) |
+| ADR-055 | Retour arrière par paquet | Validée |
+| ADR-056 | Initialisation idempotente du stockage | Validée |
+| ADR-057 | Migrations versionnées | Validée |
+| ADR-058 | Coût cible 20 € HT par mois | Validée |
+| ADR-059 | Seuil de surveillance 25 € HT | Validée |
+| ADR-060 | Revue des coûts à J+30 | Validée |
+| ADR-061 | Deux tables : Configuration et Planning | Validée (AB03), amendée (AB19, AB20) |
+| ADR-062 | Versements intégrés à la réservation | Validée (AB04), amendée (AB21) |
+| ADR-063 | Traçabilité technique dans Application Insights | Validée (AB09) |
+| ADR-064 | Anonymisation à 24 mois | Validée sur le principe (AB13), règles à valider |
+| ADR-065 | Saisie préservée à l'expiration de session | Validée — POC |
+| ADR-066 | POC Azure anticipé | Validée (AB16) |
+| ADR-067 | Suppression logique et intégrité des références | Validée (AB19) |
+| ADR-068 | Entité SYSTEM (état technique durable) | Validée (AB20) |
+| ADR-069 | Export manuel des sauvegardes non chiffré | Validée (AB22) |
+
+## 1. Hébergement et infrastructure
+
+### ADR-001 — Azure Table Storage · Validée
+- **Contexte** : persistance managée pour deux utilisateurs, moins de 200 réservations par an, budget d'environ 20 € HT par mois.
+- **Décision** : Azure Table Storage pour les données métier ; Azure Blob Storage pour le logo et les sauvegardes.
+- **Justification** : coût quasi nul, aucun serveur de base de données à administrer, modèle préparé dès V0.2.9.0 (`tableStorageModel.ts`).
+- **Conséquences** : ni jointure ni transaction entre tables ou partitions ; limites de 1 Mio par entité, 64 Kio par propriété, 252 propriétés, 100 opérations et 4 Mio par transaction.
+- **À vérifier** : —
+
+### ADR-002 — Environnement de production unique · Validée
+- **Contexte** : usage privé, budget contraint.
+- **Décision** : un seul environnement Azure (production). Développement, démonstration et tests en local (Azurite).
+- **Justification** : un environnement permanent supplémentaire doublerait le coût sans bénéfice proportionné.
+- **Conséquences** : la recette Azure se fait en 0.9.x sans données réelles ; le POC (ADR-066) est temporaire et n'est pas un environnement de développement permanent.
+- **À vérifier** : —
+
+### ADR-003 — Déploiement manuel sans CI/CD · Validée
+- **Contexte** : un seul mainteneur, déploiements rares.
+- **Décision** : construction et déploiement manuels depuis le poste Windows, par scripts PowerShell (ADR-053).
+- **Justification** : simplicité, aucun secret de pipeline à gérer.
+- **Conséquences** : les contrôles qualité sont exécutés localement avant chaque paquet ; aucun pipeline n'est introduit.
+- **À vérifier** : —
+
+### ADR-004 — Région France Central · Validée
+- **Contexte** : décision des propriétaires du 6 décembre 2026 (CONFIDENTIALITE.md).
+- **Décision** : toutes les ressources métier en France Central ; seules les sauvegardes sont en France South (ADR-009).
+- **Justification** : localisation des données en France.
+- **Conséquences** : coûts régionaux à vérifier.
+- **À vérifier** : —
+
+### ADR-005 — App Service Linux B1 · Validée — POC
+- **Contexte** : faible trafic, budget contraint.
+- **Décision** : un plan App Service Linux B1, une instance, Always On, HTTPS uniquement, TLS 1.2 minimum ; Express sert le frontend compilé et l'API sur la même origine.
+- **Justification** : coût maîtrisé (environ 12 à 15 € HT par mois), Easy Auth et VNet Integration disponibles.
+- **Conséquences** : pas de haute disponibilité ni d'emplacement de déploiement ; interruption acceptée pendant un déploiement ; un chevauchement bref de deux processus reste possible au redémarrage (pris en compte par ADR-018).
+- **À vérifier** : Always On, VNet Integration et Node 24 sur B1 (POC).
+
+### ADR-006 — Express · Validée
+- **Contexte** : API REST simple, équipe réduite.
+- **Décision** : Express 5 en TypeScript.
+- **Justification** : écosystème mature, faible abstraction, compatible avec un monolithe modulaire.
+- **Conséquences** : pas de NestJS ni d'ORM. Dépendance à valider au démarrage du lot 0.3.2.0.
+- **À vérifier** : —
+
+### ADR-007 — Easy Auth Entra ID mono-locataire · Amendée (AB10)
+- **Contexte** : deux propriétaires, aucun besoin de gestion des comptes.
+- **Décision** : Easy Auth d'App Service avec Microsoft Entra ID, application mono-locataire, affectation obligatoire des utilisateurs à l'application d'entreprise. Un seul niveau d'autorisation. Le backend vérifie en plus que l'identifiant d'objet Entra de l'utilisateur figure dans une liste de deux identités autorisées (paramètre d'application, non secret). Authentification multifacteur obligatoire, par les mécanismes Entra gratuits s'ils suffisent (paramètres de sécurité par défaut), sinon par accès conditionnel selon la licence du locataire.
+- **Justification** : aucune bibliothèque d'authentification dans l'application (pas de MSAL), aucune table d'utilisateurs, défense en profondeur côté serveur.
+- **Conséquences** : pas d'interface de gestion des comptes ; l'identité est lue uniquement dans les en-têtes injectés par la plateforme, jamais fournie par le client.
+- **À vérifier** : fédération Easy Auth par UAMI, MFA effective, réponse 401 sur `/api` (POC).
+
+### ADR-008 — VNet Integration et point de terminaison Storage Global · Validée — POC (AB11)
+- **Contexte** : les comptes de stockage ne doivent pas être ouverts à tous les réseaux ; le compte de sauvegarde est dans une autre région.
+- **Décision** : VNet Integration de l'App Service sur un sous-réseau délégué, point de terminaison de service `Microsoft.Storage.Global`, règles réseau des comptes limitées à ce sous-réseau. Ni point de terminaison privé, ni NAT, ni pare-feu, ni DNS privé.
+- **Justification** : isolement réseau sans coût fixe supplémentaire ; Storage Global couvre l'accès entre régions.
+- **Conséquences** : les opérations d'administration depuis le poste exigent une identité opérateur et une règle réseau temporaire documentée.
+- **À vérifier** : routage effectif vers les deux comptes, règles de pare-feu, aucune ouverture publique générale (POC).
+
+### ADR-009 — Sauvegardes dédiées en France South · Validée — POC (AB11)
+- **Contexte** : protection contre une suppression ou une corruption logique, et contre un incident régional.
+- **Décision** : compte de stockage de sauvegarde dédié en France South, séparé du compte métier ; séparation régionale volontaire.
+- **Justification** : isolement logique et géographique des sauvegardes.
+- **Conséquences** : dépend d'ADR-008 ; revue uniquement si une contrainte technique ou une restriction de souscription empêche le déploiement en France South.
+- **À vérifier** : disponibilité de France South dans la souscription (POC).
+
+### ADR-010 — Pas d'infrastructure as code · Validée
+- **Contexte** : infrastructure réduite et stable.
+- **Décision** : ni Terraform, ni Bicep, ni pipeline ; provisionnement manuel par le portail (ADR-051).
+- **Justification** : coût d'apprentissage et de maintenance disproportionné.
+- **Conséquences** : inventaire des ressources et de leur configuration tenu à jour sans secret (OPERATIONS_GUIDE.md).
+- **À vérifier** : —
+
+### ADR-013 — Node.js 24 LTS · Validée — POC
+- **Contexte** : le projet utilise Node 24.9.0 et npm 11.6.0.
+- **Décision** : Node.js 24 LTS en local et sur App Service.
+- **Justification** : une seule version d'exécution.
+- **Conséquences** : la contrainte `engines` actuelle (`>=24 <25`) reste valable.
+- **À vérifier** : disponibilité de Node 24 sur App Service Linux (POC).
+
+### ADR-014 — Deux identités managées (UAMI) · Validée — POC
+- **Contexte** : pas de secret dans la configuration.
+- **Décision** : une UAMI pour la fédération Easy Auth, une UAMI pour l'accès du backend aux données, sélectionnée explicitement par son identifiant client.
+- **Justification** : séparation des rôles, aucune clé de stockage ni secret client.
+- **Conséquences** : rôles RBAC minimaux (Storage Table Data Contributor, Storage Blob Data Contributor) aux portées nécessaires ; clés partagées des comptes désactivées.
+- **À vérifier** : fédération Easy Auth par UAMI et accès aux deux comptes (POC).
+
+### ADR-066 — POC Azure anticipé · Validée (AB16)
+- **Contexte** : plusieurs ADR reposent sur des hypothèses non testées (005, 007, 008, 009, 013, 014, 045, 052).
+- **Décision** : POC Azure temporaire après le lot 0.3.2.0, avant la persistance, avec le squelette du backend et aucune donnée réelle.
+- **Justification** : découvrir tôt une impossibilité plutôt qu'en 0.9.x.
+- **Conséquences** : coût de quelques euros (B1 facturé à l'heure) ; ressources créées, modifiées et supprimées uniquement avec l'autorisation explicite du propriétaire, selon sa nomenclature ; pas un environnement permanent.
+- **À vérifier** : liste du POC dans ROADMAP.md (lot 0.3.2.x).
+
+## 2. Organisation du code
+
+### ADR-011 — Dépôt unique · Validée
+- **Contexte** : frontend existant et backend à créer.
+- **Décision** : un seul dépôt Git pour le frontend, le backend, le code partagé et la documentation.
+- **Justification** : un seul historique, contrats et règles partagés sans publication de paquets.
+- **Conséquences** : un seul lockfile (ADR-026).
+- **À vérifier** : —
+
+### ADR-012 — Monolithe modulaire · Validée
+- **Contexte** : deux utilisateurs, un seul domaine.
+- **Décision** : un seul processus Node servant l'API et le frontend, découpé en modules par domaine (ADR-028).
+- **Justification** : simplicité de déploiement et d'exploitation.
+- **Conséquences** : pas de microservice ni de file de messages.
+- **À vérifier** : —
+
+### ADR-026 — npm Workspaces · Validée
+- **Contexte** : partager le code métier entre frontend et backend.
+- **Décision** : npm Workspaces avec un lockfile unique à la racine.
+- **Justification** : outil natif, aucune dépendance supplémentaire (pas de Nx).
+- **Conséquences** : déplacement des sources en 0.3.1.0 ; versions SemVer valides pour les paquets (ADR-054) ; liens symboliques à éliminer du paquet déployé (ADR-035).
+- **À vérifier** : résolution des dépendances entre paquets et build sous Windows (0.3.1.0).
+
+### ADR-027 — Paquets frontend, backend et shared · Validée
+- **Contexte** : séparation des responsabilités.
+- **Décision** : trois paquets : `frontend/` (React, Vite), `backend/` (Express), `shared/` (types, règles métier, calculs, contrats).
+- **Justification** : une seule implémentation des règles métier.
+- **Conséquences** : `shared` n'importe ni React, ni le DOM, ni Express, ni Azure, ni les modules Node ; imposé par sa configuration TypeScript et par ESLint.
+- **À vérifier** : —
+
+### ADR-028 — Modules par domaine · Amendée (AB03)
+- **Contexte** : organisation du backend.
+- **Décision** : modules `configuration` (paramètres, plateformes, options), `reservations`, `revenues`, `assets`, `backups`, `privacy` (anonymisation), `system` (santé, identité, bootstrap, maintenance). Chaque module a ses routes, contrôleurs, services, interfaces de dépôt, implémentations et correspondances d'entités.
+- **Justification** : alignement sur les deux agrégats de stockage (ADR-061).
+- **Conséquences** : les contrôleurs n'accèdent jamais directement à Azure.
+- **À vérifier** : —
+
+### ADR-029 — Règles métier partagées · Validée (AB06)
+- **Contexte** : le frontend contient des règles validées et testées (315 tests, dont 100 assertions historiques).
+- **Décision** : les invariants bloquants, avertissements non bloquants, règles historiques d'AUD-14, calculs financiers et fiscaux, migrations et limites sont déplacés dans `shared` et réutilisés tels quels par le backend.
+- **Justification** : une seule source de vérité, acquis préservés.
+- **Conséquences** : le backend reste l'autorité finale ; le frontend ne calcule qu'en prévisualisation.
+- **À vérifier** : —
+
+### ADR-030 — Zod · Amendée (AB06)
+- **Contexte** : `validation.ts` contient déjà les règles métier.
+- **Décision** : Zod sert uniquement à la validation structurelle des contrats d'échange de l'API (corps, paramètres, réponses) et, si utile, à la génération de l'OpenAPI. Les règles métier ne sont jamais réimplémentées dans Zod.
+- **Justification** : éviter deux implémentations divergentes.
+- **Conséquences** : dépendance à valider au lot 0.3.2.0.
+- **À vérifier** : —
+
+### ADR-033 — Configuration technique séparée · Validée
+- **Contexte** : distinguer paramètres techniques et paramètres métier.
+- **Décision** : paramètres techniques dans les App Settings (`NODE_ENV`, `PORT`, `AUTH_MODE`, `AZURE_CLIENT_ID`, noms des comptes, `ALLOWED_USER_OBJECT_IDS`, `BACKUP_ENABLED`, `BACKUP_SCHEDULE`, `BACKUP_TIMEZONE`, `LOG_LEVEL`) ; paramètres métier dans la table Configuration.
+- **Justification** : pas de redéploiement pour un changement métier, pas de secret dans le code.
+- **Conséquences** : démarrage refusé si la configuration de production est incohérente.
+- **À vérifier** : —
+
+### ADR-035 — Paquet déployable unique · Amendée (précision du 14 décembre 2026)
+- **Contexte** : intitulé ambigu (« Package unique »).
+- **Décision** : un seul ZIP déployable contenant le frontend compilé et le backend compilé. Ce n'est pas un paquet npm unique : le dépôt garde trois paquets (ADR-027).
+- **Justification** : un déploiement atomique de l'application.
+- **Conséquences** : ZIP autonome pour Linux, sans lien symbolique ; code du backend et de `shared` regroupé, dépendances d'exécution hors du regroupement (instrumentation OpenTelemetry, ADR-045).
+- **À vérifier** : construction sous Windows et exécution sous Linux (0.3.1.0 et POC).
+
+## 3. Données et intégrité
+
+### ADR-015 — Quatre tables · Remplacée par ADR-061 (AB03)
+- **Contexte** : proposition initiale (Reservations, Platforms, Options, Settings).
+- **Décision** : abandonnée le 14 décembre 2026.
+- **Justification** : une transaction Table Storage ne couvre qu'une table et une partition ; la rubrique Tarification enregistre en une fois les paramètres et les taux des plateformes.
+- **Conséquences** : voir ADR-061.
+- **À vérifier** : —
+
+### ADR-016 — Partitions fixes · Amendée (AB03)
+- **Contexte** : mono-hébergement (ADR-021).
+- **Décision** : deux partitions fixes : `CONFIGURATION` (table Configuration) et `PLANNING` (table Planning).
+- **Justification** : chaque agrégat tient dans une partition, condition des transactions atomiques.
+- **Conséquences** : pas d'isolation multi-hébergement ; une commercialisation éventuelle exigerait une migration.
+- **À vérifier** : —
+
+### ADR-017 — Identifiants UUID · Amendée (AB05)
+- **Contexte** : le frontend génère déjà des UUID v4 (`newId()`), mais les plateformes initiales ont des identifiants prédéfinis.
+- **Décision** : UUID pour toute nouvelle entité ; identifiants prédéfinis conservés (`Airbnb`, `Booking`, `Direct`) ; identifiants historiques valides conservés lors d'un import. Le client fournit l'UUID à la création, ce qui rend la création idempotente.
+- **Justification** : compatibilité avec les données et sauvegardes existantes (AUD-12).
+- **Conséquences** : tout identifiant respecte les contraintes des clés Table Storage et la limite de 64 caractères.
+- **À vérifier** : —
+
+### ADR-018 — ETags, marqueurs de version et transactions · Amendée (AB08, AB20, contrôle de concurrence validé)
+- **Contexte** : modifications concurrentes de deux utilisateurs ; chevauchement possible de deux processus au redémarrage.
+- **Décision** : toute modification d'un agrégat est une transaction de la partition qui inclut la mise à jour conditionnelle (If-Match) de son marqueur de version : `SCHEDULE_VERSION` pour le planning, `CONFIG_VERSION` pour la configuration. Le contrôle des chevauchements de réservations lit le marqueur, vérifie toutes les réservations puis écrit ; un marqueur modifié entre-temps fait échouer la transaction, qui est relue, revalidée et rejouée un nombre limité de fois. Un mutex applicatif sérialise les écritures du processus pour limiter ces nouvelles tentatives, sans jamais être la seule garantie. Un mode maintenance persistant (entité `SYSTEM`, ADR-068) bloque les écritures pendant une restauration (ADR-043).
+
+  Modèle validé le 14 décembre 2026 :
+
+  | Périmètre | Contrôle de concurrence |
+  |---|---|
+  | Configuration globale (paramètres, plateformes, options) | ETag de `CONFIG_VERSION`, mis à jour dans la même transaction que toute modification |
+  | Réservation individuelle | ETag de l'entité de réservation |
+  | Intégrité du planning | ETag de `SCHEDULE_VERSION` |
+  | État technique | ETag de `SYSTEM` |
+
+  Garanties attendues : refus des modifications fondées sur une version obsolète, aucun écrasement silencieux, atomicité des modifications de configuration, intégrité du planning, respect du mode maintenance, cohérence suffisante entre les deux tables (ADR-067).
+- **Justification** : garanties valables entre processus, sans mécanisme distribué supplémentaire.
+- **Conséquences** : l'ETag d'une réservation contrôle les conflits de l'utilisateur ; le marqueur sérialise les écritures du planning. Une sauvegarde cohérente se fait par lecture optimiste : relire les deux marqueurs après la lecture des données et recommencer s'ils ont changé. Les références entre les deux tables relèvent d'ADR-067.
+- **À vérifier** : mécanismes détaillés et tests de concurrence à deux processus (lots 0.3.3.0 et 0.3.4.0).
+
+### ADR-019 — Instantané financier · Validée
+- **Contexte** : décisions A6, C3 et 12.3 de la spécification des revenus.
+- **Décision** : chaque réservation conserve l'instantané des tarifs, taux et règles fiscales utilisés ; un changement des paramètres ne recalcule jamais une réservation existante.
+- **Justification** : historique fiable.
+- **Conséquences** : le backend applique les mêmes fonctions partagées que le frontend.
+- **À vérifier** : —
+
+### ADR-020 — Repository Pattern · Amendée (AB15)
+- **Contexte** : l'interface frontend `DataRepository` (AUD-10) lit et enregistre toutes les données d'un seul bloc.
+- **Décision** : dépôts backend par agrégat (Configuration, Planning) avec deux implémentations : Azure Table Storage (Azurite en local) et mémoire (tests unitaires). Le frontend accède aux données par un client API asynchrone ; l'interface `DataRepository` actuelle n'est pas réutilisée telle quelle.
+- **Justification** : tests rapides et indépendants du stockage.
+- **Conséquences** : le dépôt LocalStorage est retiré progressivement en 0.4.x.
+- **À vérifier** : —
+
+### ADR-021 — Mono-hébergement et mono-locataire · Validée
+- **Contexte** : un seul hébergement, deux propriétaires, un locataire Entra.
+- **Décision** : application strictement mono-hébergement et mono-locataire.
+- **Justification** : besoin réel ; la commercialisation n'est pas engagée.
+- **Conséquences** : pas d'isolation par hébergement ; l'exigence correspondante de CONFIDENTIALITE.md est satisfaite par l'isolement de l'instance.
+- **À vérifier** : —
+
+### ADR-022 — Pas d'audit métier · Validée, complétée par ADR-063 (AB09)
+- **Contexte** : besoin de traçabilité limité.
+- **Décision** : ni table d'audit, ni interface de consultation, ni historique détaillé des modifications, ni versionnement métier des réservations.
+- **Justification** : proportionnalité.
+- **Conséquences** : la traçabilité technique est assurée par Application Insights (ADR-063).
+- **À vérifier** : —
+
+### ADR-023 — Production initialisée à vide (greenfield) · Amendée (AB05, AB21)
+- **Contexte** : le prototype LocalStorage contient des données de test.
+- **Décision** : production initialisée à vide (ADR-056), sans réservation fictive ; aucune migration automatique du LocalStorage ni reprise des données de test. L'import manuel d'un fichier de sauvegarde est conservé, avec compatibilité du format 7 si elle reste d'une complexité proportionnée.
+- **Justification** : point de départ propre, sans perdre un moyen de reprise explicite.
+- **Conséquences** : l'import réutilise les migrations et validations existantes (`compatibility.test.ts`). Règles d'import (AB21) : le fichier entier est validé avant toute modification des données existantes ; une réservation de plus de 50 versements ou une propriété dont la taille sérialisée dépasse les limites du service entraîne le refus de l'import, avec un message identifiant la cause ; aucune troncature ni suppression automatique.
+- **À vérifier** : —
+
+### ADR-025 — Versionnement du schéma · Amendée (AB05)
+- **Contexte** : le frontend a des formats de données 1 à 7 (`migrations.ts`).
+- **Décision** : `schemaVersion` sur chaque entité et dans chaque sauvegarde ; le format des sauvegardes du serveur prolonge la lignée existante (format 8 et suivants) afin de réutiliser migrations et validation.
+- **Justification** : un seul format de sauvegarde, anciennes sauvegardes importables.
+- **Conséquences** : toute évolution du format est une migration explicite et testée (ADR-057).
+- **À vérifier** : —
+
+### ADR-061 — Deux tables : Configuration et Planning · Validée (AB03), amendée (AB19, AB20)
+- **Contexte** : les opérations atomiques de l'application portent soit sur la configuration, soit sur le planning.
+- **Décision** : table `Configuration`, partition `CONFIGURATION` : lignes `SETTINGS`, `PLATFORM_<id>`, `OPTION_<id>`, `CONFIG_VERSION` et `SYSTEM` (ADR-068). Les plateformes et options supprimées restent présentes (suppression logique, ADR-067). Table `Planning`, partition `PLANNING` : lignes `RESERVATION_<id>`, `SCHEDULE_VERSION`. Les paramètres sont regroupés dans une seule entité, sous réserve des limites du service ; la réservation contient ses données financières et ses versements.
+- **Justification** : respect des frontières transactionnelles (une table, une partition).
+- **Conséquences** : une transaction est limitée à 100 opérations et 4 Mio ; les modifications portent sur une plateforme ou une option à la fois, sauf la rubrique Tarification (au plus 50 plateformes, les paramètres et le marqueur). Modèle détaillé : DATA_MODEL.md. Remplace ADR-015.
+- **À vérifier** : —
+
+### ADR-062 — Versements intégrés à la réservation · Validée (AB04), amendée (AB21)
+- **Contexte** : la décision B1 prévoyait une entité par versement.
+- **Décision** : versements stockés dans une propriété JSON de l'entité de réservation ; 50 versements au plus par réservation, libellés de 200 caractères au plus ; contrôle de concurrence par l'ETag de la réservation ; taille réellement sérialisée validée avant écriture (64 Kio par propriété, 1 Mio par entité).
+- **Justification** : un seul ETag, aucune entité orpheline.
+- **Conséquences** : amende B1 (PROJECT.md). La limite de 50 s'applique au backend dès les lots concernés (0.3.3.0 et 0.3.4.0), par une borne propre au backend ; la limite actuelle du prototype (100, `LIMITS.payments`) reste inchangée jusqu'à son harmonisation pendant la phase 0.4.x (lot 0.4.3.0). Import d'une sauvegarde au format 7 de plus de 50 versements : refusé (ADR-023).
+- **À vérifier** : emplacement de la borne propre au backend (0.3.3.0).
+
+### ADR-067 — Suppression logique et intégrité des références · Validée (AB19)
+- **Contexte** : une plateforme ou une option utilisée ne peut pas être supprimée. La vérification lit la table Planning et la suppression écrit la table Configuration : aucune transaction ne couvre les deux, et deux processus simultanés pourraient supprimer un élément pendant qu'une réservation qui l'utilise est créée.
+- **Décision** : trois états techniques pour les plateformes et les options :
+  - **Active** : disponible pour les nouvelles réservations ;
+  - **Désactivée** : indisponible pour les nouvelles réservations, visible dans les paramètres et l'historique ;
+  - **Supprimée** : invisible dans les paramètres, indisponible pour les nouvelles réservations, conservée techniquement pour l'intégrité des références.
+
+  Le comportement fonctionnel actuel est inchangé : un élément utilisé ne peut normalement pas être supprimé mais peut être désactivé ; une suppression autorisée par l'interface devient une suppression logique côté backend ; les réservations historiques restent consultables. La suppression logique est une protection technique, pas une modification des règles métier. Pas de verrou distribué dédié.
+- **Justification** : aucune référence ne peut pointer vers un élément physiquement absent.
+- **Conséquences** :
+  - La suppression logique **ne suffit pas seule** contre la création concurrente d'une réservation référençant un élément en cours de suppression : un mécanisme complémentaire est défini et testé dans les lots 0.3.3.0 et 0.3.4.0.
+  - Piste à confirmer, sans verrou distribué : double vérification après écriture. Après une suppression logique, le backend relit le planning ; après la création ou la modification d'une réservation, il relit l'état des éléments référencés. Si l'un des deux constate une référence vers un élément supprimé, l'élément repasse à l'état Désactivée.
+  - Les éléments supprimés figurent dans les sauvegardes. Leur prise en compte dans les limites (50 plateformes, 100 options) est à préciser en 0.3.3.0.
+  - Le prototype actuel (suppression physique dans le LocalStorage) est inchangé jusqu'à la phase 0.4.x.
+- **À vérifier** : représentation de l'état, mécanisme complémentaire et tests de concurrence à deux processus avec Azurite (0.3.3.0 et 0.3.4.0).
+
+### ADR-068 — Entité SYSTEM (état technique durable) · Validée (AB20)
+- **Contexte** : le mode maintenance persistant (AB08), la version du schéma et l'état d'une restauration doivent être stockés de façon durable.
+- **Décision** : entité technique `SYSTEM` dans la table `Configuration`, partition `CONFIGURATION`, avec son propre ETag. Elle porte notamment :
+  - la version du schéma de données ;
+  - le mode maintenance persistant, avec son motif et sa date d'activation ;
+  - l'identifiant et l'état d'une opération de restauration ;
+  - les informations nécessaires à la reprise d'une restauration interrompue ;
+  - la date de dernière modification.
+
+  Elle n'est jamais modifiable directement depuis le frontend : seul l'état de maintenance est exposé en lecture (réponses 503, bootstrap). Une restauration n'écrase jamais les informations techniques nécessaires à sa propre exécution ou à sa reprise (l'entité `SYSTEM` n'est pas restaurée depuis la sauvegarde). Le mode maintenance est respecté par les opérations concurrentes, y compris après un redémarrage du processus.
+- **Justification** : réutilise une partition existante. En activant la maintenance, la restauration met aussi à jour les deux marqueurs, ce qui fait échouer toute écriture lancée avant l'activation (ADR-018).
+- **Conséquences** : chaque écriture vérifie l'état système.
+- **À vérifier** : modèle détaillé des propriétés et des transitions (lots 0.3.3.0 et 0.3.6.0).
+
+## 4. API
+
+### ADR-024 — Revenus calculés à la demande · Validée (AB07)
+- **Contexte** : les calculs de revenus existent dans `revenue.ts`.
+- **Décision** : points d'accès `GET /api/v1/revenues/summary`, `/monthly`, `/platforms` et `/details`, calculés à la demande par les fonctions partagées ; aucune table de revenus.
+- **Justification** : le backend fait autorité ; aucun calcul en double.
+- **Conséquences** : les exports CSV, l'impression et le partage restent produits dans le navigateur à partir des réponses de l'API.
+- **À vérifier** : —
+
+### ADR-036 — REST JSON · Validée
+- **Contexte** : client unique (frontend React).
+- **Décision** : API REST, JSON en camelCase, ressources nommées en anglais.
+- **Justification** : simplicité, cohérence avec les adresses du frontend.
+- **Conséquences** : pas de GraphQL ni de pagination initiale.
+- **À vérifier** : —
+
+### ADR-037 — Préfixe /api/v1 · Validée
+- **Contexte** : frontend et API sur la même origine.
+- **Décision** : toutes les routes d'API sous `/api/v1` ; le reste sert le frontend (retour sur `index.html`).
+- **Justification** : séparation claire, versionnement possible.
+- **Conséquences** : la réécriture vers `index.html` exclut `/api`.
+- **À vérifier** : —
+
+### ADR-038 — Erreurs RFC 9457 · Validée
+- **Contexte** : erreurs exploitables par l'interface en français.
+- **Décision** : `application/problem+json` avec `type`, `title`, `status`, `detail`, `code`, `traceId` et, en cas de chevauchement, `conflicts`. L'interface traduit le `code`.
+- **Justification** : format standard, aucun détail technique sensible.
+- **Conséquences** : catalogue de codes tenu dans l'OpenAPI.
+- **À vérifier** : —
+
+### ADR-039 — ETag et If-Match · Amendée (AB08, contrôle de concurrence validé)
+- **Contexte** : contrôle optimiste de concurrence.
+- **Décision** : If-Match obligatoire sur toute modification ou suppression (428 si absent, 412 si périmé, 409 pour un conflit métier). La version de la configuration (ETag global de `CONFIG_VERSION`) protège les modifications des paramètres, plateformes et options ; l'ETag de l'entité protège chaque réservation ; `SCHEDULE_VERSION` et `SYSTEM` sont des contrôles internes au serveur, jamais fournis par le client (modèle complet dans ADR-018). Pas de joker `*`.
+- **Justification** : une configuration modifiée rarement mais en plusieurs entités ; des réservations indépendantes.
+- **Conséquences** : les ETags sont opaques pour le client ; le serveur préserve l'ETag du client lors de ses nouvelles tentatives.
+- **À vérifier** : correspondance entre ETag HTTP et ETag Azure (0.3.3.0).
+
+### ADR-040 — OpenAPI 3.1 · Amendée (précision)
+- **Contexte** : contrat entre frontend et backend.
+- **Décision** : description OpenAPI 3.1 enrichie à chaque lot, jamais publiée publiquement (pas de Swagger UI en production).
+- **Justification** : documentation à jour sans grand chantier final.
+- **Conséquences** : chaque lot livre sa partie de l'OpenAPI.
+- **À vérifier** : —
+
+### ADR-041 — Bootstrap du frontend · Amendée (précision)
+- **Contexte** : intitulé ambigu.
+- **Décision** : `GET /api/v1/bootstrap` fournit au frontend ce dont il a besoin au démarrage (configuration sans réservations, version de la configuration, utilisateur, version du produit, date et heure de l'hébergement). Ce n'est pas l'initialisation du stockage, couverte par ADR-056.
+- **Justification** : un seul appel au démarrage.
+- **Conséquences** : les réservations sont chargées par `GET /reservations`.
+- **À vérifier** : —
+
+### ADR-042 — Helmet et protection CSRF · Validée
+- **Contexte** : session Easy Auth par cookie, même origine.
+- **Décision** : en-têtes de sécurité par Helmet, avec une politique de sécurité du contenu adaptée à l'application ; écritures protégées par contrôle de l'en-tête `Origin` et par un en-tête personnalisé obligatoire ; pas de CORS.
+- **Justification** : protection suffisante pour une application de même origine.
+- **Conséquences** : la politique de sécurité du contenu est vérifiée par les tests navigateur (couleurs en style, logo).
+- **À vérifier** : —
+
+### ADR-065 — Saisie préservée à l'expiration de session · Validée — POC
+- **Contexte** : une session expirée pendant une saisie ne doit pas entraîner de perte silencieuse.
+- **Décision** : l'API répond 401 (jamais une redirection) ; le frontend conserve la saisie en mémoire, propose de se reconnecter sans quitter la page (fenêtre ou onglet de connexion), puis rejoue l'enregistrement. Aucune persistance durable de la saisie (ni LocalStorage, ni IndexedDB) ; un éventuel stockage de session est limité à l'onglet et effacé après usage.
+- **Justification** : pas de perte de données sans réintroduire de stockage local de données personnelles.
+- **Conséquences** : intégré au client API (0.4.1.0).
+- **À vérifier** : réponse 401 d'Easy Auth sur `/api` et renouvellement de session (POC).
+
+## 5. Développement et tests
+
+### ADR-031 — Azurite · Amendée (AB15)
+- **Contexte** : aucun environnement Azure hors production.
+- **Décision** : Azurite pour le développement local, la démonstration locale (données fictives) et les tests d'intégration et navigateur. Données de démonstration et de test isolées des données de développement ordinaires.
+- **Justification** : comportement proche de Table et Blob Storage, sans coût ni ressource Azure.
+- **Conséquences** : les tests n'utilisent jamais les ressources de production ; le mode démonstration conserve l'horloge simulée (AUD-04), refusée en production.
+- **À vérifier** : mode d'installation d'Azurite sous Windows (paquet npm ou conteneur), à valider au lot 0.3.3.0.
+
+### ADR-032 — Identité locale simulée · Validée
+- **Contexte** : Easy Auth n'existe pas en local.
+- **Décision** : identité simulée strictement locale (`AUTH_MODE`), refus de démarrer en production avec ce mode.
+- **Justification** : développement et tests sans Entra.
+- **Conséquences** : testée en 0.3.2.0.
+- **À vérifier** : —
+
+### ADR-034 — Vitest, Supertest et Azurite · Amendée (AB15)
+- **Contexte** : stratégie de tests du backend.
+- **Décision** : tests unitaires Vitest avec dépôt en mémoire ; tests d'API par Supertest ; tests de dépôts, de concurrence et de restauration contre Azurite ; tests navigateur (banc maison actuel, axe-core) contre Express et Azurite. Playwright non retenu.
+- **Justification** : réutilise l'outillage existant.
+- **Conséquences** : Supertest et Azurite sont des dépendances à valider ; la couverture d'au moins 90 % par fichier s'applique à `shared` et aux services du backend.
+- **À vérifier** : —
+
+## 6. Sécurité, exploitation et coûts
+
+### ADR-043 — Maintenance et sauvegarde avant restauration · Amendée (AB08, AB20, AB21)
+- **Contexte** : Table Storage n'offre pas de transaction globale.
+- **Décision** : une restauration se déroule ainsi :
+  1. validation complète du fichier avant toute modification (refus en bloc, avec la cause, si une réservation dépasse 50 versements ou si une propriété dépasse les limites du service, sans troncature) ;
+  2. résumé et confirmation explicite ;
+  3. mode maintenance persistant (écritures refusées en 503) ;
+  4. sauvegarde préalable vérifiée ;
+  5. restauration idempotente : écriture du contenu, puis suppression des entités absentes de la sauvegarde ;
+  6. contrôle d'intégrité ;
+  7. levée de la maintenance.
+
+  Après une interruption, l'application reste en maintenance et la restauration est reprise depuis le début, ce qui est sans risque puisqu'elle est idempotente. L'entité `SYSTEM` (identifiant, état et informations de reprise) n'est jamais écrasée par la restauration.
+- **Justification** : aucun état partiel exposé, pas de journal complexe.
+- **Conséquences** : dépend d'ADR-068 (état système).
+- **À vérifier** : interruption et redémarrage testés avec Azurite (0.3.6.0).
+
+### ADR-044 — Application Insights basé sur un espace de travail · Validée
+- **Contexte** : supervision du backend.
+- **Décision** : Application Insights relié à un espace de travail Log Analytics en France Central.
+- **Justification** : offre actuelle d'Azure.
+- **Conséquences** : coût d'ingestion à surveiller.
+- **À vérifier** : —
+
+### ADR-045 — OpenTelemetry · Validée — POC
+- **Contexte** : instrumentation du backend.
+- **Décision** : distribution Azure Monitor OpenTelemetry côté backend uniquement ; pas de SDK dans le frontend.
+- **Justification** : instrumentation standard.
+- **Conséquences** : dépendances d'exécution non regroupées dans le bundle du backend.
+- **À vérifier** : fonctionnement dans le paquet Linux (POC).
+
+### ADR-046 — Journaux JSON · Validée
+- **Contexte** : exploitation et traçabilité.
+- **Décision** : journaux structurés en JSON, niveau INFO en production, DEBUG en local.
+- **Justification** : requêtes simples dans Log Analytics.
+- **Conséquences** : filtrage des données personnelles (ADR-063).
+- **À vérifier** : —
+
+### ADR-047 — Rétention de 30 jours · Validée (AB09)
+- **Contexte** : minimisation des données.
+- **Décision** : rétention de 30 jours des journaux et de la télémétrie.
+- **Justification** : coût et confidentialité.
+- **Conséquences** : la traçabilité technique ne dépasse pas 30 jours.
+- **À vérifier** : —
+
+### ADR-048 — Health check · Amendée (AB12)
+- **Contexte** : supervision de disponibilité derrière Easy Auth.
+- **Décision** : point d'accès public minimal `/api/v1/health`, exclu d'Easy Auth, qui ne renvoie que l'état global (sans donnée métier ou personnelle, nom de ressource Azure, exception ni trace). Il vérifie le stockage métier ; l'indisponibilité du stockage de sauvegarde ne le rend pas indisponible. Les diagnostics détaillés restent accessibles par les mécanismes authentifiés ou Application Insights.
+- **Justification** : sonde externe et Health Check d'App Service possibles.
+- **Conséquences** : cette exclusion est le seul chemin public de l'API.
+- **À vérifier** : exclusion de chemin Easy Auth (POC).
+
+### ADR-049 — Alertes par e-mail · Validée
+- **Contexte** : deux propriétaires.
+- **Décision** : un Action Group avec notification par e-mail.
+- **Justification** : suffisant et peu coûteux.
+- **Conséquences** : seuils dans MONITORING.md.
+- **À vérifier** : —
+
+### ADR-050 — Budget Cost Management · Validée
+- **Contexte** : maîtrise des coûts.
+- **Décision** : budget sur le groupe de ressources avec notifications à 50, 80 et 100 %.
+- **Justification** : alerte sans plafond bloquant.
+- **Conséquences** : —
+- **À vérifier** : —
+
+### ADR-051 — Provisionnement par le portail Azure · Validée
+- **Contexte** : pas d'IaC (ADR-010).
+- **Décision** : ressources créées par le portail, selon une nomenclature définie par le propriétaire, uniquement avec son autorisation explicite.
+- **Justification** : simplicité.
+- **Conséquences** : procédure et valeurs effectives documentées dans INFRASTRUCTURE_DEPLOYMENT.md.
+- **À vérifier** : —
+
+### ADR-052 — ZIP Deploy par Azure CLI · Validée — POC
+- **Contexte** : déploiement manuel.
+- **Décision** : `az webapp deploy --type zip` avec une identité Entra, authentification de base SCM et FTP désactivée.
+- **Justification** : aucun secret de publication.
+- **Conséquences** : script `Deploy-Application.ps1`.
+- **À vérifier** : déploiement Entra sans authentification de base (POC).
+
+### ADR-053 — Scripts PowerShell · Validée
+- **Contexte** : poste Windows.
+- **Décision** : `Build-Package.ps1`, `Deploy-Application.ps1`, `Test-Deployment.ps1`.
+- **Justification** : compatibilité Windows PowerShell exigée par AGENTS.md.
+- **Conséquences** : scripts créés en 0.9.x (squelette au POC).
+- **À vérifier** : —
+
+### ADR-054 — Versions, paquets et tags · Amendée (AB14)
+- **Contexte** : le produit utilise des versions à quatre segments, non conformes à SemVer.
+- **Décision** : version du produit à quatre segments (0.3.0.0, 0.3.1.0, 1.0.0.0), portée par un manifeste applicatif ; versions SemVer valides pour les paquets npm ; paquet `MonPtiSejour-v<version>.zip` ; tags Git et incréments de version uniquement avec l'accord du propriétaire.
+- **Justification** : convention du projet préservée, outils npm compatibles.
+- **Conséquences** : le numéro affiché dans l'interface (aujourd'hui écrit dans `App.tsx`) proviendra du manifeste (0.3.1.0).
+- **À vérifier** : —
+
+### ADR-055 — Retour arrière par paquet · Validée
+- **Contexte** : pas d'emplacement de déploiement sur B1.
+- **Décision** : redéployer le ZIP précédent si le schéma est compatible ; restauration des données distincte, jamais automatique.
+- **Justification** : simple et réversible.
+- **Conséquences** : conserver le paquet précédent.
+- **À vérifier** : —
+
+### ADR-056 — Initialisation idempotente du stockage · Validée
+- **Contexte** : production à vide (ADR-023).
+- **Décision** : création idempotente des tables et conteneurs, des paramètres initiaux (`defaults` de `shared`), des plateformes prédéfinies et des marqueurs ; aucune réservation fictive.
+- **Justification** : relance sans risque.
+- **Conséquences** : permissions d'initialisation éventuellement portées par une identité opérateur.
+- **À vérifier** : —
+
+### ADR-057 — Migrations versionnées · Validée
+- **Contexte** : évolution du schéma.
+- **Décision** : migrations explicites, testées, précédées d'une sauvegarde vérifiée.
+- **Justification** : continuité d'AUD-13.
+- **Conséquences** : —
+- **À vérifier** : —
+
+### ADR-058 — Coût cible 20 € HT par mois · Validée
+- **Contexte** : usage privé.
+- **Décision** : cible de 20 € HT par mois (240 € par an).
+- **Justification** : estimation de 13,20 à 22,50 € HT (COST_ESTIMATION.md).
+- **Conséquences** : —
+- **À vérifier** : prix régionaux.
+
+### ADR-059 — Seuil de surveillance 25 € HT · Validée
+- **Contexte** : maîtrise des coûts.
+- **Décision** : seuil de surveillance de 25 € HT par mois.
+- **Justification** : marge sur la cible.
+- **Conséquences** : —
+- **À vérifier** : —
+
+### ADR-060 — Revue des coûts à J+30 · Validée
+- **Contexte** : estimations non vérifiées.
+- **Décision** : revue des coûts réels 30 jours après la mise en service.
+- **Justification** : ajuster le plafond d'ingestion et les alertes.
+- **Conséquences** : —
+- **À vérifier** : —
+
+### ADR-063 — Traçabilité technique dans Application Insights · Validée (AB09)
+- **Contexte** : CONFIDENTIALITE.md exige que les accès et modifications soient journalisés ; ADR-022 exclut l'audit métier.
+- **Décision** : événements de traçabilité pour les opérations sensibles (écritures, suppressions, imports, restaurations, sauvegardes manuelles, téléchargements de sauvegarde, anonymisation, refus d'accès), contenant l'identifiant d'objet Entra de l'utilisateur, le type d'opération, l'identifiant technique de la ressource, la date et l'heure, le résultat et l'identifiant de corrélation. Jamais de contenu de réservation, de nom de voyageur, de montant, de jeton ni de secret. Les identifiants des utilisateurs sont traités comme des données personnelles pseudonymisées. Rétention de 30 jours ; ces événements ne sont pas volontairement écartés par l'échantillonnage.
+- **Justification** : traçabilité technique proportionnée, sans table d'audit.
+- **Conséquences** : filtrage des adresses, exceptions et dépendances ; échantillonnage désactivé pour ces événements.
+- **À vérifier** : effet du plafond quotidien d'ingestion sur ces événements (MONITORING.md).
+
+### ADR-064 — Anonymisation à 24 mois · Validée sur le principe (AB13), règles à valider
+- **Contexte** : décision du 6 décembre 2026 (CONFIDENTIALITE.md).
+- **Décision** : traitement d'anonymisation dans le lot 0.3.6.0, idempotent et repris après interruption. Les règles détaillées doivent être validées avant leur implémentation définitive : point de départ du délai, champs concernés, notes et champs libres, données financières conservées, obligations légales, droits des personnes, effet sur les sauvegardes, réapparition après restauration.
+- **Justification** : conformité aux décisions de conservation.
+- **Conséquences** : le traitement s'exécute aussi après chaque restauration ou import (proposition, BACKUP_RESTORE.md).
+- **À vérifier** : règles de conservation (propriétaire).
+
+### ADR-069 — Export manuel des sauvegardes non chiffré · Validée (AB22)
+- **Contexte** : CONFIDENTIALITE.md exigeait des sauvegardes locales « chiffrées ou supprimées au profit du serveur ».
+- **Décision** : l'export manuel des sauvegardes au format JSON non chiffré est conservé, sans chiffrement applicatif pour le moment. Un avertissement explicite est présenté avant le téléchargement : « Ce fichier de sauvegarde peut contenir des données personnelles et financières. Il n'est pas chiffré. Veillez à le conserver dans un emplacement sécurisé et à le supprimer lorsqu'il n'est plus nécessaire. » Les réponses de téléchargement interdisent toute mise en cache (`Cache-Control: no-store`). Les sauvegardes automatiques sont chiffrées au repos par Azure Storage.
+- **Justification** : la sauvegarde manuelle reste un moyen de reprise simple ; risque accepté par les propriétaires.
+- **Conséquences** : exigence de CONFIDENTIALITE.md amendée ; avertissement intégré à l'interface des sauvegardes (lot 0.4.5.0) ; téléchargement tracé (ADR-063).
+- **À vérifier** : —

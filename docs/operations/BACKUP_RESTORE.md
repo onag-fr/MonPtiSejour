@@ -1,0 +1,39 @@
+# Backup / Restore
+
+Mise à jour : 14 décembre 2026 (arbitrages AB05, AB08, AB11, AB13, AB20 à AB22 ; ADR-009, 018, 043, 064, 068, 069).
+
+## Sauvegardes
+
+- Compte dédié en France South (séparation régionale volontaire, AB11), Blob privé, LRS, niveau Hot.
+- Propositions :
+  - sauvegarde quotidienne à 3 h (Europe/Paris), rattrapage au redémarrage si la dernière date de plus de 24 h ;
+  - rétention de 30 jours pour les sauvegardes quotidiennes et de 12 mois pour les mensuelles ;
+  - suppression réversible des blobs et conteneurs pendant 30 jours, versionnement, verrou `CanNotDelete`, cycle de vie.
+- Chemins : `backups/daily`, `backups/monthly`, `backups/manual`, `backups/pre-restore`.
+- Contenu : JSON au format de sauvegarde de l'application (lignée des formats 1 à 7 prolongée, ADR-025), données et logo, avec un manifeste (date, version du produit, `schemaVersion`, nombres d'entités, SHA-256). Intégrité, taille et cohérence vérifiées.
+- Cohérence : lecture optimiste. Lire les marqueurs `CONFIG_VERSION` et `SCHEDULE_VERSION`, lire les deux tables, relire les marqueurs et recommencer s'ils ont changé (ADR-018).
+- Aucune suppression de sauvegarde par l'API.
+- Export manuel téléchargeable (AB22, ADR-069) : fichier JSON non chiffré, conservé sans chiffrement applicatif. Avertissement présenté avant le téléchargement : « Ce fichier de sauvegarde peut contenir des données personnelles et financières. Il n'est pas chiffré. Veillez à le conserver dans un emplacement sécurisé et à le supprimer lorsqu'il n'est plus nécessaire. » Réponse `Cache-Control: no-store`. Les sauvegardes automatiques sont chiffrées au repos par Azure Storage.
+- Contenu sauvegardé : paramètres, plateformes et options (y compris à l'état Supprimée), réservations ; jamais l'entité `SYSTEM` ni les marqueurs, recréés à la restauration.
+- Objectifs proposés, à tester : RPO 24 h, RTO 1 h. Pas de reprise après sinistre automatique.
+
+## Restauration et import (ADR-043)
+
+Même procédure pour la restauration d'une sauvegarde du serveur et pour l'import manuel d'un fichier (AB05) :
+
+1. Validation complète du fichier entier avant toute modification : migrations et validations partagées, erreurs bloquantes, avertissements métier. Refus de l'import, avec la réservation et la cause, si une réservation dépasse 50 versements (possible au format 7) ou si une propriété dépasse les limites du service ; aucune troncature ni suppression automatique (AB21).
+2. Résumé et confirmation explicite.
+3. Mode maintenance persistant (entité `SYSTEM`, AB20, motif et date d'activation) : écritures refusées en 503, mise à jour des deux marqueurs pour faire échouer toute écriture lancée avant.
+4. Sauvegarde préalable vérifiée (`pre-restore`).
+5. Restauration idempotente : écriture de toutes les entités de la sauvegarde, puis suppression des entités absentes de la sauvegarde, par transactions de 100 opérations au plus.
+6. Contrôle d'intégrité (nombres, références, invariants).
+7. Anonymisation appliquée aux données restaurées (proposition, voir ci-dessous).
+8. Levée de la maintenance.
+
+Le journal minimal de restauration (identifiant de l'opération, sauvegarde source, sauvegarde préalable, état, informations de reprise) est conservé dans l'entité `SYSTEM`, que la restauration n'écrase jamais. Après une interruption ou un redémarrage, l'application reste en maintenance ; la restauration est reprise depuis le début, sans risque puisqu'elle est idempotente. En cas d'échec définitif, la sauvegarde préalable est restaurée par la même procédure. L'application n'est jamais rouverte dans un état partiel.
+
+Tester la restauration, l'interruption et le redémarrage avec Azurite (0.3.6.0), puis sur Azure (0.9.x). Définir la rétention des sauvegardes manuelles et `pre-restore` et les permissions du cycle de vie avant la production.
+
+## Anonymisation et sauvegardes (AB13, ADR-064)
+
+Une sauvegarde peut contenir des données personnelles d'une réservation anonymisée depuis, pendant au plus la durée de rétention (12 mois pour les mensuelles). Proposition, à valider avec les règles de conservation : exécuter l'anonymisation immédiatement après toute restauration ou tout import, pour que des données personnelles ne réapparaissent jamais au-delà du délai.

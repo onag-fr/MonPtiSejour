@@ -1,0 +1,73 @@
+# API REST Specification
+
+Mise à jour : 14 décembre 2026 (arbitrages AB02, AB03, AB05, AB06, AB07, AB12 ; ADR-024, 036 à 041, 048, 065). Inventaire cible, pas un schéma exécutable : l'OpenAPI 3.1 est rédigée et enrichie à chaque lot (ADR-040), jamais publiée publiquement.
+
+## Conventions
+
+- Base `/api/v1`, même origine que le frontend, JSON en camelCase, ressources en anglais.
+- Champs et types repris du code actuel (`Booking`, `Settings`, `PlatformConfig`, `BookingPricing`, `Payment`), partagés par `shared`.
+- Validation structurelle des requêtes par Zod (contrats d'échange uniquement) ; règles métier par les fonctions partagées (`validation.ts`), le backend faisant autorité (AB06).
+- Pas de pagination initiale (moins de 200 réservations par an).
+- Toutes les routes exigent une session Easy Auth valide et un utilisateur autorisé, sauf `GET /health`.
+
+## Ressources
+
+| Méthodes | Chemin | Remarques |
+|---|---|---|
+| GET | `/health` | Public, exclu d'Easy Auth ; renvoie uniquement `{ "status": "ok" }` ou 503, sans détail (AB12) |
+| GET | `/me` | Utilisateur courant (nom affiché, identifiant d'objet) |
+| GET | `/bootstrap` | Démarrage du frontend : configuration complète sans réservations, version de la configuration, utilisateur, version du produit, date et heure de l'hébergement (ADR-041) |
+| GET, PUT | `/settings` | Entité `SETTINGS` (AB03) |
+| PUT | `/settings/pricing` | Rubrique Tarification : tarifs par défaut, règles de taxe, suivi des versements et taux des plateformes en une transaction |
+| POST | `/platforms` | Création (identifiant fourni par le client) |
+| PUT, DELETE | `/platforms/:id` | Suppression refusée (409) si la plateforme est utilisée ; une suppression autorisée est logique (état Supprimée, AB19, ADR-067) ; la désactivation reste possible |
+| POST | `/options` | Création |
+| PUT, DELETE | `/options/:id` | Suppression refusée (409) si l'option est utilisée ; suppression logique sinon (AB19) |
+| GET | `/reservations` | Filtres `status` (statut calculé : `upcoming`, `current`, `past`), `from` et `to` (séjours qui chevauchent la période, bornes à préciser dans l'OpenAPI), `platformId` |
+| POST | `/reservations` | Création ; UUID fourni par le client (idempotence) |
+| GET, PUT, DELETE | `/reservations/:id` | PUT : réservation complète, tarification et versements compris ; DELETE : suppression définitive confirmée par l'interface, qui signale les versements (AB02, B8) |
+| GET | `/revenues/summary`, `/revenues/monthly`, `/revenues/platforms`, `/revenues/details` | Paramètres `year`, `platformId`, `mode` (`activity` ou `collections`) ; calcul par les fonctions partagées (AB07) |
+| GET, PUT, DELETE | `/assets/logo` | PNG, JPEG ou WebP, 2 Mo au plus |
+| GET, POST | `/backups` | Liste des sauvegardes ; sauvegarde manuelle |
+| GET | `/backups/status` | Dernière sauvegarde réussie, prochaine exécution |
+| GET | `/backups/:id/download` | Téléchargement d'un fichier JSON non chiffré (AB22, ADR-069) : `Cache-Control: no-store`, `Content-Disposition: attachment` ; l'interface affiche l'avertissement avant le téléchargement |
+| POST | `/backups/validate` | Analyse d'un fichier : erreurs bloquantes, avertissements métier, résumé |
+| POST | `/backups/import`, `/backups/:id/restore` | Restauration confirmée sous mode maintenance (ADR-043) ; fichier entier validé avant toute modification, refus explicite d'une réservation de plus de 50 versements ou d'une propriété trop volumineuse, sans troncature (AB21) |
+
+**Il n'existe ni statut « annulée » ni point d'accès `/cancel` (AB02, décision A8 de PROJECT.md).** Les statuts À venir, En cours et Terminée sont calculés à partir de l'horloge de l'hébergement (`clock.ts`).
+
+Le mode `collections` et les données d'encaissement ne sont renvoyés que si le suivi des versements est activé (décision E1).
+
+## Concurrence (ADR-039)
+
+- Les éléments à l'état Supprimée ne sont jamais renvoyés par `/bootstrap`, `/platforms` ou `/options` ; les réservations qui les référencent restent lisibles.
+- La configuration (paramètres, plateformes, options) a une version unique, ETag global du marqueur `CONFIG_VERSION`, renvoyée par `/bootstrap` et `/settings`. Toute modification de configuration exige `If-Match` avec cette version.
+- Chaque réservation a son ETag, renvoyé dans l'en-tête `ETag` pour une ressource et dans un champ `etag` pour chaque élément d'une liste. Modification et suppression exigent `If-Match`.
+- `SCHEDULE_VERSION` et `SYSTEM` sont des contrôles internes, jamais exposés au client ; `SYSTEM` n'est modifiable par aucun point d'accès (seul l'état de maintenance est visible, par `503` et `/bootstrap`).
+- `428` si `If-Match` est absent, `412` si la version est périmée, `409` pour un conflit métier (chevauchement, élément utilisé, identifiant déjà existant). Pas de joker `*`.
+
+## Création idempotente
+
+Le client génère l'identifiant (`newId()`, UUID v4). Une création rejouée avec un identifiant existant renvoie `409` avec le code `ALREADY_EXISTS` ; le client relit alors la ressource.
+
+## Avertissements non bloquants
+
+Les règles métier non bloquantes (temps de préparation insuffisant, avertissements d'import, règles historiques d'AUD-14) sont renvoyées dans un champ `warnings` (`code`, message) des réponses 200 et 201, ou par `/backups/validate` avant confirmation. Les invariants bloquants produisent `400`, les chevauchements `409` avec `conflicts`.
+
+## Codes de réponse
+
+`200` lecture ou modification, `201` création, `204` suppression, `400` requête invalide, `401` session absente ou expirée (jamais de redirection sur `/api`, ADR-065, à confirmer au POC), `403` utilisateur non autorisé, `404` ressource absente, `409` conflit métier, `412` version périmée, `413` contenu trop volumineux, `428` If-Match manquant, `500` erreur inattendue, `503` maintenance ou indisponibilité.
+
+Erreurs au format RFC 9457 (`application/problem+json`) : `type`, `title`, `status`, `detail`, `code`, `traceId` et, pour un chevauchement, `conflicts` (dates, heures et identifiants des réservations concernées). Aucun détail technique sensible ; l'interface traduit le `code` en français.
+
+## Sécurité des requêtes (ADR-042)
+
+Écritures : contrôle de l'en-tête `Origin` et en-tête personnalisé obligatoire. Pas de CORS. Limites de taille des corps (JSON, logo, fichier de sauvegarde de 10 Mo au plus, `LIMITS.fileBytes`). Réponses contenant des données personnelles : `Cache-Control: no-store`.
+
+## À préciser dans l'OpenAPI, lot par lot
+
+- Bornes de `from` et `to`.
+- Format des fichiers de sauvegarde (en-tête de type, taille).
+- Durée et suivi des opérations longues (restauration).
+- Correspondance entre ETag HTTP et ETag Azure.
+- Réponses d'Easy Auth constatées au POC.
