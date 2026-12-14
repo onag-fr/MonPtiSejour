@@ -5,6 +5,7 @@
   "type": "module",
   "workspaces": [
     "shared",
+    "backend",
     "frontend"
   ],
   "scripts": {
@@ -14,11 +15,11 @@
     "preview": "npm run preview --workspace=frontend",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "check": "npm run test:coverage && npm run build",
-    "format": "prettier --write shared/src shared/package.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
-    "format:check": "prettier --check shared/src shared/package.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
+    "check": "npm run test:coverage && npm run typecheck && npm run build",
+    "format": "prettier --write shared/src shared/package.json shared/tsconfig.json shared/tsconfig.test.json backend/package.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
+    "format:check": "prettier --check shared/src shared/package.json shared/tsconfig.json shared/tsconfig.test.json backend/package.json frontend/src frontend/scripts frontend/package.json frontend/tsconfig.json package.json eslint.config.mjs vitest.config.ts",
     "lint": "eslint shared/src frontend/src frontend/scripts",
-    "typecheck": "npm run typecheck --workspace=frontend",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "quality": "npm run format:check && npm run lint && npm run check",
     "test:browser": "npm run test:browser --workspace=frontend",
     "styles:capture": "npm run styles:capture --workspace=frontend --",

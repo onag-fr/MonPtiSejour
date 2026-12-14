@@ -3,6 +3,9 @@
   "version": "0.3.1",
   "private": true,
   "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
+  },
   "exports": {
     "./*": "./src/*.ts"
   }

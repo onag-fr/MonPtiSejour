@@ -1,0 +1,7 @@
+{
+  "name": "@monptisejour/backend",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "description": "Backend Express de MonPtiSéjour : mis en place au lot V0.3.2.0 (aucun code ni dépendance avant)."
+}

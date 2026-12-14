@@ -43,4 +43,47 @@ export default [
       ],
     },
   },
+  // Pureté des modules partagés (V0.3.1.0, ADR-027) : ni interface, ni serveur, ni Azure, ni Node,
+  // ni stockage du navigateur. Complète la compilation sans DOM de shared/tsconfig.json.
+  {
+    files: ['shared/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'react',
+                'react-*',
+                'react/*',
+                'lucide-react',
+                'express',
+                'express/*',
+                '@azure/*',
+                'node:*',
+                'vite',
+                '@monptisejour/frontend',
+                '@monptisejour/frontend/*',
+                '@monptisejour/backend',
+                '@monptisejour/backend/*',
+                '../*',
+              ],
+              message: 'shared ne dépend que de lui-même (ADR-027).',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        'window',
+        'document',
+        'localStorage',
+        'sessionStorage',
+        'navigator',
+        'location',
+        'process',
+      ],
+    },
+  },
 ];
