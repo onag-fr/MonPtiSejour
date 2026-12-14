@@ -9,7 +9,8 @@
  * distribution 1.21.0 impose la plage 0.221.x (exception documentée, décision du propriétaire du
  * 14 décembre 2026, à réexaminer au plus tard en V0.3.6.0).
  */
-import type { ClientRequest, IncomingMessage } from 'node:http';
+import { Server, type ClientRequest, type IncomingMessage } from 'node:http';
+import { createRequire } from 'node:module';
 
 /** Partie d'un span utilisée par le filtrage. */
 export type AttributeSink = { setAttribute(key: string, value: string): unknown };
@@ -49,14 +50,31 @@ export function telemetryOptions(connectionString: string) {
   };
 }
 
-/** Démarre la télémétrie si elle est configurée ; renvoie true si elle est active. */
+/**
+ * Démarre la télémétrie si elle est configurée ; renvoie true si elle est active.
+ *
+ * L'instrumentation HTTP d'OpenTelemetry s'installe au premier `require('http')` qui suit son
+ * activation (crochet CommonJS). Le serveur, regroupé en module ES, importe `node:http` sans
+ * passer par `require` : sans le chargement explicite ci-dessous, aucune requête entrante n'est
+ * tracée (constaté au POC Azure le 14 décembre 2026 : compteurs reçus, aucune requête). Le
+ * correctif modifie en place `http.Server.prototype.emit`, partagé avec les imports ES.
+ */
 export async function startTelemetry(
   env: Record<string, string | undefined>,
   load: () => Promise<AzureMonitorModule> = () => import('@azure/monitor-opentelemetry'),
+  requireModule: (id: string) => unknown = createRequire(import.meta.url),
 ): Promise<boolean> {
   const connectionString = env.APPLICATIONINSIGHTS_CONNECTION_STRING?.trim();
   if (!connectionString) return false;
   const { useAzureMonitor } = await load();
   useAzureMonitor(telemetryOptions(connectionString));
+  requireModule('node:http');
+  requireModule('node:https');
   return true;
+}
+
+/** Vrai si les requêtes HTTP entrantes sont instrumentées (fonction enveloppée par OpenTelemetry). */
+export function isHttpInstrumented(server: { prototype: { emit: unknown } } = Server): boolean {
+  const emit = server.prototype.emit as { __wrapped?: boolean };
+  return emit.__wrapped === true;
 }

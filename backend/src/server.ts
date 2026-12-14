@@ -12,7 +12,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ConfigError, loadConfig } from './config';
 import { createLogger } from './logger';
-import { startTelemetry } from './telemetry';
+import { isHttpInstrumented, startTelemetry } from './telemetry';
 import manifest from '../../version.json';
 
 const packagedFrontend = fileURLToPath(new URL('../public', import.meta.url));
@@ -39,6 +39,7 @@ try {
       port: config.port,
       frontend: !!config.frontendDist,
       telemetry,
+      httpInstrumented: isHttpInstrumented(),
       pocDiagnostics: !!config.poc,
     }),
   );

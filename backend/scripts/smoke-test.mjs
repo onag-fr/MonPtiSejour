@@ -127,6 +127,12 @@ check(
     extended.output().includes('"pocDiagnostics":true'),
   'télémétrie et diagnostic du POC chargés (configuration fictive)',
 );
+// Régression du POC Azure (14 décembre 2026) : en module ES, les requêtes entrantes n'étaient
+// pas instrumentées.
+check(
+  extended.output().includes('"httpInstrumented":true'),
+  'requêtes HTTP entrantes instrumentées par la télémétrie',
+);
 extended.proc.kill();
 await extended.exited;
 

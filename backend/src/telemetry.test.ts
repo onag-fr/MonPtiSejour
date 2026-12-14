@@ -1,6 +1,11 @@
 import type { ClientRequest, IncomingMessage } from 'node:http';
 import { describe, expect, it, vi } from 'vitest';
-import { redactIncomingRequest, startTelemetry, telemetryOptions } from './telemetry';
+import {
+  isHttpInstrumented,
+  redactIncomingRequest,
+  startTelemetry,
+  telemetryOptions,
+} from './telemetry';
 
 // Distribution simulée : aucun envoi réel de télémétrie pendant les tests.
 const { useAzureMonitor } = vi.hoisted(() => ({ useAzureMonitor: vi.fn() }));
@@ -54,6 +59,30 @@ describe('démarrage de la télémétrie (ADR-045)', () => {
     expect(await startTelemetry({}, load)).toBe(false);
     expect(await startTelemetry({ APPLICATIONINSIGHTS_CONNECTION_STRING: '  ' }, load)).toBe(false);
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('active : modules HTTP chargés par require après la distribution (régression du POC)', async () => {
+    const calls: string[] = [];
+    const active = await startTelemetry(
+      { APPLICATIONINSIGHTS_CONNECTION_STRING: 'InstrumentationKey=z' },
+      async () => ({ useAzureMonitor: () => calls.push('distribution') }),
+      (id) => calls.push(id),
+    );
+    expect(active).toBe(true);
+    expect(calls).toEqual(['distribution', 'node:http', 'node:https']);
+  });
+
+  it('inactive : aucun module chargé', async () => {
+    const requireModule = vi.fn();
+    expect(await startTelemetry({}, vi.fn(), requireModule)).toBe(false);
+    expect(requireModule).not.toHaveBeenCalled();
+  });
+
+  it('détection de l’instrumentation des requêtes entrantes', () => {
+    const wrapped = Object.assign(() => undefined, { __wrapped: true });
+    expect(isHttpInstrumented({ prototype: { emit: wrapped } })).toBe(true);
+    expect(isHttpInstrumented({ prototype: { emit: () => undefined } })).toBe(false);
+    expect(typeof isHttpInstrumented()).toBe('boolean');
   });
 
   it('active : sans échantillonnage, avec le filtrage des adresses', async () => {
