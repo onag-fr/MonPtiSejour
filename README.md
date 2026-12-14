@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.2.9.7
+# MonPtiSéjour — V0.3.1.0
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -260,3 +260,10 @@ Recette : RECETTE.md, section V0.2.9.6.
 - Restauration testée pour les sauvegardes de chaque format (1 à 7), sécurité des exports CSV, revue de confidentialité (CONFIDENTIALITE.md), mesures de performance (QUALITE.md).
 
 Recette : RECETTE.md, section V0.2.9.7.
+
+## V0.3.1.0 — Organisation du projet en espaces de travail
+- Aucune nouveauté visible : application, données, mode démonstration et sauvegardes inchangés ; seul le numéro de version affiché change.
+- Le code est réparti en trois paquets npm : `frontend/` (l'application), `shared/` (règles métier, calculs financiers, validation, migrations, réutilisables par le futur backend) et `backend/` (vide jusqu'à V0.3.2.0). Les commandes restent les mêmes, à lancer depuis la racine du dépôt.
+- La version du produit est lue dans `version.json`.
+
+Recette : RECETTE.md, section V0.3.1.0.

@@ -46,7 +46,7 @@ Le fichier `.gitattributes` impose LF dans le dépôt et la copie de travail (`*
 | @eslint/js | 10.0.1 | |
 | typescript-eslint | 8.74.0 | corrige les 7 vulnérabilités modérées (`minimatch`) des versions ≤ 8.72.2 |
 | eslint-plugin-react-hooks | 7.1.1 | seules les règles `rules-of-hooks` et `exhaustive-deps` sont activées |
-| Vitest | 5.1.2 | 315 tests (V0.2.9.7), dont les 100 assertions historiques migrées (`src/historical/`) |
+| Vitest | 5.1.2 | 315 tests (V0.2.9.7, inchangés en V0.3.1.0), dont les 100 assertions historiques migrées (`frontend/src/historical/`) ; configuration unique `vitest.config.ts` à la racine pour tous les paquets |
 | @vitest/coverage-v8 | 5.1.2 | seuil de 90 % par fichier sur les modules métier, validation et persistance (`vitest.config.ts`) |
 | axe-core | 4.14.1 | audit d'accessibilité WCAG 2.1 A/AA des 13 pages dans `npm run test:browser` |
 
@@ -97,9 +97,22 @@ Autres mesures de V0.2.9.7 le même jour à 5 000 réservations : chargement 2 4
 
 Historique V0.2.8.0 : neutralité du formatage vérifiée sur le bundle de production (5 séparations de nœuds texte JSX, 26 espaces dans des propriétés personnalisées CSS, aucune différence de logique).
 
+## Espaces de travail npm (depuis V0.3.1.0)
+
+Paquets `frontend/`, `shared/` et `backend/` (vide jusqu'à V0.3.2.0), un seul `package-lock.json` à la racine. Toutes les commandes se lancent depuis la racine et délèguent au paquet concerné (`npm run dev`, `dev:demo`, `build`, `test:browser`, `perf`, `styles:*`). `npm run typecheck` vérifie chaque paquet, dont `shared` compilé sans bibliothèque DOM ni types Node (pureté), et fait partie de `npm run check`. Les builds sont produits dans `frontend/dist/` et `frontend/dist-demo/`. Avec `styles:capture` et `styles:compare`, un chemin de fichier relatif est résolu depuis `frontend/` : utiliser un chemin absolu.
+
+**Défaut de npm 11 sur le lockfile (constaté le 14 décembre 2026).** Avec les espaces de travail, chaque `npm install` retire du lockfile les binaires optionnels de plateforme (53 entrées `@esbuild/*`, `@rollup/rollup-*`, `fsevents`), y compris ceux de Windows et de Linux : un `npm ci` ultérieur n'installerait plus esbuild, et Vite ne fonctionnerait plus. Après tout `npm install` :
+
+1. comparer le lockfile au précédent (`git diff package-lock.json`) ;
+2. si ces entrées ont disparu, les réintégrer à l'identique depuis la version commitée ;
+3. supprimer `node_modules`, puis lancer `npm ci` ;
+4. vérifier `npm ls` et la présence de `node_modules/@esbuild/win32-x64`.
+
+Ne jamais commiter un lockfile auquel ces entrées manquent.
+
 ## Stratégie de tests du backend (cible, décisions du 14 décembre 2026)
 
-Applicable à partir de V0.3.1.0 (`docs/architecture/APPLICATION_ARCHITECTURE.md`, ADR-031 et ADR-034) ; les commandes ci-dessus restent valables jusque-là.
+Applicable au backend à partir de V0.3.2.0 (`docs/architecture/APPLICATION_ARCHITECTURE.md`, ADR-031 et ADR-034).
 
 | Usage | Persistance | Outil |
 |---|---|---|

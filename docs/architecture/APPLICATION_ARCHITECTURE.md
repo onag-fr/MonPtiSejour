@@ -2,7 +2,7 @@
 
 Mise à jour : 14 décembre 2026 (arbitrages AB06, AB14, AB15 ; ADR-020, 026 à 035, 054, 065).
 
-## Organisation du dépôt (npm Workspaces, lot 0.3.1.0)
+## Organisation du dépôt (npm Workspaces, en place depuis 0.3.1.0)
 
 | Paquet | Contenu |
 |---|---|
@@ -12,9 +12,9 @@ Mise à jour : 14 décembre 2026 (arbitrages AB06, AB14, AB15 ; ADR-020, 026 à 
 
 Un seul lockfile à la racine. Pas de Nx, d'ORM, de NestJS ni de Redux. Les paquets portent des versions SemVer valides ; la version du produit (quatre segments) est portée par un manifeste applicatif (ADR-054).
 
-### Contenu de `shared` (modules actuels, réutilisés sans réécriture)
+### Contenu de `shared` (modules réutilisés sans réécriture, déplacés en 0.3.1.0)
 
-`money`, `finance`, `revenue`, `clock`, `ids`, `limits`, `domain`, `settings`, `validation`, `migrations`, `dataContent`, `colors`, avec leurs tests (dont les 100 assertions historiques de `src/historical/`). Adaptations connues :
+`money`, `finance`, `revenue`, `clock`, `ids`, `limits`, `domain`, `settings`, `validation`, `migrations`, `dataContent`, `pricingForm` (pur, utilisé par le test des revenus et utile au backend pour l'instantané des tarifs) et `tableStorageModel`, importés par `@monptisejour/shared/<module>` (sources TypeScript exposées par le champ `exports`, sans compilation préalable), avec leurs tests. `colors` reste dans le frontend (contrastes de l'interface ; son test importe une page). Les tests qui importent des modules du frontend restent dans le frontend : sauvegarde, compatibilité des formats 1 à 7, validation, couleurs et les 100 assertions historiques (`frontend/src/historical/`). Adaptations restant à faire :
 
 - séparer dans `backup.ts` le téléchargement, propre au navigateur, de l'analyse, qui est partagée ;
 - garder les contrôles de clés et d'entités de `tableStorageModel.ts` ;
@@ -22,9 +22,9 @@ Un seul lockfile à la racine. Pas de Nx, d'ORM, de NestJS ni de Redux. Les paqu
 
 Les limites fonctionnelles du prototype (`LIMITS`) ne sont pas modifiées lors du déplacement (0.3.1.0) ; la borne de 50 versements est propre au backend jusqu'à l'harmonisation du frontend en 0.4.3.0 (AB21).
 
-Restent dans le frontend : `pricingForm`, `sectionExport`, `revenueExport`, `app/paths`, composants et pages.
+Restent dans le frontend : `backup`, `sectionExport`, `revenueExport`, `colors`, `app/`, `hooks/`, `repositories/` (LocalStorage), composants et pages.
 
-Pureté imposée par le compilateur et le lint : `shared` n'importe ni React, ni le DOM, ni Express, ni Azure, ni les modules `node:`. Sa configuration TypeScript n'inclut ni la bibliothèque DOM ni les types Node, et une règle ESLint interdit ces imports.
+Pureté imposée par le compilateur et le lint : `shared` n'importe ni React, ni le DOM, ni Express, ni Azure, ni les modules `node:`. `shared/tsconfig.json` compile les modules sans bibliothèque DOM ni types Node ; `shared/src/runtime.d.ts` déclare seulement les API communes au navigateur et à Node 24 (`structuredClone`, `URL`, `crypto`) ; les tests sont vérifiés avec le DOM (`shared/tsconfig.test.json`). ESLint interdit dans `shared` les imports de React, Express, Azure, Node, Vite et des autres paquets, ainsi que `window`, `document`, `localStorage`, `navigator`, `location` et `process`.
 
 ## Backend
 
@@ -84,11 +84,11 @@ Un ZIP déployable unique pour Linux, sans lien symbolique :
 - les dépendances d'exécution installées hors regroupement (l'instrumentation OpenTelemetry l'exige) ;
 - un manifeste : application, version du produit, `schemaVersion`, commit Git, date de construction.
 
-L'exécution TypeScript native de Node n'est pas retenue pour `shared`, qui contient des imports sans extension et une propriété de constructeur dans `DataError`. Mode de construction à confirmer en 0.3.1.0 et au POC.
+L'exécution TypeScript native de Node n'est pas retenue pour `shared`, qui contient des imports sans extension et une propriété de constructeur dans `DataError`. Mode de construction du backend à arrêter en 0.3.2.0, avec le premier code du backend, et à vérifier au POC (reporté de 0.3.1.0, où `backend/` reste vide).
 
 ## Commandes racine (cible)
 
-`npm ci`, `dev`, `dev:demo`, `build`, `start`, `test`, `lint`, `typecheck`, `format`, `format:check`, `quality`, `test:browser`, `perf`, `package`. Les commandes actuelles restent valables jusqu'au lot 0.3.1.0.
+En place depuis 0.3.1.0 : `npm ci`, `dev`, `dev:demo`, `build`, `preview`, `test`, `test:coverage`, `check`, `lint`, `typecheck`, `format`, `format:check`, `quality`, `test:browser`, `styles:capture`, `styles:compare`, `perf`. À venir : `start` (0.3.2.0), `package` (POC puis 0.9.x). Version du produit : `version.json` à la racine (manifeste, ADR-054).
 
 ## Tests
 

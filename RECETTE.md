@@ -358,3 +358,16 @@ Recette d'ensemble, à faire avec des données fictives ou une copie de sauvegar
 13. **Sauvegarde et restauration** : télécharger une sauvegarde, la restaurer ; restaurer une ancienne sauvegarde (avant V0.2.9.0 si disponible) : réservations sans tarification « Non renseignées », aucun montant inventé.
 14. **Non-régression** : Accueil, Calendrier (filtres, bandes, création depuis le calendrier), Réservations (filtres, recherche), protection des modifications non enregistrées, thèmes, deux onglets.
 15. **Smartphone** : menu à cinq entrées, formulaire de tarification, graphiques lisibles, tableaux défilants.
+
+## V0.3.1.0 — Restructuration en espaces de travail npm
+
+Restructuration technique, sans changement fonctionnel ni graphique. Contrôles automatiques préalables : `npm ci` et `npm ls` (mêmes versions de dépendances), `npm audit` (0 vulnérabilité), `npm run quality` (315 tests, couverture identique), `npm run test:browser` (54 contrôles), comparaison des styles (44 vues : seul le numéro de version change), bundles identiques avant le changement de version.
+
+**Arrêter tout `npm run dev` en cours**, puis récupérer le dépôt et lancer `npm ci` à la racine (les dépendances changent de place).
+
+1. **Démarrage** : `npm run dev` ; l'application s'ouvre comme avant, vos données locales sont présentes ; l'en-tête affiche « V0.3.1.0 ».
+2. **Démonstration** : `npm run dev:demo` ; bandeau et données fictives inchangés.
+3. **Parcours rapide** : Accueil, Calendrier, Réservations (création, modification, suppression), Revenus, Paramètres (dont Tarification), sauvegarde et restauration : comportements identiques.
+4. **Smartphone** : l'application reste accessible et identique.
+5. **Contrôles** (facultatif) : `npm run quality` et `npm run test:browser` réussis depuis la racine.
+

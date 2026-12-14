@@ -13,7 +13,7 @@ Scripts proposés : `Build-Package.ps1`, `Deploy-Application.ps1`, `Test-Deploym
    - les dépendances d'exécution compatibles Linux, installées hors regroupement.
 3. Manifeste : application, version du produit, `schemaVersion`, commit Git, date de construction.
 
-Le mode de construction et d'installation reproductible (Vite en mode SSR proposé, installation des dépendances de production) est arrêté en 0.3.1.0 et vérifié au POC.
+Le mode de construction et d'installation reproductible (Vite en mode SSR proposé, installation des dépendances de production) est arrêté en 0.3.2.0, avec le premier code du backend, et vérifié au POC.
 
 ## Versions (AB14, ADR-054)
 

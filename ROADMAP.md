@@ -24,7 +24,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.6 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | Validée le 2026-12-07 |
 | 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | Validée le 2026-12-14 |
 | 0.3.0.0 | Analyse, arbitrages et consolidation documentaire du backend | 06 (plan) | Validée le 2026-12-14 |
-| 0.3.1.0 | Restructuration npm Workspaces | — | Démarrage autorisé le 2026-12-14, plan à valider |
+| 0.3.1.0 | Restructuration npm Workspaces | — | Réalisée le 2026-12-14, recette en attente |
 | 0.3.2.0 | Backend Foundation | 06 | Planifiée |
 | 0.3.2.x | POC Azure | — | Planifiée |
 | 0.3.3.0 | Data Persistence | — | Planifiée |
@@ -79,7 +79,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
   - configurations TypeScript, ESLint, Prettier et Vitest, chemins des scripts ;
   - pureté de `shared` imposée (TypeScript sans DOM ni Node, règle ESLint) ;
   - versions SemVer des paquets et manifeste de la version du produit (AB14) ;
-  - choix du mode de construction du backend.
+  - (reporté en 0.3.2.0 : choix du mode de construction du backend, `backend/` restant vide).
 - **Prérequis** : 0.2.9.7 et 0.3.0.0 validées ; accord explicite de démarrage.
 - **Livrables** : arborescence des workspaces, commandes racine, lockfile unique, documentation (PROJECT.md, QUALITE.md, README.md) à jour.
 - **Critères d'acceptation** : interface et comportement inchangés ; même nombre de tests ; couverture maintenue ; `npm ci` depuis le lockfile ; aucune nouvelle dépendance non validée.
@@ -98,7 +98,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
   - `/health` public minimal (AB12), `/me` ;
   - service du frontend compilé avec retour sur `index.html`, mandataire Vite ;
   - OpenAPI initiale ;
-  - paquet ZIP minimal pour le POC.
+  - mode de construction du backend (Vite en mode SSR proposé, reporté de 0.3.1.0) et paquet ZIP minimal pour le POC.
 - **Prérequis** : 0.3.1.0 validée ; dépendances validées (Express, Zod, Helmet, Supertest).
 - **Livrables** : squelette du backend, OpenAPI initiale, script de paquet minimal.
 - **Critères d'acceptation** : 401 et 403 corrects ; écritures sans `Origin` valide refusées ; `/health` sans aucune information sensible ; démarrage refusé en production avec l'identité simulée.
@@ -250,6 +250,17 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.3.1.0 — restructuration npm Workspaces
+- [x] Plan et décisions validés par le propriétaire le 2026-12-14 : version 0.3.1.0 portée par un manifeste (`version.json`), imports `@monptisejour/shared/<module>` sans compilation préalable, scripts navigateur et mesures dans `frontend/scripts/`, `pricingForm` dans `shared` et `colors` dans le frontend.
+- [x] 72d25c4 — espace de travail npm, frontend déplacé dans `frontend/` (git mv), scripts navigateur adaptés (Vite et axe-core résolus par Node).
+- [x] 3517565 — treize modules purs et neuf tests dans `shared/src/`, imports réécrits ; test des textes génériques (AUD-15) étendu à `shared/src` (même périmètre de 69 fichiers) ; aucune assertion modifiée.
+- [x] bffb605 — pureté de `shared` (compilation sans DOM ni Node, `runtime.d.ts`, règles ESLint vérifiées par des sondes) ; paquet `backend/` vide ; `npm run typecheck` sur tous les paquets.
+- [x] 5755626 — manifeste `version.json` (0.3.1.0), paquets npm en SemVer (0.3.1).
+- [x] Contrôles : `npm ci` et `npm ls` (versions identiques à la référence), `npm audit` : 0 ; `npm run quality` (315 tests, couverture identique) à chaque commit ; bundles normal et démonstration identiques octet pour octet jusqu'au manifeste, puis seul le numéro de version change ; comparaison des styles : seul le numéro de version change (44 vues) ; `npm run test:browser` 54/54 (deux exécutions ; une première exécution sur poste chargé : 13 pages vierges au démarrage, sans erreur JavaScript).
+- [x] Défaut npm constaté et contourné : chaque `npm install` retire du lockfile les 53 binaires de plateforme (esbuild, rollup), ce qui empêcherait l'installation (dont Linux) ; entrées réintégrées à l'identique, vérifiées par `npm ci` (QUALITE.md).
+- [x] Écart : choix du mode de construction du backend reporté en 0.3.2.0 (`backend/` vide en 0.3.1.0).
+- [ ] Recette du propriétaire (RECETTE.md, section V0.3.1.0) et validation du lot.
 
 ## Lot terminé : V0.3.0.0 — analyse et consolidation documentaire du backend
 - [x] Documents d'architecture reçus (2026-12-14) et analysés (`docs/analysis/ANALYSE_0.3.0.md`).
@@ -499,5 +510,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-14 | Arbitrages AB19 à AB22 et finalisation documentaire | Suppression logique (ADR-067), entité `SYSTEM` (ADR-068), borne de 50 versements propre au backend et refus d'import (AB21), export non chiffré avec avertissement (ADR-069) ; contrôle de concurrence validé ; arbitrages renommés AB ; `docs/analysis/` créé ; deux notes temporaires supprimées. Aucun code, aucune dépendance, aucune version ni ressource Azure modifiés ; aucun commit. Clôture soumise à la validation du propriétaire et à la recette de V0.2.9.7 |
 | 2026-12-14 | Validation 0.3.0.0 | Lot documentaire validé par le propriétaire ; commits et push. V0.2.9.7 en attente de recette ; V0.3.1.0 à démarrer sur accord explicite |
 | 2026-12-14 | Validation 0.2.9.7 et clôture de V0.2.9.x | Recette conforme selon le propriétaire ; phase tarification et revenus close. Démarrage de V0.3.1.0 (npm Workspaces) autorisé : plan soumis avant toute modification |
+| 2026-12-14 | Réalisation 0.3.1.0 | Plan validé ; cinq commits poussés, version 0.3.1.0 (manifeste). npm Workspaces (`frontend`, `shared`, `backend` vide), pureté de `shared` imposée ; 315 tests, 54 contrôles navigateur, bundle identique hors version, 0 vulnérabilité ; défaut du lockfile npm contourné et documenté. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
