@@ -23,6 +23,8 @@ Mise à jour : 14 décembre 2026. **Nomenclature des ressources définie par le 
 
 ## Points à vérifier au POC (lot 0.3.2.x)
 
+Résultats (14 décembre 2026) : `docs/analysis/POC_0.3.2.x.md`. Confirmés : Node 24, fédération Easy Auth par UAMI, en-têtes d'identité non falsifiables, exclusion de la santé, déploiement Entra sans authentification de base, paquet Windows sous Linux, VNet Integration et `Microsoft.Storage.Global` (deux comptes, entre régions), télémétrie (après correctif). Écarts soumis au propriétaire : 302 au lieu de 401 sur `/api`, France South indisponible dans l'abonnement de bac à sable. Non vérifiés : refus d'un utilisateur non affecté, MFA, renouvellement de session.
+
 - Node.js 24 disponible sur App Service Linux B1.
 - Easy Auth fédérée par UAMI ; authentification et MFA effectives ; refus d'un utilisateur non affecté.
 - Réponse 401 (et non redirection) sur `/api`, renouvellement de session, exclusion de `/api/v1/health`.
