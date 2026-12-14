@@ -26,7 +26,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.3.0.0 | Analyse, arbitrages et consolidation documentaire du backend | 06 (plan) | Validée le 2026-12-14 |
 | 0.3.1.0 | Restructuration npm Workspaces | — | Validée le 2026-12-14 |
 | 0.3.2.0 | Backend Foundation | 06 | Validée le 2026-12-14 |
-| 0.3.2.x | POC Azure | — | Autorisé sur le principe le 2026-12-14 ; plan, nomenclature et autorisation de chaque action Azure à obtenir |
+| 0.3.2.x | POC Azure | — | En cours : plan validé le 2026-12-14, phase 0 (code) réalisée ; chaque phase Azure sur autorisation |
 | 0.3.3.0 | Data Persistence | — | Planifiée |
 | 0.3.4.0 | Reservation Management | — | Planifiée |
 | 0.3.5.0 | Revenues & Assets | — | Planifiée |
@@ -250,6 +250,14 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.3.2.x — POC Azure
+- [x] Plan validé par le propriétaire le 2026-12-14 : exécution par Azure CLI phase par phase, chaque phase présentée (commandes comprises) et autorisée avant exécution ; ressources exclusivement dans le groupe de ressources fourni par le propriétaire (abonnement de bac à sable « ICM SBX », France Central, expiration le 13 janvier 2027) ; nomenclature du bac à sable (`sbx-fc-…-mps-001`) ; compte de sauvegarde en West Europe pour le POC seulement (France South indisponible pour les comptes de stockage dans cet abonnement, à vérifier sur l'abonnement de production, AB11) ; inscription d'application Entra (et éventuel compte de test non affecté) créées puis supprimées ; dépendances @azure/monitor-opentelemetry 1.21.0, @azure/identity 4.14.1, @azure/data-tables 13.3.2, @azure/storage-blob 12.34.0 ; route de diagnostic de stockage temporaire.
+- [x] Vérifications en lecture seule : Node 24 LTS disponible sur App Service Linux (jusqu'en avril 2028) ; aucune stratégie Azure sur le groupe ; droits Entra suffisants ; locataire de bac à sable (résultats Entra et MFA partiellement transposables au locataire des propriétaires).
+- [x] Vulnérabilité modérée GHSA-3v2p-hm54-8qcq (instrumentation-http < 0.222.0, imposée par la distribution 1.21.0) : option 1 retenue par le propriétaire (filtrage des paramètres d'adresse et exception documentée, QUALITE.md).
+- [x] Phase 0 (code) : télémétrie (chargée seulement si configurée, sans échantillonnage, paramètres d'adresse filtrés), diagnostic de stockage temporaire (`GET /api/v1/poc/storage`, actif seulement si `POC_DIAGNOSTICS=true`), paquet avec la distribution de télémétrie installée à part (`node_modules`, 30 Mo, 23 422 fichiers) et archive produite par `scripts/zip.mjs` (chemins longs, contrôle CRC à l'extraction). 367 tests, serveur compilé et paquet démarrés avec télémétrie et diagnostic chargés (configuration fictive).
+- [ ] Phases Azure 1 à 6 (stockage et réseau, identités, application et déploiement, Entra et Easy Auth, supervision, vérifications), chacune autorisée avant exécution.
+- [ ] Compte rendu (`docs/analysis/POC_0.3.2.x.md`), mise à jour des ADR et de LLD.md, suppression des ressources et de l'inscription d'application avec l'accord du propriétaire, retrait de la route de diagnostic.
 
 ## Lot terminé : V0.3.2.0 — Backend Foundation
 - [x] Plan et décisions validés par le propriétaire le 2026-12-14 : dépendances à versions exactes (express 5.3.0, helmet 8.3.1 plutôt que 9.0.0 publiée le 9 décembre, zod 4.6.7 ; @types/express 5.0.6, @types/node 24.19.5, supertest 7.3.2, @types/supertest 7.2.1), version 0.3.2.0, backend entièrement regroupé par Vite, OpenAPI générée depuis Zod.

@@ -87,6 +87,8 @@ AUD-23, AUD-24, AUD-25 : réalisés le 6 décembre 2026 dans V0.2.8.6 (commits f
 
 AUD-06 reste ouvert : il sera clôturé avec le backend, avant toute production.
 
+Exception de sécurité acceptée par le propriétaire le 14 décembre 2026 (POC V0.3.2.x) : vulnérabilité modérée GHSA-3v2p-hm54-8qcq de `@opentelemetry/instrumentation-http` (dépendance de `@azure/monitor-opentelemetry` 1.21.0), neutralisée par le filtrage des paramètres d'adresse dans la télémétrie (AB09) ; à réexaminer au plus tard en V0.3.6.0 (QUALITE.md). Condition de clôture d'AUD-06 : aucune vulnérabilité non traitée.
+
 Plan de clôture d'AUD-06 (14 décembre 2026, lot V0.3.0.0, arbitrages de `docs/analysis/ANALYSE_0.3.0.md`), exigences de CONFIDENTIALITE.md section 5 :
 - Authentification et autorisation : Easy Auth Entra ID, MFA, affectation explicite, liste des identités autorisées (V0.3.2.0, vérifiées au POC V0.3.2.x).
 - Transport et en-têtes : HTTPS, Helmet, protection CSRF (V0.3.2.0).

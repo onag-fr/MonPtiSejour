@@ -138,6 +138,12 @@ Le backend n'a pas encore de persistance : ni dépôt en mémoire, ni Azurite av
 
 Les tests n'utilisent jamais les ressources Azure de production. Les 315 tests actuels, dont les 100 assertions historiques et les cas financiers réels, sont conservés à l'identique lors du déplacement dans `shared`. Supertest et Azurite sont des dépendances à valider au démarrage des lots concernés.
 
+## Exception de sécurité : GHSA-3v2p-hm54-8qcq (décision du propriétaire, 14 décembre 2026)
+
+`npm audit` signale 2 vulnérabilités modérées en production : `@opentelemetry/instrumentation-http` 0.221.x (plage vulnérable 0.204.0 à 0.221.x, CVSS 5,8), tirée par `@azure/monitor-opentelemetry` 1.21.0, dernière version stable de la distribution, qui impose cette plage. Le défaut : les paramètres d'adresse des requêtes entrantes sont enregistrés tels quels dans la télémétrie (`url.query`). Seule la version 0.222.0 le corrige, inaccessible sans forcer les versions ; `npm audit fix --force` proposerait un retour à la distribution 1.13.0 (régression), écarté.
+
+Traitement (option 1) : le backend retire lui-même les paramètres d'adresse de toutes les formes de l'adresse des requêtes entrantes (`backend/src/telemetry.ts`, `redactIncomingRequest`, testé), ce qu'exige de toute façon AB09 ; l'API ne transporte aucun secret dans ses adresses (session Easy Auth par cookie). Exception limitée au POC, sans aucune donnée réelle. **À réexaminer au plus tard en V0.3.6.0** (avant toute production) : version de la distribution intégrant 0.222.0, sinon décision du propriétaire.
+
 ## Validation
 
 V0.2.8.0 validée le 5 décembre 2026 (3c22bcc, a350d93). Lots suivants : voir ROADMAP.md.
