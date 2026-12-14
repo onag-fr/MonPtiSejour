@@ -2,6 +2,7 @@
 // protection des modifications et enregistrement. Prérequis : `npm run build` (fait par
 // `npm run test:browser`). Données de démonstration uniquement (profil temporaire vide).
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launchBrowser, sleep, startPreview } from './browser/cdp.mjs';
@@ -280,7 +281,7 @@ try {
   // Audit d'accessibilité axe-core (WCAG 2.1 A/AA et bonnes pratiques) sur toutes les pages.
   // Exception acceptée par le propriétaire : contraste du texte blanc des bandes du calendrier.
   answer = true;
-  const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
+  const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
   const audited = [];
   const auditedPaths = [
     '/',

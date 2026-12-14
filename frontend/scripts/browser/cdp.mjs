@@ -4,7 +4,8 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -24,19 +25,17 @@ export function findChrome() {
   return found;
 }
 
+// Vite est installé à la racine de l'espace de travail npm (V0.3.1.0) : chemin résolu par Node.
+const viteBin = join(
+  dirname(createRequire(import.meta.url).resolve('vite/package.json')),
+  'bin/vite.js',
+);
+
 /** Démarre `vite preview` sur un build existant (dist/ ou dist-demo/) et attend qu'il réponde. */
 export async function startPreview(port, outDir = 'dist') {
   const proc = spawn(
     process.execPath,
-    [
-      'node_modules/vite/bin/vite.js',
-      'preview',
-      '--port',
-      String(port),
-      '--strictPort',
-      '--outDir',
-      outDir,
-    ],
+    [viteBin, 'preview', '--port', String(port), '--strictPort', '--outDir', outDir],
     { stdio: 'ignore' },
   );
   const base = `http://localhost:${port}`;

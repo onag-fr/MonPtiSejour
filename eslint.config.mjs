@@ -4,20 +4,23 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/**', 'dist-demo/**', 'node_modules/**', 'coverage/**'] },
+  { ignores: ['**/dist/**', '**/dist-demo/**', '**/node_modules/**', '**/coverage/**'] },
   {
     ...js.configs.recommended,
-    files: ['scripts/**/*.cjs'],
+    files: ['frontend/scripts/**/*.cjs'],
     languageOptions: { globals: globals.node },
   },
   {
     ...js.configs.recommended,
-    files: ['scripts/**/*.mjs'],
+    files: ['frontend/scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node, WebSocket: 'readonly' } },
   },
-  ...tseslint.configs.recommended.map((config) => ({ ...config, files: ['src/**/*.{ts,tsx}'] })),
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ['frontend/src/**/*.{ts,tsx}'],
+  })),
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['frontend/src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },
     rules: {

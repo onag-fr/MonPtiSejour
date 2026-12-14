@@ -1,0 +1,29 @@
+{
+  "name": "@monptisejour/frontend",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:demo": "vite --mode demo",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:browser": "vite build && vite build --mode demo --outDir dist-demo && node scripts/test-browser.mjs",
+    "styles:capture": "vite build --mode demo --outDir dist-demo && node scripts/style-snapshot.mjs capture",
+    "styles:compare": "node scripts/style-snapshot.mjs compare",
+    "perf": "vite build && vite build --mode demo --outDir dist-demo && node scripts/perf.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "axe-core": "4.14.1",
+    "vite": "^6.0.0"
+  }
+}
