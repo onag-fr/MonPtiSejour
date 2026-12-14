@@ -80,15 +80,15 @@ Le client API traite `401` sans perdre la saisie : il garde l'état du formulair
 Un ZIP déployable unique pour Linux, sans lien symbolique :
 
 - le frontend compilé dans `public/` ;
-- le backend et `shared` regroupés (proposition : Vite en mode SSR, déjà présent dans le projet) ;
-- les dépendances d'exécution installées hors regroupement (l'instrumentation OpenTelemetry l'exige) ;
+- `server/server.js` : backend, `shared` et dépendances d'exécution (Express, Helmet, Zod) regroupés par Vite en mode SSR (`backend/vite.config.ts`, décision du 14 décembre 2026), sans `node_modules` ; seule l'instrumentation OpenTelemetry, qui ne supporte pas le regroupement, sera installée à part (POC ou 0.3.6.0) ;
+- `package.json` (démarrage par `npm start`) ;
 - un manifeste : application, version du produit, `schemaVersion`, commit Git, date de construction.
 
-L'exécution TypeScript native de Node n'est pas retenue pour `shared`, qui contient des imports sans extension et une propriété de constructeur dans `DataError`. Mode de construction du backend à arrêter en 0.3.2.0, avec le premier code du backend, et à vérifier au POC (reporté de 0.3.1.0, où `backend/` reste vide).
+L'exécution TypeScript native de Node n'est pas retenue pour `shared`, qui contient des imports sans extension et une propriété de constructeur dans `DataError`. Paquet produit par `scripts/Build-Package.ps1` (`npm run package`, vérifié par le démarrage réel du serveur extrait) ; exécution sous Linux à vérifier au POC.
 
 ## Commandes racine (cible)
 
-En place depuis 0.3.1.0 : `npm ci`, `dev`, `dev:demo`, `build`, `preview`, `test`, `test:coverage`, `check`, `lint`, `typecheck`, `format`, `format:check`, `quality`, `test:browser`, `styles:capture`, `styles:compare`, `perf`. À venir : `start` (0.3.2.0), `package` (POC puis 0.9.x). Version du produit : `version.json` à la racine (manifeste, ADR-054).
+En place depuis 0.3.1.0 : `npm ci`, `dev`, `dev:demo`, `build`, `preview`, `test`, `test:coverage`, `check`, `lint`, `typecheck`, `format`, `format:check`, `quality`, `test:browser`, `styles:capture`, `styles:compare`, `perf`. Depuis 0.3.2.0 : `dev:api` (backend en développement, port 3000, identité simulée ; le frontend redirige `/api`), `start`, `smoke` (serveur compilé réellement démarré, inclus dans `check`), `openapi` (mise à jour de `backend/openapi/openapi.json`), `test:browser:api` (contrôles navigateur sur le frontend servi par Express), `package` (paquet ZIP). Version du produit : `version.json` à la racine (manifeste, ADR-054).
 
 ## Tests
 

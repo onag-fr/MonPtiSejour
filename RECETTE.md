@@ -371,3 +371,14 @@ Restructuration technique, sans changement fonctionnel ni graphique. Contrôles 
 4. **Smartphone** : l'application reste accessible et identique.
 5. **Contrôles** (facultatif) : `npm run quality` et `npm run test:browser` réussis depuis la racine.
 
+## V0.3.2.0 — Fondations du backend
+
+Aucun changement visible dans l'application (seul le numéro de version change) ; le serveur n'est pas encore utilisé par l'interface. Contrôles automatiques préalables : `npm run quality` (355 tests dont 40 du backend, serveur compilé réellement démarré), `npm run test:browser` et `npm run test:browser:api` (54 contrôles chacun, sans violation de la politique de sécurité du contenu), `npm audit` (0), `npm run package` (paquet extrait et démarré).
+
+**Arrêter tout `npm run dev` en cours**, puis lancer `npm ci` à la racine (nouvelles dépendances).
+
+1. **Application** : `npm run dev` ; l'application est inchangée, l'en-tête affiche « V0.3.2.0 ».
+2. **Serveur en développement** : dans un second terminal, `npm run dev:api` ; ouvrir http://localhost:3000/api/v1/health : `{"status":"ok"}` ; puis http://localhost:5173/api/v1/me (via le frontend) : utilisateur local simulé.
+3. **Application servie par le serveur** (facultatif) : `npm run build`, puis dans PowerShell, à la racine du dépôt : `$env:FRONTEND_DIST = "$PWD\frontend\dist"; npm run start` (chemin absolu) ; ouvrir http://localhost:3000 : application identique (en mode développement, identité simulée).
+4. **Paquet** (facultatif) : `npm run package` ; un ZIP apparaît dans `artifacts/`, et le script affiche « Serveur compilé : OK. ».
+

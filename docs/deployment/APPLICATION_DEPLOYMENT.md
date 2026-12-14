@@ -9,11 +9,11 @@ Scripts proposés : `Build-Package.ps1`, `Deploy-Application.ps1`, `Test-Deploym
 1. `npm ci`, `npm audit`, `npm run quality`, tests navigateur, puis build.
 2. Paquet unique : un ZIP autonome pour Linux, sans lien symbolique de l'espace de travail, contenant :
    - le frontend compilé dans `public/` ;
-   - le backend et `shared` regroupés dans `server/` ;
-   - les dépendances d'exécution compatibles Linux, installées hors regroupement.
-3. Manifeste : application, version du produit, `schemaVersion`, commit Git, date de construction.
+   - `server/server.js` : backend, `shared` et dépendances d'exécution regroupés par Vite (sans `node_modules`) ;
+   - `package.json` (`npm start`).
+3. Manifeste `manifest.json` : application, version du produit, `schemaVersion`, commit Git, copie de travail modifiée ou non (`gitDirty`), date de construction.
 
-Le mode de construction et d'installation reproductible (Vite en mode SSR proposé, installation des dépendances de production) est arrêté en 0.3.2.0, avec le premier code du backend, et vérifié au POC.
+En place depuis 0.3.2.0 : `scripts/Build-Package.ps1` (`npm run package`, Windows PowerShell 5.1 et PowerShell 7 ; script en UTF-8 avec BOM) produit `artifacts/MonPtiSejour-v<version>.zip`, entrées en `/` (lisibles sous Linux), puis l'extrait et démarre réellement son serveur (`-Verify`). Un paquet construit depuis une copie de travail modifiée est signalé (`gitDirty`) : ne déployer qu'un paquet construit depuis un commit. Exécution sous Linux à vérifier au POC ; `Deploy-Application.ps1` et `Test-Deployment.ps1` à venir.
 
 ## Versions (AB14, ADR-054)
 

@@ -19,7 +19,8 @@ Mise à jour : 14 décembre 2026 (arbitrages AB09, AB10, AB12 ; ADR-007, 014, 04
 ## Application
 
 - HTTPS uniquement ; en-têtes de sécurité par Helmet. La politique de sécurité du contenu est adaptée à l'application (styles en ligne des couleurs de plateformes, images) et vérifiée par les tests navigateur.
-- Écritures protégées contre le CSRF par le contrôle de l'en-tête `Origin` et un en-tête personnalisé obligatoire ; pas de CORS entre origines.
+- Écritures protégées contre le CSRF par le contrôle de l'en-tête `Origin` (`PUBLIC_ORIGIN`) et l'en-tête personnalisé obligatoire `x-monptisejour-request: 1` ; pas de CORS entre origines (V0.3.2.0).
+- Politique de sécurité du contenu en place (V0.3.2.0, `backend/src/security.ts`) : `default-src 'self'`, `script-src 'self'`, `style-src 'self' 'unsafe-inline'` (couleurs appliquées en attribut style par React), `img-src 'self' data: blob:` (logo en data URL), `object-src 'none'`, `frame-ancestors 'none'` ; `Referrer-Policy: no-referrer`. Les 54 contrôles navigateur passent sans violation (`npm run test:browser:api`).
 - Validation structurelle par Zod, règles métier par les fonctions partagées ; limites de taille des corps et fichiers (sauvegarde de 10 Mo au plus).
 - Logo : PNG, JPEG ou WebP, 2 Mo au plus (règle actuelle), type vérifié sur le contenu et non sur l'extension.
 - `Cache-Control: no-store` pour toute réponse contenant des données personnelles ou financières, en particulier le téléchargement des sauvegardes.

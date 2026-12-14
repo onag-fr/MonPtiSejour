@@ -48,6 +48,8 @@ Le fichier `.gitattributes` impose LF dans le dépôt et la copie de travail (`*
 | eslint-plugin-react-hooks | 7.1.1 | seules les règles `rules-of-hooks` et `exhaustive-deps` sont activées |
 | Vitest | 5.1.2 | 315 tests (V0.2.9.7, inchangés en V0.3.1.0), dont les 100 assertions historiques migrées (`frontend/src/historical/`) ; configuration unique `vitest.config.ts` à la racine pour tous les paquets |
 | @vitest/coverage-v8 | 5.1.2 | seuil de 90 % par fichier sur les modules métier, validation et persistance (`vitest.config.ts`) |
+| express / helmet / zod | 5.3.0 / 8.3.1 / 4.6.7 | backend (V0.3.2.0), versions exactes, regroupées dans `backend/dist/server.js` |
+| supertest | 7.3.2 | tests d'API du backend (avec @types/supertest 7.2.1, @types/express 5.0.6, @types/node 24.19.5) |
 | axe-core | 4.14.1 | audit d'accessibilité WCAG 2.1 A/AA des 13 pages dans `npm run test:browser` |
 
 La série ESLint 9.x (y compris 9.39.5) est marquée non supportée par npm ; la migration vers ESLint 10 a été testée sans modification de la configuration.
@@ -113,6 +115,18 @@ Ne jamais commiter un lockfile auquel ces entrées manquent.
 ## Stratégie de tests du backend (cible, décisions du 14 décembre 2026)
 
 Applicable au backend à partir de V0.3.2.0 (`docs/architecture/APPLICATION_ARCHITECTURE.md`, ADR-031 et ADR-034).
+
+En place depuis V0.3.2.0 :
+
+```powershell
+npm run dev:api            # backend en développement (port 3000, identité simulée) ; npm run dev redirige /api
+npm run check              # Vitest et couverture (backend compris), types, builds, puis démarrage réel du serveur compilé (smoke)
+npm run test:browser:api   # 54 contrôles navigateur sur le frontend servi par Express (politique de sécurité du contenu)
+npm run openapi            # met à jour backend/openapi/openapi.json (vérifié par un test)
+npm run package            # paquet ZIP dans artifacts/, extrait et démarré pour vérification
+```
+
+Le backend n'a pas encore de persistance : ni dépôt en mémoire, ni Azurite avant V0.3.3.0. Couverture d'au moins 90 % par fichier pour `backend/src` (100 % en V0.3.2.0), hors `server.ts`, vérifié par le test de démarrage. Les scripts PowerShell sont enregistrés en UTF-8 avec BOM : sans BOM, Windows PowerShell 5.1 les lit en Windows-1252 et altère les accents.
 
 | Usage | Persistance | Outil |
 |---|---|---|

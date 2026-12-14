@@ -58,7 +58,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 | ADR-032 | Identité locale simulée | Validée |
 | ADR-033 | Configuration technique séparée | Validée |
 | ADR-034 | Vitest, Supertest et Azurite | Amendée (AB15) |
-| ADR-035 | Paquet déployable unique | Amendée (précision) |
+| ADR-035 | Paquet déployable unique | Amendée (précision ; construction décidée en V0.3.2.0) |
 | ADR-036 | REST JSON | Validée |
 | ADR-037 | Préfixe /api/v1 | Validée |
 | ADR-038 | Erreurs RFC 9457 | Validée |
@@ -249,8 +249,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Contexte** : intitulé ambigu (« Package unique »).
 - **Décision** : un seul ZIP déployable contenant le frontend compilé et le backend compilé. Ce n'est pas un paquet npm unique : le dépôt garde trois paquets (ADR-027).
 - **Justification** : un déploiement atomique de l'application.
-- **Conséquences** : ZIP autonome pour Linux, sans lien symbolique ; code du backend et de `shared` regroupé, dépendances d'exécution hors du regroupement (instrumentation OpenTelemetry, ADR-045).
-- **À vérifier** : construction sous Windows et exécution sous Linux (0.3.1.0 et POC).
+- **Conséquences** : ZIP autonome pour Linux, sans lien symbolique. Construction décidée par le propriétaire le 14 décembre 2026 (V0.3.2.0) : Vite en mode SSR regroupe le backend, `shared` et les dépendances d'exécution (Express, Helmet, Zod) en un seul `server/server.js`, sans `node_modules` ; versions issues du lockfile. Seules les dépendances qui ne supportent pas le regroupement (instrumentation OpenTelemetry, ADR-045) seront installées à part. Paquet : `scripts/Build-Package.ps1` (`npm run package`).
+- **À vérifier** : exécution sous Linux (POC) ; traitement d'OpenTelemetry (POC ou 0.3.6.0).
 
 ## 3. Données et intégrité
 
@@ -496,7 +496,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Contexte** : instrumentation du backend.
 - **Décision** : distribution Azure Monitor OpenTelemetry côté backend uniquement ; pas de SDK dans le frontend.
 - **Justification** : instrumentation standard.
-- **Conséquences** : dépendances d'exécution non regroupées dans le bundle du backend.
+- **Conséquences** : l'instrumentation exige des dépendances non regroupées : exception au regroupement complet du backend (ADR-035), installée à part dans le paquet.
 - **À vérifier** : fonctionnement dans le paquet Linux (POC).
 
 ### ADR-046 — Journaux JSON · Validée

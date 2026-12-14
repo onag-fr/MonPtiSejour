@@ -62,7 +62,7 @@ Erreurs au format RFC 9457 (`application/problem+json`) : `type`, `title`, `stat
 
 ## Sécurité des requêtes (ADR-042)
 
-Écritures : contrôle de l'en-tête `Origin` et en-tête personnalisé obligatoire. Pas de CORS. Limites de taille des corps (JSON, logo, fichier de sauvegarde de 10 Mo au plus, `LIMITS.fileBytes`). Réponses contenant des données personnelles : `Cache-Control: no-store`.
+Écritures : contrôle de l'en-tête `Origin` (liste `PUBLIC_ORIGIN`) et en-tête personnalisé obligatoire `x-monptisejour-request: 1` (sinon `403 CSRF_REJECTED`, V0.3.2.0). Type des erreurs : `urn:monptisejour:problem:<CODE>`. Description exécutable : `backend/openapi/openapi.json`, générée depuis les contrats Zod. Pas de CORS. Limites de taille des corps (JSON, logo, fichier de sauvegarde de 10 Mo au plus, `LIMITS.fileBytes`). Réponses contenant des données personnelles : `Cache-Control: no-store`.
 
 ## À préciser dans l'OpenAPI, lot par lot
 
