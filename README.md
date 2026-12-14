@@ -1,6 +1,6 @@
-# MonPtiSéjour — V0.2.8.1
+# MonPtiSéjour — V0.2.9.7
 
-Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage et données fictives. Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
+Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
 ## Installation locale (Node.js 24.9.0, npm 11.6.0)
 

@@ -97,6 +97,20 @@ Autres mesures de V0.2.9.7 le même jour à 5 000 réservations : chargement 2 4
 
 Historique V0.2.8.0 : neutralité du formatage vérifiée sur le bundle de production (5 séparations de nœuds texte JSX, 26 espaces dans des propriétés personnalisées CSS, aucune différence de logique).
 
+## Stratégie de tests du backend (cible, décisions du 14 décembre 2026)
+
+Applicable à partir de V0.3.1.0 (`docs/architecture/APPLICATION_ARCHITECTURE.md`, ADR-031 et ADR-034) ; les commandes ci-dessus restent valables jusque-là.
+
+| Usage | Persistance | Outil |
+|---|---|---|
+| Tests unitaires (`shared`, services du backend) | Dépôt en mémoire | Vitest, couverture ≥ 90 % par fichier |
+| Tests d'API | Dépôt en mémoire ou Azurite | Supertest |
+| Tests d'intégration (dépôts, concurrence, restauration, reprise) | Azurite | Vitest |
+| Tests navigateur, comparaison des styles, mesures | Express et Azurite (données fictives isolées) | Banc maison actuel (protocole DevTools, axe-core) |
+| Développement et démonstration locaux | Azurite | `dev`, `dev:demo` |
+
+Les tests n'utilisent jamais les ressources Azure de production. Les 315 tests actuels, dont les 100 assertions historiques et les cas financiers réels, sont conservés à l'identique lors du déplacement dans `shared`. Supertest et Azurite sont des dépendances à valider au démarrage des lots concernés.
+
 ## Validation
 
 V0.2.8.0 validée le 5 décembre 2026 (3c22bcc, a350d93). Lots suivants : voir ROADMAP.md.

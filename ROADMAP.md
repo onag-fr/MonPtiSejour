@@ -3,6 +3,8 @@
 ## Situation au 5 décembre 2026
 Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d93). V0.2.8.1 validée (commits 32b8d3d à 5e61851). V0.2.8.2 validée (commits 4c4b420 à b25eaf1). V0.2.8.3 validée (commits 94c062e à 93e33e0). V0.2.8.4 validée (commits fac3383 à fcab0ab). V0.2.8.5 validée (commits 6254ba2 à 802157e). V0.2.8.6 validée (commits fa4b04b à 37619bb) : stabilisation terminée et validée le 2026-12-06. Extension du périmètre décidée le 6 décembre 2026 : tarification et revenus (V0.2.9.x, REVENUE_SPECIFICATION.md) avant le backend 0.3.x. Dépôt Git créé. Aucun calendrier de livraison imposé. Un lot à la fois, sans nouvelles fonctionnalités ni refonte visuelle. Voir AGENTS.md et TECHNICAL_AUDIT.md.
 
+**Mise à jour du 14 décembre 2026** : architecture cible du backend reçue (`docs/`), analysée (`docs/analysis/ANALYSE_0.3.0.md`) et arbitrée par le propriétaire (AB01 à AB18). La roadmap backend proposée (ancien `BACKEND_ROADMAP.md`, supprimé après fusion) est intégrée ci-dessous : ce fichier est la source de vérité unique de la planification. Versions du produit à quatre segments (0.3.0.0, 1.0.0.0), décision AB14.
+
 | Version | Lot | Constats | Statut |
 |---|---|---|---|
 | 0.2.7.10 | Référence fonctionnelle | — | Validée fonctionnellement |
@@ -21,6 +23,242 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.5 | Harmonisation des filtres (listes déroulantes au Calendrier, aux Réservations et aux Revenus) | — | Validée le 2026-12-07 |
 | 0.2.9.6 | Indicateurs et comparaison des plateformes, exports, impression, partage | — | Validée le 2026-12-07 |
 | 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | Réalisée le 2026-12-07, recette en attente |
+| 0.3.0.0 | Analyse, arbitrages et consolidation documentaire du backend | 06 (plan) | Validée le 2026-12-14 (clôture définitive après la recette de 0.2.9.7) |
+| 0.3.1.0 | Restructuration npm Workspaces | — | À démarrer sur accord |
+| 0.3.2.0 | Backend Foundation | 06 | Planifiée |
+| 0.3.2.x | POC Azure | — | Planifiée |
+| 0.3.3.0 | Data Persistence | — | Planifiée |
+| 0.3.4.0 | Reservation Management | — | Planifiée |
+| 0.3.5.0 | Revenues & Assets | — | Planifiée |
+| 0.3.6.0 | Backup, Observability & Privacy | 06 | Planifiée |
+| 0.4.1.0 à 0.4.6.0 | Intégration du frontend et suppression du LocalStorage métier | 06 | Planifiée |
+| 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
+| 1.0.0.0 | General Availability | — | Planifiée |
+
+## Phase backend — 0.3.0.0 à 1.0.0.0
+
+Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md` (arbitrages AB01 à AB22, anciennement A1 à A22), `docs/adr/ARCHITECTURE_DECISIONS.md`, `docs/architecture/`, `docs/deployment/`, `docs/operations/`. Chaque lot est présenté (plan, risques, décisions), réalisé, contrôlé, documenté puis validé par le propriétaire avant le suivant.
+
+**Critères communs à chaque lot de la phase :**
+
+- `npm run quality` réussi, avec une couverture d'au moins 90 % par fichier pour `shared` et les services du backend.
+- Tests navigateur pour tout changement d'interface.
+- Tests d'API (Supertest) et d'intégration (Azurite) dès qu'ils existent.
+- `npm audit` et `npm audit --omit=dev` sans vulnérabilité non traitée.
+- Nouvelles dépendances justifiées et validées avant installation.
+- OpenAPI enrichie.
+- Documentation et ADR mis à jour.
+- Aucune donnée réelle, aucun secret ; aucune ressource Azure créée ou modifiée sans autorisation explicite.
+- Acquis préservés : calculs financiers et fiscaux, leurs tests, les 100 assertions historiques.
+- Clôture : contrôles réellement exécutés consignés, recette du propriétaire, validation explicite.
+
+### 0.2.9.7 — Recette fonctionnelle finale (prérequis, AB01)
+- **Objectif** : valider la phase 0.2.9.x ; voir la section « Lot en cours : V0.2.9.7 ».
+- **Clôture** : recette du propriétaire (RECETTE.md) et clôture de la phase 0.2.9.x. **Prérequis à toute implémentation du backend.**
+
+### 0.3.0.0 — Analyse, arbitrages et consolidation documentaire
+- **Objectif** : confronter l'architecture cible au code, faire arbitrer les écarts, consolider la documentation.
+- **Périmètre** : documents Markdown et `.gitignore` uniquement ; aucun code, aucune dépendance, aucune version, aucune ressource Azure.
+- **Prérequis** : documents d'architecture reçus le 14 décembre 2026.
+- **Livrables** : `docs/analysis/ANALYSE_0.3.0.md`, registre des ADR révisé, documents d'architecture, de déploiement et d'exploitation, documents racine, roadmap fusionnée.
+- **Critères d'acceptation** : arbitrages AB01 à AB22 intégrés ; identifiants renommés (AB) ; rapports d'analyse dans `docs/analysis/` ; aucune incohérence connue non signalée.
+- **Tests** : contrôles de cohérence documentaire (recherche des notions abandonnées, des versions, des tables et des points d'accès) ; `git status` limité aux fichiers Markdown et à `.gitignore`.
+- **Clôture** : validation du propriétaire, puis commit documentaire après sa validation.
+
+### 0.3.1.0 — Restructuration npm Workspaces
+- **Objectif** : organiser le dépôt en `frontend/`, `backend/` et `shared/` sans aucun changement fonctionnel.
+- **Principes impératifs** :
+  - aucun changement fonctionnel ni graphique ;
+  - aucune modification des règles métier ni des calculs financiers ;
+  - aucune modification prématurée des limites fonctionnelles (la limite de 50 versements reste propre au backend, AB21) ;
+  - comportement actuel du LocalStorage et mode démonstration existant préservés ;
+  - tests existants préservés, résultats comparés avant et après la restructuration ;
+  - aucun développement anticipé des fonctionnalités backend : `backend/` reste un paquet vide, sans dépendance. Le backend Express est mis en place en 0.3.2.0.
+- **Périmètre** :
+  - déplacements par `git mv` dans un commit séparé ;
+  - configurations TypeScript, ESLint, Prettier et Vitest, chemins des scripts ;
+  - pureté de `shared` imposée (TypeScript sans DOM ni Node, règle ESLint) ;
+  - versions SemVer des paquets et manifeste de la version du produit (AB14) ;
+  - choix du mode de construction du backend.
+- **Prérequis** : 0.2.9.7 et 0.3.0.0 validées ; accord explicite de démarrage.
+- **Livrables** : arborescence des workspaces, commandes racine, lockfile unique, documentation (PROJECT.md, QUALITE.md, README.md) à jour.
+- **Critères d'acceptation** : interface et comportement inchangés ; même nombre de tests ; couverture maintenue ; `npm ci` depuis le lockfile ; aucune nouvelle dépendance non validée.
+- **Tests** : `npm run quality`, `npm run test:browser` (54/54), `styles:capture` et `styles:compare` (vues identiques), comparaison du bundle avant et après.
+- **Clôture** : validation du propriétaire après une recette navigateur rapide.
+
+### 0.3.2.0 — Backend Foundation
+- **Objectif** : un backend Express exécutable en local, sécurisé, sans persistance métier.
+- **Périmètre** :
+  - configuration technique (refus de démarrer en production si elle est incohérente) ;
+  - identité locale simulée, lecture de l'identité Easy Auth et liste des utilisateurs autorisés (AB10) ;
+  - erreurs RFC 9457 ;
+  - Helmet, contrôle `Origin` et en-tête personnalisé ;
+  - contrats Zod (AB06) ;
+  - journaux JSON filtrés ;
+  - `/health` public minimal (AB12), `/me` ;
+  - service du frontend compilé avec retour sur `index.html`, mandataire Vite ;
+  - OpenAPI initiale ;
+  - paquet ZIP minimal pour le POC.
+- **Prérequis** : 0.3.1.0 validée ; dépendances validées (Express, Zod, Helmet, Supertest).
+- **Livrables** : squelette du backend, OpenAPI initiale, script de paquet minimal.
+- **Critères d'acceptation** : 401 et 403 corrects ; écritures sans `Origin` valide refusées ; `/health` sans aucune information sensible ; démarrage refusé en production avec l'identité simulée.
+- **Tests** : Supertest (authentification, autorisation, CSRF, erreurs, santé), `npm run quality`.
+- **Clôture** : validation du propriétaire.
+
+### 0.3.2.x — POC Azure (AB16, ADR-066)
+- **Objectif** : confirmer les hypothèses techniques avant la persistance.
+- **Périmètre** (LLD.md) :
+  - Node 24 sur App Service Linux B1 ;
+  - Easy Auth fédérée par UAMI, authentification et MFA, réponses 401 ;
+  - déploiement ZIP par Azure CLI avec Entra ;
+  - paquet construit sous Windows exécuté sous Linux ;
+  - VNet Integration et `Microsoft.Storage.Global`, accès aux deux comptes par UAMI ;
+  - disponibilité de France South ;
+  - instrumentation Application Insights.
+- **Prérequis** : 0.3.2.0 validée ; nomenclature fournie par le propriétaire ; autorisation explicite pour chaque création, modification ou suppression de ressource.
+- **Livrables** : compte rendu du POC (résultat de chaque point, écarts, coûts constatés), ADR et LLD.md mis à jour.
+- **Critères d'acceptation** : chaque point est confirmé ou fait l'objet d'une alternative soumise au propriétaire ; aucune donnée réelle ; ressources supprimées à l'issue, sauf décision contraire.
+- **Tests** : tests de fumée manuels documentés (connexion, 401, santé, accès au stockage, refus hors réseau, télémétrie).
+- **Clôture** : validation du propriétaire et décision sur les écarts. Ce n'est pas un environnement de développement permanent.
+
+### 0.3.3.0 — Data Persistence
+- **Objectif** : persistance de la configuration avec les garanties d'intégrité.
+- **Périmètre** :
+  - dépôts Azure Table (Azurite) et mémoire ;
+  - initialisation idempotente (ADR-056) ;
+  - tables `Configuration` et `Planning` (AB03) ;
+  - marqueurs, mutex et transactions (AB08) ;
+  - entité `SYSTEM` avec son ETag, non modifiable par le frontend (AB20, ADR-068) ;
+  - suppression logique des plateformes et options (états Active, Désactivée, Supprimée) et mécanisme complémentaire contre la création concurrente d'une réservation (AB19, ADR-067) ;
+  - points d'accès `/bootstrap`, `/settings`, `/settings/pricing`, `/platforms`, `/options` ;
+  - borne de 50 versements propre au backend, sans modifier la limite du prototype (AB04, AB21) ;
+  - isolation des données d'Azurite (AB15).
+- **Prérequis** : POC concluant ; Azurite validé comme dépendance.
+- **Livrables** : modules `configuration` et `system`, correspondances d'entités, OpenAPI.
+- **Critères d'acceptation** : enregistrement atomique de la rubrique Tarification ; 412 sur une version périmée ; suppression d'une plateforme ou d'une option utilisée refusée, y compris en cas d'écritures concurrentes ; limites de taille et de transaction contrôlées.
+- **Tests** : unitaires avec le dépôt en mémoire ; intégration Azurite avec deux processus concurrents ; initialisation relancée ; entités aux limites.
+- **Clôture** : validation du propriétaire.
+
+### 0.3.4.0 — Reservation Management
+- **Objectif** : gestion complète des réservations côté serveur.
+- **Périmètre** :
+  - création (UUID du client, idempotente), lecture, modification et suppression définitive confirmée (AB02) ;
+  - filtres par statut calculé, période et plateforme ;
+  - chevauchements par transaction avec `SCHEDULE_VERSION` ;
+  - ETag et If-Match ;
+  - invariants, avertissements non bloquants et règles AUD-14 ;
+  - instantané financier, tarification et versements intégrés (AB04).
+- **Prérequis** : 0.3.3.0 validée.
+- **Livrables** : module `reservations`, OpenAPI.
+- **Critères d'acceptation** : aucun chevauchement possible, même en concurrence ; résultats financiers identiques à ceux du frontend ; réservations historiques modifiables selon AUD-14.
+- **Tests** :
+  - conflits concurrents (Azurite) et réservations historiques ;
+  - cas réels Airbnb (201,54 €) et Booking (3,91 € ; 251,51 €) ;
+  - 50 versements à la taille maximale ;
+  - Supertest de tous les codes de réponse.
+- **Clôture** : validation du propriétaire.
+
+### 0.3.5.0 — Revenues & Assets
+- **Objectif** : revenus et logo servis par l'API.
+- **Périmètre** :
+  - `GET /revenues/summary`, `/monthly`, `/platforms`, `/details` (AB07), par les fonctions partagées, en respectant le réglage de suivi des versements ;
+  - logo dans Blob Storage, avec validation du contenu.
+- **Prérequis** : 0.3.4.0 validée.
+- **Livrables** : modules `revenues` et `assets`, OpenAPI.
+- **Critères d'acceptation** : parité exacte avec les calculs actuels du frontend sur un même jeu de données ; aucune table de revenus.
+- **Tests** : tests de parité (mêmes données, mêmes résultats au centime près), formats et tailles de logo invalides.
+- **Clôture** : validation du propriétaire.
+
+### 0.3.6.0 — Backup, Observability & Privacy
+- **Objectif** : sauvegardes, restauration, supervision et anonymisation.
+- **Périmètre** :
+  - sauvegardes planifiées avec rattrapage, cohérence par lecture optimiste ;
+  - validation, import et restauration sous maintenance avec reprise (ADR-043) ;
+  - télémétrie OpenTelemetry et événements de traçabilité (AB09) ;
+  - définition des alertes ;
+  - anonymisation à 24 mois idempotente et reprenable (AB13).
+- **Prérequis** : 0.3.5.0 validée ; règles de conservation validées (AB13) ; dépendances de télémétrie validées.
+- **Livrables** : modules `backups` et `privacy`, procédures BACKUP_RESTORE.md et OPERATIONS_GUIDE.md à jour.
+- **Critères d'acceptation** : restauration interrompue puis reprise sans état partiel ; anonymisation rejouable ; aucune donnée personnelle ni montant dans la télémétrie.
+- **Tests** : restauration, interruption et redémarrage (Azurite), import d'anciennes sauvegardes (formats 1 à 7), filtrage de la télémétrie, ordonnanceur.
+- **Clôture** : validation du propriétaire ; fin du backend local.
+
+### 0.4.1.0 — Client API et gestion des conflits
+- **Objectif** : un client API asynchrone dans le frontend.
+- **Périmètre** :
+  - client `/api/v1` ;
+  - ETag, 412, 409 et avertissements ;
+  - 401 sans perte de saisie (ADR-065) ;
+  - maintenance (503) ;
+  - adaptation de `useAppData` ;
+  - banc de tests navigateur contre Express et Azurite.
+- **Prérequis** : 0.3.6.0 validée.
+- **Critères d'acceptation** : conflits signalés comme aujourd'hui (bandeau) ; aucune perte silencieuse de saisie.
+- **Tests** : tests navigateur (conflit à deux sessions, session expirée simulée, maintenance).
+- **Clôture** : validation du propriétaire.
+
+### 0.4.2.0 — Intégration des paramètres
+- **Périmètre** : les huit rubriques des paramètres sur l'API, enregistrement atomique de la rubrique Tarification, logo.
+- **Prérequis** : 0.4.1.0 validée.
+- **Critères d'acceptation** : écrans identiques (comparaison des styles) ; protection des modifications non enregistrées conservée.
+- **Tests** : tests navigateur des rubriques, comparaison des styles.
+- **Clôture** : validation du propriétaire.
+
+### 0.4.3.0 — Intégration des réservations et du calendrier
+- **Périmètre** : liste et filtres, formulaire, détail, page de tarification et de versements, suppression confirmée, calendrier ; harmonisation de la limite de versements du frontend avec celle du backend (50, AB21).
+- **Prérequis** : 0.4.2.0 validée.
+- **Critères d'acceptation** : parcours inchangés ; chevauchements et conflits signalés par le serveur.
+- **Tests** : tests navigateur des parcours, axe-core, comparaison des styles.
+- **Clôture** : validation du propriétaire.
+
+### 0.4.4.0 — Intégration du tableau de bord et des revenus
+- **Périmètre** : Accueil et Revenus sur l'API ; exports, impression et partage toujours produits dans le navigateur.
+- **Prérequis** : 0.4.3.0 validée.
+- **Critères d'acceptation** : mêmes chiffres qu'avant l'intégration.
+- **Tests** : tests navigateur, parité des exports, mesures de performance.
+- **Clôture** : validation du propriétaire.
+
+### 0.4.5.0 — Intégration des sauvegardes
+- **Périmètre** : interface des sauvegardes du serveur, validation, import et restauration confirmée ; export manuel non chiffré précédé de l'avertissement validé (AB22, ADR-069).
+- **Prérequis** : 0.4.4.0 validée.
+- **Critères d'acceptation** : avertissements métier présentés avant confirmation, comme aujourd'hui ; maintenance visible.
+- **Tests** : tests navigateur de restauration et d'import (formats 1 à 7).
+- **Clôture** : validation du propriétaire.
+
+### 0.4.6.0 — Tests et suppression du LocalStorage métier
+- **Périmètre** :
+  - démonstration via Azurite (données fictives, horloge simulée) ;
+  - `test:browser`, `styles:*` et `perf` contre Express et Azurite ;
+  - retrait du dépôt LocalStorage, de l'écran de récupération local et des copies avant migration ;
+  - purge des données locales sur les appareils, sur action explicite (CONFIDENTIALITE.md).
+- **Prérequis** : 0.4.5.0 validée.
+- **Critères d'acceptation** : aucune donnée métier dans le stockage du navigateur ; recette complète desktop et mobile.
+- **Tests** : suite navigateur complète, axe-core, performances.
+- **Clôture** : validation du propriétaire ; fin de l'intégration.
+
+### 0.9.x — Production Readiness
+- **Périmètre** :
+  - infrastructure de production (INFRASTRUCTURE_DEPLOYMENT.md), avec autorisation explicite ;
+  - scripts PowerShell de paquet, de déploiement et de test ;
+  - recette Azure sans données réelles ;
+  - sécurité ;
+  - sauvegarde, restauration et retour arrière testés ;
+  - exigences de CONFIDENTIALITE.md (contrat de sous-traitance, registre, information des voyageurs).
+- **Critères d'acceptation** : points ouverts de LLD.md résolus ; preuves de clôture d'AUD-06 réunies.
+- **Clôture** : validation du propriétaire.
+
+### 1.0.0.0 — General Availability
+- **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
+- **Clôture** : accord du propriétaire.
+
+## Lot terminé : V0.3.0.0 — analyse et consolidation documentaire du backend
+- [x] Documents d'architecture reçus (2026-12-14) et analysés (`docs/analysis/ANALYSE_0.3.0.md`).
+- [x] Arbitrages AB01 à AB18 rendus par le propriétaire (2026-12-14) et intégrés : registre des ADR, documents d'architecture, de déploiement et d'exploitation, documents racine, roadmap fusionnée.
+- [x] Nouvelles contradictions soumises : AB19 (références entre tables), AB20 (état système), AB21 (sauvegardes au format 7 de plus de 50 versements), AB22 (export manuel non chiffré).
+- [x] Arbitrages AB19 à AB22 rendus par le propriétaire (2026-12-14) et intégrés ; ADR-067 et ADR-068 validées, ADR-069 ajoutée ; contrôle de concurrence de la configuration (ETag global de `CONFIG_VERSION`) validé.
+- [x] Arbitrages renommés A1 à A22 → AB01 à AB22 ; rapports d'analyse déplacés dans `docs/analysis/` ; `BACKEND_ROADMAP.md` et `README-INTEGRATION.md` supprimés après vérification de la reprise de leur contenu.
+- [x] Bilan du lot enregistré (`docs/analysis/ANALYSE_0.3.0.0.md`).
+- [x] Lot validé par le propriétaire le 2026-12-14 ; commit documentaire et push. Clôture définitive de la phase préparatoire après la recette de V0.2.9.7 ; V0.3.1.0 à démarrer sur accord explicite.
 
 ## Évolution V0.2.9.x — Tarification et revenus
 Spécification : REVENUE_SPECIFICATION.md ; décisions A1 à A13 : PROJECT.md. Découpage ajusté par rapport à la spécification : exports livrés avec chaque section (au lieu d'un lot dédié). Révision du 7 décembre 2026 (décision C8, REVENUE_SPECIFICATION.md section 12) : taxe de séjour calculée et commission TTC avancées en V0.2.9.3, avant le menu Revenus, pour que les indicateurs s'appuient sur le modèle définitif ; Revenus et indicateurs décalés en V0.2.9.4 et V0.2.9.5 ; l'ancien lot V0.2.9.5 (taxe automatique) est absorbé par V0.2.9.3.
@@ -214,14 +452,8 @@ Bilan au 6 décembre 2026 (V0.2.8.6) :
 
 Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair, sans authentification) jusqu'au backend ; contraste du texte des bandes Airbnb (3,05:1) accepté ; rendu de milliers de lignes (Accueil et liste à 5 000 réservations ≈ 1,5 s, décision d'interface à prendre si le volume le justifie ; ≈ 50 ms à 100 réservations) ; fenêtre de course de quelques millisecondes entre onglets (contrôle définitif au backend) ; zones tactiles du calendrier entre 24 et 44 px ; avertissement de build React Router ; décision restante sur les personnes ayant accès aux données.
 
-## Après stabilisation (versions indicatives)
-| Version | Phase |
-|---|---|
-| 0.3.x | Architecture et développement backend Azure : choix services, API, identité, autorisation, persistance, isolation et confidentialité |
-| 0.4.x | Intégration frontend/backend, migration et synchronisation multi-appareils |
-| 0.9.x | Préproduction, recette, sécurité, supervision, sauvegarde/restauration |
-| 1.0.0 | Première production, déploiement manuel et validation |
-| Après 1.0 | Retour d'expérience aux Chambres des Secrets ; nouvelles fonctionnalités et commercialisation éventuelle à décider |
+## Après stabilisation
+Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migration », 0.9.x préproduction, 1.0.0 production) est remplacé par la section « Phase backend — 0.3.0.0 à 1.0.0.0 » ci-dessus. Le 14 décembre 2026, il a été modifié sur trois points : aucune migration automatique des données locales (greenfield, AB05), versions à quatre segments (1.0.0.0, AB14) et application strictement mono-hébergement. Après 1.0.0.0 : retour d'expérience aux Chambres des Secrets ; nouvelles fonctionnalités et commercialisation éventuelle à décider.
 
 ## Journal de suivi
 | Date | Événement | Résultat / suite |
@@ -262,5 +494,9 @@ Risques et limites restants, acceptés ou reportés : AUD-06 (données en clair,
 | 2026-12-07 | Suivi des versements facultatif | Question du propriétaire sur les versements ; réglage « Suivre les versements » (E1 à E3), désactivé par défaut, format de données 7, ajouté à V0.2.9.6. 307 tests, 54 contrôles navigateur |
 | 2026-12-07 | Validation 0.2.9.6 | Recette conforme selon le propriétaire (« tout semble bon »). V0.2.9.7 (recette finale) à démarrer sur accord |
 | 2026-12-07 | Réalisation 0.2.9.7 | Plan accepté ; version 0.2.9.7. Restauration des formats 1 à 7 et sécurité des CSV testées, confidentialité revue, performances mesurées (poste instable). 315 tests, 54 contrôles navigateur, 0 vulnérabilité. Recette et validation propriétaire en attente |
+| 2026-12-14 | Architecture cible du backend | Documents reçus (`docs/`), analyse soumise (`docs/analysis/ANALYSE_0.3.0.md`) |
+| 2026-12-14 | Arbitrages AB01 à AB18 et lot 0.3.0.0 | Décisions intégrées à la documentation (ADR, architecture, roadmap fusionnée) ; AB19 à AB22 soumis. Aucun code, aucune dépendance, aucune version ni ressource Azure modifiés ; aucun commit. Validation du propriétaire en attente ; 0.3.1.0 à démarrer sur accord explicite, après la recette de 0.2.9.7 |
+| 2026-12-14 | Arbitrages AB19 à AB22 et finalisation documentaire | Suppression logique (ADR-067), entité `SYSTEM` (ADR-068), borne de 50 versements propre au backend et refus d'import (AB21), export non chiffré avec avertissement (ADR-069) ; contrôle de concurrence validé ; arbitrages renommés AB ; `docs/analysis/` créé ; deux notes temporaires supprimées. Aucun code, aucune dépendance, aucune version ni ressource Azure modifiés ; aucun commit. Clôture soumise à la validation du propriétaire et à la recette de V0.2.9.7 |
+| 2026-12-14 | Validation 0.3.0.0 | Lot documentaire validé par le propriétaire ; commits et push. V0.2.9.7 en attente de recette ; V0.3.1.0 à démarrer sur accord explicite |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

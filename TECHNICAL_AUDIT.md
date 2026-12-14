@@ -87,4 +87,14 @@ AUD-23, AUD-24, AUD-25 : réalisés le 6 décembre 2026 dans V0.2.8.6 (commits f
 
 AUD-06 reste ouvert : il sera clôturé avec le backend, avant toute production.
 
+Plan de clôture d'AUD-06 (14 décembre 2026, lot V0.3.0.0, arbitrages de `docs/analysis/ANALYSE_0.3.0.md`), exigences de CONFIDENTIALITE.md section 5 :
+- Authentification et autorisation : Easy Auth Entra ID, MFA, affectation explicite, liste des identités autorisées (V0.3.2.0, vérifiées au POC V0.3.2.x).
+- Transport et en-têtes : HTTPS, Helmet, protection CSRF (V0.3.2.0).
+- Stockage : Azure Storage en France Central, chiffré au repos, sans clé partagée, accès réseau restreint (POC, puis V0.9.x).
+- Sauvegardes : automatiques en France South, restauration testée (V0.3.6.0, V0.9.x) ; export manuel non chiffré conservé avec avertissement, risque accepté (AB22, ADR-069).
+- Journalisation : traçabilité technique sans donnée personnelle (V0.3.2.0 et V0.3.6.0).
+- Conservation et droits des personnes : anonymisation à 24 mois (V0.3.6.0, règles à valider) ; purge du stockage local (V0.4.6.0).
+- Sous-traitance, registre et information des voyageurs : actions des propriétaires avant V1.0.0.0.
+Preuves de clôture à réunir en V0.9.x. Les identifiants AUD sont inchangés ; les risques propres au backend sont suivis dans les ADR et dans ROADMAP.md.
+
 Pour chaque clôture, ajouter date, commit, tests exécutés et résultat, éventuelles limites et validation utilisateur. Ne pas modifier les identifiants AUD.

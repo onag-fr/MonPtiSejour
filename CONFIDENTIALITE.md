@@ -53,14 +53,14 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 
 | Domaine | Exigence |
 |---|---|
-| Authentification | Compte individuel par propriétaire, authentification multifacteur |
-| Autorisation | Contrôles côté serveur, isolement des données par hébergement |
+| Authentification | Compte individuel par propriétaire, authentification multifacteur (Easy Auth Entra ID, mécanismes Entra gratuits s'ils suffisent ; décision AB10 du 14 décembre 2026) |
+| Autorisation | Contrôles côté serveur : utilisateurs affectés à l'application et liste des identités autorisées vérifiée par le backend, un seul niveau d'autorisation. Application strictement mono-hébergement : l'isolement est celui de l'instance (ADR-021) |
 | Transport | HTTPS uniquement, en-têtes de sécurité |
 | Stockage | Chiffrement au repos ; hébergement Azure dans la région **France Central** (décision des propriétaires) |
-| Sauvegardes | Automatiques, chiffrées, restauration testée ; sauvegardes locales JSON chiffrées ou supprimées au profit du serveur |
-| Journalisation | Accès et modifications journalisés, sans données personnelles dans les journaux techniques |
-| Conservation | **24 mois après le départ** (décision des propriétaires), puis anonymisation automatique des noms, références et notes ; purge des copies avant migration et du stockage local après migration vers le serveur |
-| Droits des personnes | Recherche, export et suppression des données d'un voyageur |
+| Sauvegardes | Automatiques, chiffrées au repos (Azure Storage), compte dédié en France South, restauration testée ; sauvegardes locales JSON chiffrées ou supprimées au profit du serveur. **Amendée le 14 décembre 2026 (AB22, ADR-069)** : l'export manuel JSON reste non chiffré, sans chiffrement applicatif ; avertissement explicite avant le téléchargement (« Ce fichier de sauvegarde peut contenir des données personnelles et financières. Il n'est pas chiffré. Veillez à le conserver dans un emplacement sécurisé et à le supprimer lorsqu'il n'est plus nécessaire. ») ; réponses de téléchargement non mises en cache ; téléchargement tracé |
+| Journalisation | Traçabilité technique dans Application Insights (décision AB09 du 14 décembre 2026) : pour les opérations sensibles, identifiant Entra de l'utilisateur (donnée personnelle pseudonymisée), type d'opération, identifiant technique de la ressource, date et heure, résultat, identifiant de corrélation ; aucun contenu de réservation, nom, montant, jeton ni secret ; rétention 30 jours, sans échantillonnage volontaire. Ni table d'audit, ni interface de consultation, ni historique des modifications |
+| Conservation | **24 mois après le départ** (décision des propriétaires), puis anonymisation automatique des noms, références et notes, idempotente et reprenable (V0.3.6.0, AB13) ; règles détaillées à valider avant implémentation (section 8) ; purge des copies avant migration et du stockage local lors du retrait du LocalStorage métier (V0.4.6.0), la production étant initialisée à vide sans migration automatique (AB05) |
+| Droits des personnes | Recherche, export et suppression des données d'un voyageur ; modalités à préciser avec les règles de conservation (AB13) |
 | Minimisation | Champs strictement nécessaires ; notes libres sans restriction de contenu (décision des propriétaires) |
 | Sous-traitance | Contrat de sous-traitance avec l'hébergeur (Microsoft Azure) ; registre des traitements tenu par les propriétaires |
 | Information | Mention d'information des voyageurs (conditions de réservation directe, règlement intérieur) |
@@ -72,7 +72,10 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 | Durée de conservation | 24 mois après le départ, puis anonymisation des noms, références et notes | 6 décembre 2026 |
 | Contenu des notes libres | Aucune restriction | 6 décembre 2026 |
 | Région d’hébergement | Azure France Central | 6 décembre 2026 |
-| Personnes ayant accès aux données | **À décider** (deux propriétaires, éventuels prestataires de ménage) | — |
+| Personnes ayant accès aux données | Les deux propriétaires uniquement, un seul niveau d'autorisation, sans référentiel applicatif des utilisateurs (AB10) | 14 décembre 2026 |
+| Journalisation | Pas d'audit métier ; traçabilité technique dans Application Insights, 30 jours (AB09) | 14 décembre 2026 |
+| Sauvegardes du serveur | Compte dédié en France South, séparation régionale volontaire (AB11) | 14 décembre 2026 |
+| Export manuel des sauvegardes | Fichier JSON non chiffré conservé, avec avertissement avant le téléchargement ; pas de chiffrement applicatif pour le moment (AB22) | 14 décembre 2026 |
 
 La conservation de 24 mois sera mise en œuvre côté serveur avec le backend (V0.3.x) ; le prototype local ne supprime ni n’anonymise rien automatiquement.
 
@@ -82,3 +85,16 @@ La conservation de 24 mois sera mise en œuvre côté serveur avec le backend (V
 - V0.2.8.5 : installation réelle vide, données de démonstration isolées dans un stockage distinct ; mention dans la rubrique Sauvegarde : le fichier contient des données personnelles non chiffrées.
 - V0.2.9.x : exports de revenus agrégés sans donnée de voyageur ; montants jamais dans le partage (B7) ; limites des données financières à l’import (100 versements par réservation, montants ≤ 1 000 000 €, libellés ≤ 200 caractères, 50 règles de taxe) ; aucune donnée financière fictive dans l’installation réelle.
 - V0.2.9.7 (revue) : contenu des exports vérifié dans le code et par les tests (`sectionExport.test.ts`, `revenueExport.test.ts`) ; restauration des sauvegardes de chaque format (1 à 7) testée de bout en bout (`compatibility.test.ts`). Aucun changement de mesure : AUD-06 reste ouvert jusqu’au backend.
+
+## 8. Cible backend : anonymisation et droits des personnes (à valider, AB13)
+
+Décision du 14 décembre 2026 : traitement d'anonymisation intégré au lot V0.3.6.0, idempotent et repris après une interruption. Points à préciser et à faire valider par les propriétaires **avant** l'implémentation définitive (propositions entre parenthèses) :
+
+- Point de départ du délai de 24 mois (date de départ du séjour, conformément à la décision du 6 décembre 2026).
+- Données anonymisées (nom du voyageur, référence de réservation, notes, mode d'accueil, libellés et motifs des versements).
+- Notes et champs libres (effacés plutôt que filtrés, faute de pouvoir détecter leur contenu).
+- Données conservées (dates, plateforme, composition, options, tarification, versements : nécessaires aux revenus et aux indicateurs, sans nom).
+- Obligations légales de conservation (comptables, fiscales, taxe de séjour) : à vérifier par les propriétaires ; elles peuvent imposer de conserver certains montants plus longtemps, sans identité.
+- Droits des personnes (recherche par nom ou référence, export du détail, suppression ou anonymisation anticipée sur demande).
+- Sauvegardes : une sauvegarde peut contenir pendant sa rétention (12 mois au plus pour les mensuelles) des données d'une réservation anonymisée depuis.
+- Restauration et import : risque de réapparition de données personnelles (anonymisation exécutée immédiatement après toute restauration ou import, avant la levée de la maintenance).
