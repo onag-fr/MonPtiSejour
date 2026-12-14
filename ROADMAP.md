@@ -25,8 +25,8 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.2.9.7 | Recette, sécurité/confidentialité, non-régression, performances, validation | — | Validée le 2026-12-14 |
 | 0.3.0.0 | Analyse, arbitrages et consolidation documentaire du backend | 06 (plan) | Validée le 2026-12-14 |
 | 0.3.1.0 | Restructuration npm Workspaces | — | Validée le 2026-12-14 |
-| 0.3.2.0 | Backend Foundation | 06 | Réalisée le 2026-12-14, recette en attente |
-| 0.3.2.x | POC Azure | — | Planifiée |
+| 0.3.2.0 | Backend Foundation | 06 | Validée le 2026-12-14 |
+| 0.3.2.x | POC Azure | — | Autorisé sur le principe le 2026-12-14 ; plan, nomenclature et autorisation de chaque action Azure à obtenir |
 | 0.3.3.0 | Data Persistence | — | Planifiée |
 | 0.3.4.0 | Reservation Management | — | Planifiée |
 | 0.3.5.0 | Revenues & Assets | — | Planifiée |
@@ -251,14 +251,14 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : V0.3.2.0 — Backend Foundation
+## Lot terminé : V0.3.2.0 — Backend Foundation
 - [x] Plan et décisions validés par le propriétaire le 2026-12-14 : dépendances à versions exactes (express 5.3.0, helmet 8.3.1 plutôt que 9.0.0 publiée le 9 décembre, zod 4.6.7 ; @types/express 5.0.6, @types/node 24.19.5, supertest 7.3.2, @types/supertest 7.2.1), version 0.3.2.0, backend entièrement regroupé par Vite, OpenAPI générée depuis Zod.
 - [x] 1496754 — version 0.3.2.0.
 - [x] bb3eb4d — fondations : configuration validée (identité simulée refusée en production), identité Easy Auth et liste autorisée (401/403 tracé), erreurs RFC 9457, Helmet et politique de sécurité du contenu, CSRF (`Origin` et `x-monptisejour-request`), `no-store`, journaux JSON sans corps ni paramètres d'adresse, `/api/v1/health` et `/api/v1/me`, frontend servi avec retour sur `index.html`, OpenAPI versionnée, `dev:api`, test de démarrage du serveur compilé (inclus dans `npm run check`). Défaut corrigé pendant les tests : chemin journalisé raccourci par Express (relevé désormais à l'arrivée).
 - [x] 3613e92 — redirection `/api` en développement (bundle du frontend identique) ; `test:browser:api` : contrôles navigateur sur le frontend servi par Express, violations de la politique de sécurité du contenu comptées comme erreurs (détection vérifiée par une sonde).
 - [x] da6629e — paquet ZIP minimal (`npm run package`, Windows PowerShell 5.1 et 7) : sans `node_modules`, entrées en `/`, manifeste, démarrage réel du paquet extrait. Défaut corrigé : accents du manifeste altérés par PowerShell 5.1 (script en UTF-8 avec BOM).
 - [x] Contrôles : `npm run quality` (355 tests dont 40 du backend, couverture du backend 100 %, serveur compilé démarré), `npm run test:browser` 54/54 et `npm run test:browser:api` 54/54 sans violation, `npm audit` et `--omit=dev` : 0, `npm run package` vérifié, `npm run dev:api` vérifié (santé et identité simulée).
-- [ ] Recette du propriétaire (RECETTE.md, section V0.3.2.0) et validation du lot.
+- [x] Recette réussie selon le propriétaire (« c'est tout bon ») ; lot validé le 2026-12-14.
 - [ ] POC Azure (V0.3.2.x) : plan, nomenclature des ressources et autorisation explicite du propriétaire avant toute action Azure.
 
 ## Lot terminé : V0.3.1.0 — restructuration npm Workspaces
@@ -523,5 +523,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-14 | Réalisation 0.3.1.0 | Plan validé ; cinq commits poussés, version 0.3.1.0 (manifeste). npm Workspaces (`frontend`, `shared`, `backend` vide), pureté de `shared` imposée ; 315 tests, 54 contrôles navigateur, bundle identique hors version, 0 vulnérabilité ; défaut du lockfile npm contourné et documenté. Recette et validation propriétaire en attente |
 | 2026-12-14 | Validation 0.3.1.0 | Recette conforme selon le propriétaire. V0.3.2.0 (Backend Foundation) autorisée : plan et dépendances soumis avant implémentation |
 | 2026-12-14 | Réalisation 0.3.2.0 | Plan et dépendances validés ; cinq commits poussés, version 0.3.2.0. Backend Express local et sécurisé, sans persistance ; 355 tests (couverture du backend 100 %), 54 contrôles navigateur via `vite preview` et via Express, paquet ZIP vérifié, 0 vulnérabilité. Recette et validation propriétaire en attente ; POC Azure sur autorisation explicite |
+| 2026-12-14 | Validation 0.3.2.0 | Recette conforme selon le propriétaire. POC Azure (0.3.2.x) : plan soumis avant toute action Azure |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
