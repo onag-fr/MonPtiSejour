@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, DEFAULT_LOCAL_USER_ID, loadConfig } from './config';
 
 const OWNER = '11111111-2222-4333-8444-555555555555';
+const UAMI = '99999999-8888-4777-8666-555555555555';
 const prod = {
   NODE_ENV: 'production',
   ALLOWED_USER_OBJECT_IDS: OWNER,
   PUBLIC_ORIGIN: 'https://monptisejour.example',
+  STORAGE_ACCOUNT_DATA: 'stmonptisejour',
+  AZURE_CLIENT_ID: UAMI,
 };
 const issues = (env: Record<string, string>) => {
   try {
@@ -29,6 +32,7 @@ describe('configuration technique (ADR-033)', () => {
       publicOrigins: ['http://localhost:5173', 'http://localhost:3000'],
       frontendDist: null,
       logLevel: 'debug',
+      storage: { kind: 'memory' },
     });
   });
 
@@ -45,6 +49,57 @@ describe('configuration technique (ADR-033)', () => {
     expect(c.port).toBe(8080);
     expect(c.frontendDist).toBe('/srv/public');
     expect(c.logLevel).toBe('info');
+    expect(c.storage).toEqual({
+      kind: 'azure',
+      tablePrefix: '',
+      dataAccount: 'stmonptisejour',
+      managedIdentityClientId: UAMI,
+    });
+  });
+
+  it('stockage hors production : Azurite avec préfixe de tables, Azure avec préfixe', () => {
+    expect(loadConfig({ STORAGE_BACKEND: 'azurite', TABLE_PREFIX: 'dev' }).storage).toEqual({
+      kind: 'azurite',
+      tablePrefix: 'dev',
+    });
+    expect(loadConfig({ STORAGE_BACKEND: 'azurite' }).storage).toEqual({
+      kind: 'azurite',
+      tablePrefix: '',
+    });
+    expect(
+      loadConfig({
+        STORAGE_BACKEND: 'azure',
+        TABLE_PREFIX: 't1',
+        STORAGE_ACCOUNT_DATA: 'staccount',
+        AZURE_CLIENT_ID: UAMI,
+      }).storage,
+    ).toEqual({
+      kind: 'azure',
+      tablePrefix: 't1',
+      dataAccount: 'staccount',
+      managedIdentityClientId: UAMI,
+    });
+  });
+
+  it('stockage en production : Azure uniquement, sans préfixe, compte et identité exigés', () => {
+    expect(issues({ ...prod, STORAGE_BACKEND: 'azurite' })).toEqual([
+      'STORAGE_BACKEND=azurite interdit en production (Azure Storage uniquement)',
+    ]);
+    expect(issues({ ...prod, STORAGE_BACKEND: 'memory' })).toContain(
+      'STORAGE_BACKEND=memory interdit en production (Azure Storage uniquement)',
+    );
+    expect(issues({ ...prod, TABLE_PREFIX: 'dev' })).toEqual([
+      'TABLE_PREFIX interdit en production',
+    ]);
+    expect(issues({ ...prod, STORAGE_ACCOUNT_DATA: 'Nom-Invalide', AZURE_CLIENT_ID: 'x' })).toEqual(
+      [
+        'STORAGE_ACCOUNT_DATA : nom de compte de stockage invalide ou absent',
+        'AZURE_CLIENT_ID doit être le GUID de l’identité managée de données',
+      ],
+    );
+    expect(issues({ STORAGE_BACKEND: 'azurite', TABLE_PREFIX: '1-Mauvais' })).toEqual([
+      'TABLE_PREFIX : lettres minuscules et chiffres, 20 caractères au plus',
+    ]);
   });
 
   it('valeurs explicites du mode local', () => {
@@ -67,7 +122,9 @@ describe('configuration technique (ADR-033)', () => {
   });
 
   it('exige les identités autorisées et l’origine publique', () => {
-    expect(issues({ NODE_ENV: 'production' })).toEqual([
+    expect(
+      issues({ NODE_ENV: 'production', STORAGE_ACCOUNT_DATA: 'staccount', AZURE_CLIENT_ID: UAMI }),
+    ).toEqual([
       'ALLOWED_USER_OBJECT_IDS est obligatoire',
       'PUBLIC_ORIGIN est obligatoire en production',
     ]);

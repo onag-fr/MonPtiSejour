@@ -1,0 +1,135 @@
+/**
+ * Modèle de la configuration côté serveur (V0.3.3.0, DATA_MODEL.md, AB03, AB19, AB20) : paramètres
+ * (une entité), plateformes et options (une entité chacune, état technique Active, Désactivée ou
+ * Supprimée), marqueur de version et entité technique SYSTEM. Les règles et valeurs initiales sont
+ * celles de `shared` (AB06) : le backend reconstitue l'objet `Settings` du frontend pour les valider.
+ */
+import {
+  type AccommodationOption,
+  defaults,
+  type PlatformConfig,
+  type Settings,
+} from '@monptisejour/shared/settings';
+
+/** Version du schéma des entités du serveur : prolonge les formats de données 1 à 7 (ADR-025). */
+export const STORAGE_SCHEMA_VERSION = 8;
+
+/** État technique d'une plateforme ou d'une option (ADR-067). */
+export type ItemState = 'active' | 'disabled' | 'deleted';
+export const ITEM_STATES: readonly ItemState[] = ['active', 'disabled', 'deleted'];
+
+/** Plafond technique des plateformes et options, éléments supprimés compris (décision D2). */
+export const MAX_STORED_ITEMS = 500;
+
+export type Timestamps = { createdAt: string; updatedAt: string };
+
+/** Paramètres de l'entité SETTINGS : `Settings` sans plateformes, options ni logo (Blob Storage). */
+export type SettingsRecord = Omit<Settings, 'platforms' | 'options' | 'logo'> & {
+  /** Type du logo stocké dans Blob Storage (V0.3.5.0) ; null : aucun logo. */
+  logoContentType: string | null;
+} & Timestamps;
+
+export type PlatformRecord = Omit<PlatformConfig, 'active'> & {
+  state: ItemState;
+  position: number;
+} & Timestamps;
+
+export type OptionRecord = Omit<AccommodationOption, 'active'> & {
+  state: ItemState;
+  position: number;
+} & Timestamps;
+
+/** Entité technique SYSTEM (ADR-068) : jamais modifiable par le frontend, jamais restaurée. */
+export type SystemRecord = {
+  schemaVersion: number;
+  /** Mode maintenance persistant ; null : inactif. */
+  maintenance: { reason: string; since: string } | null;
+  updatedAt: string;
+};
+
+export type ConfigurationSnapshot = {
+  /** Version de la configuration (compteur du marqueur CONFIG_VERSION, exposé au client). */
+  version: number;
+  /** ETag interne du marqueur, jamais exposé (décision D3). */
+  markerEtag: string;
+  settings: SettingsRecord;
+  /** Toutes les plateformes, supprimées comprises, par position. */
+  platforms: PlatformRecord[];
+  options: OptionRecord[];
+  system: SystemRecord;
+};
+
+/** État technique correspondant au booléen `active` du frontend. */
+export const stateOf = (active: boolean): ItemState => (active ? 'active' : 'disabled');
+
+const visible = <T extends { state: ItemState }>(items: T[]) =>
+  items.filter((i) => i.state !== 'deleted');
+
+/** Plateforme au format du frontend (`active` : état Active). */
+export function toPlatformConfig(p: PlatformRecord): PlatformConfig {
+  const out: PlatformConfig = {
+    id: p.id,
+    name: p.name,
+    color: p.color,
+    active: p.state === 'active',
+    commissionRateBp: p.commissionRateBp,
+    commissionVatBp: p.commissionVatBp,
+    taxCollector: p.taxCollector,
+  };
+  if (p.managementUrl) out.managementUrl = p.managementUrl;
+  return out;
+}
+
+export const toOption = (o: OptionRecord): AccommodationOption => ({
+  id: o.id,
+  name: o.name,
+  active: o.state === 'active',
+});
+
+/** Paramètres publics, sans les horodatages techniques. */
+export function publicSettings(s: SettingsRecord) {
+  const { createdAt: _c, updatedAt: _u, ...rest } = s;
+  return rest;
+}
+
+/**
+ * Objet `Settings` du frontend reconstitué (éléments supprimés exclus, logo vide) : validé par
+ * `validSettings` de `shared`, sans réimplémenter les règles.
+ */
+export function toSettings(
+  settings: SettingsRecord,
+  platforms: PlatformRecord[],
+  options: OptionRecord[],
+): Settings {
+  const s = publicSettings(settings);
+  const { logoContentType: _logo, ...rest } = s;
+  return {
+    ...rest,
+    logo: '',
+    platforms: visible(platforms).map(toPlatformConfig),
+    options: visible(options).map(toOption),
+  };
+}
+
+/** Valeurs initiales (ADR-056) : paramètres et plateformes prédéfinies de `shared`, aucune option. */
+export function initialConfiguration(now: string) {
+  const {
+    platforms,
+    options: _options,
+    logo: _logo,
+    ...settings
+  } = structuredClone(defaults) as Settings;
+  return {
+    settings: { ...settings, logoContentType: null, createdAt: now, updatedAt: now },
+    platforms: platforms.map(
+      ({ active, ...p }, position): PlatformRecord => ({
+        ...p,
+        state: stateOf(active),
+        position,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    ),
+    system: { schemaVersion: STORAGE_SCHEMA_VERSION, maintenance: null, updatedAt: now },
+  };
+}

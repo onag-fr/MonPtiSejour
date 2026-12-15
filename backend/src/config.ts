@@ -1,13 +1,24 @@
 /**
  * Configuration technique du backend (ADR-033) : variables d'environnement, validées au
  * démarrage. Les paramètres métier ne sont pas ici (table Configuration, V0.3.3.0). Démarrage
- * refusé si la configuration est incohérente, en particulier l'identité simulée en production
- * (ADR-032).
+ * refusé si la configuration est incohérente, en particulier l'identité simulée (ADR-032) ou un
+ * stockage autre qu'Azure en production (ADR-031).
  */
 import { z } from 'zod';
 
 export type AuthMode = 'easyauth' | 'local';
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+/**
+ * Stockage (V0.3.3.0, AB15) : mémoire (par défaut hors production, tests), Azurite (développement
+ * et tests d'intégration) ou Azure Storage par identité managée (seul admis en production). Le
+ * préfixe de tables isole les données de développement, de démonstration et de test ; il est
+ * interdit en production.
+ */
+export type StorageConfig =
+  | { kind: 'memory' }
+  | { kind: 'azurite'; tablePrefix: string }
+  | { kind: 'azure'; tablePrefix: string; dataAccount: string; managedIdentityClientId: string };
 
 export type Config = {
   env: 'production' | 'development' | 'test';
@@ -22,6 +33,7 @@ export type Config = {
   /** Dossier du frontend compilé servi par Express ; null : non servi (développement). */
   frontendDist: string | null;
   logLevel: LogLevel;
+  storage: StorageConfig;
 };
 
 export class ConfigError extends Error {
@@ -34,6 +46,8 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Identité simulée par défaut en développement : jamais un identifiant réel. */
 export const DEFAULT_LOCAL_USER_ID = '00000000-0000-4000-8000-000000000001';
 const DEV_ORIGINS = ['http://localhost:5173', 'http://localhost:3000'];
+const STORAGE_ACCOUNT = /^[a-z0-9]{3,24}$/;
+const TABLE_PREFIX = /^[a-z][a-z0-9]{0,19}$/;
 
 const list = (v: string | undefined) =>
   (v ?? '')
@@ -51,6 +65,10 @@ const schema = z.object({
   PUBLIC_ORIGIN: z.string().optional(),
   FRONTEND_DIST: z.string().optional(),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional(),
+  STORAGE_BACKEND: z.enum(['memory', 'azurite', 'azure']).optional(),
+  TABLE_PREFIX: z.string().optional(),
+  STORAGE_ACCOUNT_DATA: z.string().optional(),
+  AZURE_CLIENT_ID: z.string().optional(),
 });
 
 /** Lit et valide la configuration ; lève une ConfigError détaillée si elle est incohérente. */
@@ -94,6 +112,24 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     if (!valid) issues.push(`PUBLIC_ORIGIN invalide : ${o.slice(0, 100)}`);
   }
 
+  const kind = e.STORAGE_BACKEND ?? (production ? 'azure' : 'memory');
+  const tablePrefix = e.TABLE_PREFIX ?? '';
+  if (production && kind !== 'azure')
+    issues.push(`STORAGE_BACKEND=${kind} interdit en production (Azure Storage uniquement)`);
+  if (production && tablePrefix) issues.push('TABLE_PREFIX interdit en production');
+  if (tablePrefix && !TABLE_PREFIX.test(tablePrefix))
+    issues.push('TABLE_PREFIX : lettres minuscules et chiffres, 20 caractères au plus');
+  let storage: StorageConfig;
+  if (kind === 'azure') {
+    const dataAccount = e.STORAGE_ACCOUNT_DATA ?? '';
+    const managedIdentityClientId = e.AZURE_CLIENT_ID ?? '';
+    if (!STORAGE_ACCOUNT.test(dataAccount))
+      issues.push('STORAGE_ACCOUNT_DATA : nom de compte de stockage invalide ou absent');
+    if (!GUID.test(managedIdentityClientId))
+      issues.push('AZURE_CLIENT_ID doit être le GUID de l’identité managée de données');
+    storage = { kind, tablePrefix, dataAccount, managedIdentityClientId };
+  } else storage = kind === 'azurite' ? { kind, tablePrefix } : { kind };
+
   if (issues.length) throw new ConfigError(issues);
   return {
     env: e.NODE_ENV,
@@ -104,5 +140,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     publicOrigins,
     frontendDist: e.FRONTEND_DIST || null,
     logLevel: e.LOG_LEVEL ?? (production ? 'info' : 'debug'),
+    storage,
   };
 }

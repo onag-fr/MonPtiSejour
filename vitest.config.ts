@@ -4,8 +4,10 @@ import { defineConfig } from 'vitest/config';
 // L'interface (composants, pages) est couverte par les tests navigateur (npm run test:browser).
 // Une seule configuration pour tous les espaces de travail (V0.3.1.0). backend/src/server.ts
 // (point d'entrée, écoute réseau) est vérifié par le test de démarrage du serveur compilé.
+// Depuis V0.3.3.0, Azurite (en mémoire, 127.0.0.1) est démarré pour les tests d'intégration.
 export default defineConfig({
   test: {
+    globalSetup: ['backend/scripts/vitest-azurite.mjs'],
     coverage: {
       provider: 'v8',
       include: [
@@ -36,6 +38,15 @@ export default defineConfig({
         'backend/src/app.ts',
         'backend/src/openapi.ts',
         'backend/src/telemetry.ts',
+        'backend/src/persistence.ts',
+        'backend/src/storage/partitionStore.ts',
+        'backend/src/storage/memoryPartition.ts',
+        'backend/src/storage/azurePartition.ts',
+        'backend/src/storage/mutex.ts',
+        'backend/src/configuration/model.ts',
+        'backend/src/configuration/entities.ts',
+        'backend/src/configuration/repository.ts',
+        'backend/src/planning/repository.ts',
       ],
       reporter: ['text', 'html'],
       // Seuil appliqué à chaque fichier, pas seulement en moyenne.

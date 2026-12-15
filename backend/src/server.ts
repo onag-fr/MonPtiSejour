@@ -5,7 +5,8 @@
  * backend/scripts/smoke-test.mjs (hors couverture des tests unitaires).
  *
  * La télémétrie démarre avant le chargement de l'application (import dynamique), pour que
- * l'instrumentation des requêtes HTTP soit en place.
+ * l'instrumentation des requêtes HTTP soit en place. Le stockage s'initialise en arrière-plan
+ * (V0.3.3.0) : le serveur écoute aussitôt, la santé répond 503 jusqu'à la fin de l'initialisation.
  */
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +24,10 @@ try {
   const logger = createLogger(config.logLevel);
   const telemetry = await startTelemetry(env);
   const { createApp } = await import('./app');
-  const app = createApp({ config, logger });
+  const { createPersistence, initializeWithRetry } = await import('./persistence');
+  const persistence = createPersistence(config.storage);
+  const app = createApp({ config, logger, persistence });
+  void initializeWithRetry(persistence, logger);
   app.listen(config.port, () =>
     logger.info('started', {
       version: manifest.version,
@@ -33,6 +37,7 @@ try {
       frontend: !!config.frontendDist,
       telemetry,
       httpInstrumented: isHttpInstrumented(),
+      storage: config.storage.kind,
     }),
   );
 } catch (err) {

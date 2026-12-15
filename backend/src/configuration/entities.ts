@@ -1,0 +1,207 @@
+/**
+ * Correspondance entre le modèle de la configuration et les entités de la table Configuration,
+ * partition CONFIGURATION (DATA_MODEL.md) : propriétés plates, structures en JSON, valeur nulle
+ * non stockée, `schemaVersion` et horodatages techniques sur chaque entité. Une entité illisible
+ * (écrite hors de l'application) lève une erreur plutôt que d'être interprétée.
+ */
+import type { TaxCollector, TouristTaxRule } from '@monptisejour/shared/finance';
+import type { EntityProperties, EntityValue } from '../storage/partitionStore';
+import {
+  ITEM_STATES,
+  type ItemState,
+  type OptionRecord,
+  type PlatformRecord,
+  type SettingsRecord,
+  STORAGE_SCHEMA_VERSION,
+  type SystemRecord,
+} from './model';
+
+export const CONFIGURATION_TABLE = 'Configuration';
+export const CONFIGURATION_PARTITION = 'CONFIGURATION';
+export const SETTINGS_KEY = 'SETTINGS';
+export const CONFIG_VERSION_KEY = 'CONFIG_VERSION';
+export const SYSTEM_KEY = 'SYSTEM';
+export const PLATFORM_PREFIX = 'PLATFORM_';
+export const OPTION_PREFIX = 'OPTION_';
+
+type Props = Record<string, EntityValue>;
+
+export class EntityFormatError extends Error {
+  constructor(rowKey: string, property: string) {
+    super(`Entité ${rowKey} illisible : ${property}`);
+  }
+}
+
+const str = (rowKey: string, p: Props, k: string): string => {
+  if (typeof p[k] !== 'string') throw new EntityFormatError(rowKey, k);
+  return p[k] as string;
+};
+const num = (rowKey: string, p: Props, k: string): number => {
+  if (typeof p[k] !== 'number') throw new EntityFormatError(rowKey, k);
+  return p[k] as number;
+};
+const optNum = (rowKey: string, p: Props, k: string): number | null =>
+  p[k] === undefined ? null : num(rowKey, p, k);
+const bool = (rowKey: string, p: Props, k: string): boolean => {
+  if (typeof p[k] !== 'boolean') throw new EntityFormatError(rowKey, k);
+  return p[k] as boolean;
+};
+const state = (rowKey: string, p: Props): ItemState => {
+  const v = p.state;
+  if (!ITEM_STATES.includes(v as ItemState)) throw new EntityFormatError(rowKey, 'state');
+  return v as ItemState;
+};
+const collector = (rowKey: string, p: Props): TaxCollector | null => {
+  const v = p.taxCollector;
+  if (v === undefined) return null;
+  if (v !== 'platform' && v !== 'host') throw new EntityFormatError(rowKey, 'taxCollector');
+  return v;
+};
+const nn = <T>(v: T | null) => (v === null ? undefined : v);
+
+export function settingsToEntity(s: SettingsRecord): EntityProperties {
+  return {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    appName: s.appName,
+    propertyName: s.propertyName,
+    capacity: s.capacity,
+    adults: s.adults,
+    children: s.children,
+    babies: s.babies,
+    vehicles: s.vehicles,
+    minNights: s.minNights,
+    arrival: s.arrival,
+    departure: s.departure,
+    prep: s.prep,
+    primary: s.primary,
+    nav: s.nav,
+    pricing_weekdayNightCents: nn(s.pricing.weekdayNightCents),
+    pricing_weekendNightCents: nn(s.pricing.weekendNightCents),
+    pricing_cleaningCents: nn(s.pricing.cleaningCents),
+    touristTaxRulesJson: JSON.stringify(s.touristTaxRules),
+    trackPayments: s.trackPayments,
+    logoContentType: nn(s.logoContentType),
+    createdAt: s.createdAt,
+    updatedAt: s.updatedAt,
+  };
+}
+
+export function settingsFromEntity(p: Props): SettingsRecord {
+  const k = SETTINGS_KEY;
+  let rules: TouristTaxRule[];
+  try {
+    rules = JSON.parse(str(k, p, 'touristTaxRulesJson')) as TouristTaxRule[];
+  } catch {
+    throw new EntityFormatError(k, 'touristTaxRulesJson');
+  }
+  return {
+    appName: str(k, p, 'appName'),
+    propertyName: str(k, p, 'propertyName'),
+    capacity: num(k, p, 'capacity'),
+    adults: num(k, p, 'adults'),
+    children: num(k, p, 'children'),
+    babies: num(k, p, 'babies'),
+    vehicles: num(k, p, 'vehicles'),
+    minNights: num(k, p, 'minNights'),
+    arrival: str(k, p, 'arrival'),
+    departure: str(k, p, 'departure'),
+    prep: num(k, p, 'prep'),
+    primary: str(k, p, 'primary'),
+    nav: str(k, p, 'nav'),
+    pricing: {
+      weekdayNightCents: optNum(k, p, 'pricing_weekdayNightCents'),
+      weekendNightCents: optNum(k, p, 'pricing_weekendNightCents'),
+      cleaningCents: optNum(k, p, 'pricing_cleaningCents'),
+    },
+    touristTaxRules: rules,
+    trackPayments: bool(k, p, 'trackPayments'),
+    logoContentType: p.logoContentType === undefined ? null : str(k, p, 'logoContentType'),
+    createdAt: str(k, p, 'createdAt'),
+    updatedAt: str(k, p, 'updatedAt'),
+  };
+}
+
+export function platformToEntity(r: PlatformRecord): EntityProperties {
+  return {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    id: r.id,
+    name: r.name,
+    color: r.color,
+    state: r.state,
+    managementUrl: r.managementUrl || undefined,
+    commissionRateBp: nn(r.commissionRateBp),
+    commissionVatBp: nn(r.commissionVatBp),
+    taxCollector: nn(r.taxCollector),
+    position: r.position,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+export function platformFromEntity(rowKey: string, p: Props): PlatformRecord {
+  const r: PlatformRecord = {
+    id: str(rowKey, p, 'id'),
+    name: str(rowKey, p, 'name'),
+    color: str(rowKey, p, 'color'),
+    state: state(rowKey, p),
+    commissionRateBp: optNum(rowKey, p, 'commissionRateBp'),
+    commissionVatBp: optNum(rowKey, p, 'commissionVatBp'),
+    taxCollector: collector(rowKey, p),
+    position: num(rowKey, p, 'position'),
+    createdAt: str(rowKey, p, 'createdAt'),
+    updatedAt: str(rowKey, p, 'updatedAt'),
+  };
+  if (p.managementUrl !== undefined) r.managementUrl = str(rowKey, p, 'managementUrl');
+  return r;
+}
+
+export function optionToEntity(r: OptionRecord): EntityProperties {
+  return {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    id: r.id,
+    name: r.name,
+    state: r.state,
+    position: r.position,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+export function optionFromEntity(rowKey: string, p: Props): OptionRecord {
+  return {
+    id: str(rowKey, p, 'id'),
+    name: str(rowKey, p, 'name'),
+    state: state(rowKey, p),
+    position: num(rowKey, p, 'position'),
+    createdAt: str(rowKey, p, 'createdAt'),
+    updatedAt: str(rowKey, p, 'updatedAt'),
+  };
+}
+
+export function systemToEntity(s: SystemRecord): EntityProperties {
+  return {
+    schemaVersion: s.schemaVersion,
+    maintenanceEnabled: !!s.maintenance,
+    maintenanceReason: s.maintenance?.reason,
+    maintenanceSince: s.maintenance?.since,
+    updatedAt: s.updatedAt,
+  };
+}
+
+export function systemFromEntity(p: Props): SystemRecord {
+  const k = SYSTEM_KEY;
+  return {
+    schemaVersion: num(k, p, 'schemaVersion'),
+    maintenance: bool(k, p, 'maintenanceEnabled')
+      ? { reason: str(k, p, 'maintenanceReason'), since: str(k, p, 'maintenanceSince') }
+      : null,
+    updatedAt: str(k, p, 'updatedAt'),
+  };
+}
+
+export const markerToEntity = (version: number, updatedAt: string): EntityProperties => ({
+  version,
+  updatedAt,
+});
+
+export const markerVersion = (p: Props) => num(CONFIG_VERSION_KEY, p, 'version');

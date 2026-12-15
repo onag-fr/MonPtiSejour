@@ -24,6 +24,9 @@ function setup(env: Record<string, string> = {}, routers: express.Router[] = [])
     NODE_ENV: 'production',
     ALLOWED_USER_OBJECT_IDS: OWNER,
     PUBLIC_ORIGIN: ORIGIN,
+    // Configuration de production complète ; aucune persistance n'est créée par ces tests.
+    STORAGE_ACCOUNT_DATA: 'stmonptisejour',
+    AZURE_CLIENT_ID: '99999999-8888-4777-8666-555555555555',
     ...env,
   });
   return { app: createApp({ config, logger, routers }), lines };

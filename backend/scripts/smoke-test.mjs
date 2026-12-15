@@ -1,12 +1,15 @@
 // Test de démarrage du serveur compilé (V0.3.2.0) : vérifie que le regroupement par Vite
-// (Express, Helmet, Zod) fonctionne réellement sous Node, en configuration de production
-// (Easy Auth simulé par les en-têtes), et que l'identité simulée est refusée en production.
+// (Express, Helmet, Zod, SDK Azure Table) fonctionne réellement sous Node, avec Easy Auth simulé
+// par les en-têtes et le stockage Azurite (V0.3.3.0 : tables initialisées), et que l'identité
+// simulée ou un stockage autre qu'Azure sont refusés en production.
 // Usage : node scripts/smoke-test.mjs [--server <server.js>] [--public <dossier du frontend>]
 // Par défaut : dist/server.js et ../frontend/dist (npm run build au préalable). Le paquet ZIP
 // est vérifié avec --server <paquet>/server/server.js (frontend public/ détecté automatiquement).
+import { TableClient } from '@azure/data-tables';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ensureAzurite } from './azurite-process.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -49,12 +52,34 @@ check(
 );
 if (code === 'délai') refused.proc.kill();
 
-// 2. Configuration de production : santé, authentification, en-têtes, frontend.
-const prod = start({
+// 1 bis. Stockage autre qu'Azure refusé en production (Azurite, mémoire).
+const noAzure = start({
   NODE_ENV: 'production',
   PORT: String(PORT),
   ALLOWED_USER_OBJECT_IDS: OWNER,
   PUBLIC_ORIGIN: 'https://monptisejour.example',
+  STORAGE_BACKEND: 'azurite',
+});
+const noAzureCode = await Promise.race([noAzure.exited, sleep(10000).then(() => 'délai')]);
+check(
+  noAzureCode === 1 && noAzure.output().includes('interdit en production'),
+  'démarrage refusé en production avec Azurite',
+);
+if (noAzureCode === 'délai') noAzure.proc.kill();
+
+// Azurite en mémoire (ou instance existante), tables isolées par un préfixe propre au test.
+const stopAzurite = await ensureAzurite();
+const TABLE_PREFIX = `smoke${Date.now().toString(36)}`;
+
+// 2. Easy Auth et Azurite : santé (stockage initialisé), authentification, en-têtes, frontend.
+const prod = start({
+  NODE_ENV: 'test',
+  AUTH_MODE: 'easyauth',
+  PORT: String(PORT),
+  ALLOWED_USER_OBJECT_IDS: OWNER,
+  PUBLIC_ORIGIN: 'https://monptisejour.example',
+  STORAGE_BACKEND: 'azurite',
+  TABLE_PREFIX,
   ...(publicDir ? { FRONTEND_DIST: resolve(publicDir) } : {}),
 });
 let ready = false;
@@ -65,7 +90,10 @@ for (let i = 0; i < 50 && !ready; i++) {
     () => false,
   );
 }
-check(ready && prod.output().includes('"message":"started"'), 'serveur compilé démarré');
+check(
+  ready && prod.output().includes('"message":"started"') && prod.output().includes('storage_ready'),
+  'serveur compilé démarré, stockage Azurite initialisé',
+);
 try {
   const health = await fetch(`${base}/api/v1/health`);
   check(
@@ -96,12 +124,20 @@ try {
 } finally {
   prod.proc.kill();
   await prod.exited;
+  for (const table of ['Configuration', 'Planning'])
+    await TableClient.fromConnectionString('UseDevelopmentStorage=true', TABLE_PREFIX + table, {
+      allowInsecureConnection: true,
+    })
+      .deleteTable()
+      .catch(() => {});
+  await stopAzurite();
 }
 
 // 3. Télémétrie activée (valeurs fictives, aucun appel à Azure) : la distribution Azure Monitor
 // (externe, node_modules) se charge réellement.
 const extended = start({
-  NODE_ENV: 'production',
+  NODE_ENV: 'test',
+  AUTH_MODE: 'easyauth',
   PORT: String(PORT),
   ALLOWED_USER_OBJECT_IDS: OWNER,
   PUBLIC_ORIGIN: 'https://monptisejour.example',

@@ -9,6 +9,7 @@ import type { Config } from './config';
 import type { Health, Me } from './contracts';
 import { authenticate, type User } from './identity';
 import { requestLogging, type Logger } from './logger';
+import type { Persistence } from './persistence';
 import { apiNotFound, errorHandler } from './problem';
 import { csrfProtection, noStore, securityHeaders } from './security';
 
@@ -18,11 +19,13 @@ export const JSON_BODY_LIMIT = '1mb';
 export type AppOptions = {
   config: Config;
   logger: Logger;
+  /** Persistance (V0.3.3.0) ; absente : santé toujours disponible (tests sans stockage). */
+  persistence?: Persistence;
   /** Routes authentifiées supplémentaires (modules des lots suivants, tests). */
   routers?: Router[];
 };
 
-export function createApp({ config, logger, routers = [] }: AppOptions) {
+export function createApp({ config, logger, persistence, routers = [] }: AppOptions) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestLogging(logger));
@@ -32,8 +35,9 @@ export function createApp({ config, logger, routers = [] }: AppOptions) {
   api.use(noStore);
   // Santé publique minimale, exclue d'Easy Auth (AB12) : aucune information.
   api.get('/health', (_req, res) => {
-    const body: Health = { status: 'ok' };
-    res.json(body);
+    const ready = !persistence || persistence.isReady();
+    const body: Health = { status: ready ? 'ok' : 'unavailable' };
+    res.status(ready ? 200 : 503).json(body);
   });
   api.use(authenticate(config, logger));
   api.use(csrfProtection(config));

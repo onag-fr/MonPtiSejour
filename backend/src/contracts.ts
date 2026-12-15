@@ -15,7 +15,8 @@ export const ProblemSchema = z.object({
 });
 
 /** Santé publique minimale (AB12) : aucun détail. */
-export const HealthSchema = z.object({ status: z.literal('ok') });
+/** Santé publique minimale (AB12) : `unavailable` (503) tant que le stockage n'est pas prêt. */
+export const HealthSchema = z.object({ status: z.enum(['ok', 'unavailable']) });
 
 /** Utilisateur courant : identifiant d'objet Entra ID et nom affiché. */
 export const MeSchema = z.object({ objectId: z.string(), name: z.string() });

@@ -1,0 +1,176 @@
+/**
+ * Dépôt de la configuration (V0.3.3.0, ADR-018, ADR-020, ADR-056, ADR-061, ADR-068) sur une
+ * partition de table (mémoire ou Azure). Toute modification est une transaction de la partition
+ * CONFIGURATION incluant la mise à jour conditionnelle (ETag) du marqueur CONFIG_VERSION, dont le
+ * compteur est la version exposée au client.
+ */
+import {
+  type PartitionStore,
+  StorageConflictError,
+  type TransactionOperation,
+} from '../storage/partitionStore';
+import {
+  CONFIG_VERSION_KEY,
+  markerToEntity,
+  markerVersion,
+  OPTION_PREFIX,
+  optionFromEntity,
+  optionToEntity,
+  PLATFORM_PREFIX,
+  platformFromEntity,
+  platformToEntity,
+  SETTINGS_KEY,
+  settingsFromEntity,
+  settingsToEntity,
+  SYSTEM_KEY,
+  systemFromEntity,
+  systemToEntity,
+} from './entities';
+import {
+  type ConfigurationSnapshot,
+  initialConfiguration,
+  type OptionRecord,
+  type PlatformRecord,
+  type SettingsRecord,
+  type SystemRecord,
+} from './model';
+
+/** Stockage non initialisé (entités de base absentes). */
+export class NotInitializedError extends Error {
+  constructor() {
+    super('Configuration non initialisée');
+  }
+}
+
+/** La version de configuration a changé depuis la lecture (aucune écriture effectuée). */
+export class VersionConflictError extends Error {
+  constructor() {
+    super('Version de configuration périmée');
+  }
+}
+
+export type ConfigurationChange = {
+  /** Instantané sur lequel repose la modification (ETag du marqueur, version). */
+  base: Pick<ConfigurationSnapshot, 'markerEtag' | 'version'>;
+  settings?: SettingsRecord;
+  platforms?: { record: PlatformRecord; create: boolean }[];
+  options?: { record: OptionRecord; create: boolean }[];
+  updatedAt: string;
+};
+
+const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+
+export class ConfigurationRepository {
+  constructor(private readonly store: PartitionStore) {}
+
+  /** Initialisation idempotente : relançable sans risque, y compris par deux processus. */
+  async initialize(now: string) {
+    await this.store.ensureTable();
+    const initial = initialConfiguration(now);
+    if (!(await this.store.get(SYSTEM_KEY)))
+      await this.ignoreExisting([
+        { kind: 'create', rowKey: SYSTEM_KEY, properties: systemToEntity(initial.system) },
+      ]);
+    if (!(await this.store.get(CONFIG_VERSION_KEY)))
+      await this.ignoreExisting([
+        { kind: 'create', rowKey: SETTINGS_KEY, properties: settingsToEntity(initial.settings) },
+        ...initial.platforms.map(
+          (p): TransactionOperation => ({
+            kind: 'create',
+            rowKey: PLATFORM_PREFIX + p.id,
+            properties: platformToEntity(p),
+          }),
+        ),
+        { kind: 'create', rowKey: CONFIG_VERSION_KEY, properties: markerToEntity(1, now) },
+      ]);
+  }
+
+  private async ignoreExisting(operations: TransactionOperation[]) {
+    try {
+      await this.store.transact(operations);
+    } catch (err) {
+      if (!(err instanceof StorageConflictError && err.reason === 'exists')) throw err;
+    }
+  }
+
+  async read(): Promise<ConfigurationSnapshot> {
+    const entities = await this.store.list();
+    const row = (key: string) => entities.find((e) => e.rowKey === key);
+    const marker = row(CONFIG_VERSION_KEY);
+    const settings = row(SETTINGS_KEY);
+    const system = row(SYSTEM_KEY);
+    if (!marker || !settings || !system) throw new NotInitializedError();
+    return {
+      version: markerVersion(marker.properties),
+      markerEtag: marker.etag,
+      settings: settingsFromEntity(settings.properties),
+      platforms: entities
+        .filter((e) => e.rowKey.startsWith(PLATFORM_PREFIX))
+        .map((e) => platformFromEntity(e.rowKey, e.properties))
+        .sort(byPosition),
+      options: entities
+        .filter((e) => e.rowKey.startsWith(OPTION_PREFIX))
+        .map((e) => optionFromEntity(e.rowKey, e.properties))
+        .sort(byPosition),
+      system: systemFromEntity(system.properties),
+    };
+  }
+
+  /** Enregistre une modification et renvoie la nouvelle version ; lève VersionConflictError. */
+  async commit(change: ConfigurationChange): Promise<number> {
+    const version = change.base.version + 1;
+    const operations: TransactionOperation[] = [];
+    if (change.settings)
+      operations.push({
+        kind: 'replace',
+        rowKey: SETTINGS_KEY,
+        properties: settingsToEntity(change.settings),
+      });
+    for (const { record, create } of change.platforms ?? [])
+      operations.push({
+        kind: create ? 'create' : 'replace',
+        rowKey: PLATFORM_PREFIX + record.id,
+        properties: platformToEntity(record),
+      });
+    for (const { record, create } of change.options ?? [])
+      operations.push({
+        kind: create ? 'create' : 'replace',
+        rowKey: OPTION_PREFIX + record.id,
+        properties: optionToEntity(record),
+      });
+    operations.push({
+      kind: 'replace',
+      rowKey: CONFIG_VERSION_KEY,
+      properties: markerToEntity(version, change.updatedAt),
+      etag: change.base.markerEtag,
+    });
+    try {
+      await this.store.transact(operations);
+    } catch (err) {
+      if (err instanceof StorageConflictError) throw new VersionConflictError();
+      throw err;
+    }
+    return version;
+  }
+
+  /**
+   * Écrit l'entité SYSTEM (maintenance, V0.3.6.0 ; tests). Jamais exposé au frontend (ADR-068).
+   * La mise à jour du marqueur fait échouer toute écriture de configuration lancée avant.
+   */
+  async writeSystem(system: SystemRecord, base: ConfigurationChange['base']) {
+    try {
+      await this.store.transact([
+        { kind: 'replace', rowKey: SYSTEM_KEY, properties: systemToEntity(system) },
+        {
+          kind: 'replace',
+          rowKey: CONFIG_VERSION_KEY,
+          properties: markerToEntity(base.version + 1, system.updatedAt),
+          etag: base.markerEtag,
+        },
+      ]);
+    } catch (err) {
+      if (err instanceof StorageConflictError) throw new VersionConflictError();
+      throw err;
+    }
+  }
+}

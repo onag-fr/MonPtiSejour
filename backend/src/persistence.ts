@@ -1,0 +1,76 @@
+/**
+ * Persistance du backend (V0.3.3.0) : dépôts de configuration et de planning selon la
+ * configuration du stockage (mémoire, Azurite ou Azure), initialisation idempotente (ADR-056)
+ * relancée jusqu'au succès. Tant qu'elle n'a pas abouti, la santé et les points d'accès qui
+ * lisent les données répondent 503 (AB12).
+ */
+import type { StorageConfig } from './config';
+import { CONFIGURATION_PARTITION, CONFIGURATION_TABLE } from './configuration/entities';
+import { ConfigurationRepository } from './configuration/repository';
+import type { Logger } from './logger';
+import { PLANNING_PARTITION, PLANNING_TABLE, PlanningRepository } from './planning/repository';
+import { AzurePartition, createTableClient } from './storage/azurePartition';
+import { MemoryPartition } from './storage/memoryPartition';
+import type { PartitionStore } from './storage/partitionStore';
+
+export type Persistence = {
+  configuration: ConfigurationRepository;
+  planning: PlanningRepository;
+  /** Vrai une fois l'initialisation réussie. */
+  isReady(): boolean;
+  /** Initialise le stockage (idempotent) et marque la persistance prête. */
+  initialize(now?: () => Date): Promise<void>;
+};
+
+export function createPersistence(storage: StorageConfig): Persistence {
+  const partition = (table: string, key: string): PartitionStore =>
+    storage.kind === 'memory'
+      ? new MemoryPartition(key)
+      : new AzurePartition(createTableClient(storage, table), key);
+  const configuration = new ConfigurationRepository(
+    partition(CONFIGURATION_TABLE, CONFIGURATION_PARTITION),
+  );
+  const planning = new PlanningRepository(partition(PLANNING_TABLE, PLANNING_PARTITION));
+  let ready = false;
+  return {
+    configuration,
+    planning,
+    isReady: () => ready,
+    async initialize(now = () => new Date()) {
+      const at = now().toISOString();
+      await configuration.initialize(at);
+      await planning.initialize(at);
+      ready = true;
+    },
+  };
+}
+
+const errorCode = (err: unknown) =>
+  typeof err === 'object' && err !== null && 'code' in err
+    ? String((err as { code?: unknown }).code).slice(0, 64)
+    : err instanceof Error
+      ? err.name
+      : 'inconnue';
+
+/**
+ * Initialisation en arrière-plan avec nouvelles tentatives espacées (1 s à 30 s). Les journaux ne
+ * portent que le code d'erreur, jamais de détail du stockage (AB09).
+ */
+export async function initializeWithRetry(
+  persistence: Persistence,
+  logger: Logger,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  maxAttempts = Infinity,
+) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await persistence.initialize();
+      logger.info('storage_ready', { attempt });
+      return true;
+    } catch (err) {
+      logger.warn('storage_init_failed', { attempt, error: errorCode(err) });
+      if (attempt < maxAttempts) await wait(Math.min(30_000, 1000 * 2 ** (attempt - 1)));
+    }
+  }
+  return false;
+}

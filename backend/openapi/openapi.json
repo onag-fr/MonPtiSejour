@@ -117,7 +117,10 @@
         "properties": {
           "status": {
             "type": "string",
-            "const": "ok"
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
           }
         },
         "required": [
