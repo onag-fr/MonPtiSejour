@@ -114,8 +114,8 @@ Coût : plan B1 facturé à l'heure (environ 12 € HT par mois au prorata) ; st
 
 1. ~~Validation de ce compte rendu et décisions 5.1 à 5.3~~ (15 décembre 2026, section 8).
 2. ~~Mise à jour des ADR concernées et de LLD.md selon les décisions~~ (15 décembre 2026).
-3. Retrait de la route de diagnostic (`pocDiagnostics.ts`, `azureStorageProbe.ts`, configuration `POC_DIAGNOSTICS`), commit séparé.
-4. Suppression des ressources du groupe `sbx-poc-icm-amo-002` et de l'inscription d'application, chacune autorisée ; relevé du coût réel.
+3. ~~Retrait de la route de diagnostic (`pocDiagnostics.ts`, `azureStorageProbe.ts`, configuration `POC_DIAGNOSTICS`), commit séparé~~ (15 décembre 2026, 6d53a18).
+4. ~~Suppression des ressources du groupe `sbx-poc-icm-amo-002` et de l'inscription d'application, chacune autorisée ; relevé du coût réel~~ (15 décembre 2026 : groupe supprimé avec toutes ses ressources, à la demande du propriétaire ; espace Log Analytics supprimé définitivement ; inscription d'application supprimée, récupérable 30 jours ; coût constaté d'environ 0,13 € HT avant suppression, relevé partiel).
 
 ## 8. Décisions du propriétaire (15 décembre 2026)
 

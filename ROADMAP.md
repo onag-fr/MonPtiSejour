@@ -26,7 +26,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.3.0.0 | Analyse, arbitrages et consolidation documentaire du backend | 06 (plan) | Validée le 2026-12-14 |
 | 0.3.1.0 | Restructuration npm Workspaces | — | Validée le 2026-12-14 |
 | 0.3.2.0 | Backend Foundation | 06 | Validée le 2026-12-14 |
-| 0.3.2.x | POC Azure | — | En cours : plan validé le 2026-12-14, phase 0 (code) réalisée ; chaque phase Azure sur autorisation |
+| 0.3.2.x | POC Azure | — | Réalisé le 2026-12-14, décisions le 2026-12-15, ressources supprimées ; validation du propriétaire en attente |
 | 0.3.3.0 | Data Persistence | — | Planifiée |
 | 0.3.4.0 | Reservation Management | — | Planifiée |
 | 0.3.5.0 | Revenues & Assets | — | Planifiée |
@@ -268,7 +268,8 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Compte rendu soumis au propriétaire : `docs/analysis/POC_0.3.2.x.md` (décisions demandées : 401 sur `/api` et ADR-065, région des sauvegardes et ADR-009, provisionnement par Azure CLI et ADR-051) ; référence ajoutée dans LLD.md.
 - [x] Décisions du propriétaire (15 décembre 2026) : options recommandées retenues (Easy Auth en « anonyme autorisé » et redirection des pages par le backend en 0.4.1.0 ; France South à vérifier sur l'abonnement de production, repli North Europe ; Azure CLI autorisée) ; déploiement par un compte de service dédié, jamais par un compte personnel ; règles créées automatiquement par Application Insights acceptées. ADR-005, 007, 008, 009, 013, 014, 045, 051, 052, 065 et 066, LLD.md, INFRASTRUCTURE_DEPLOYMENT.md, APPLICATION_DEPLOYMENT.md et PROJECT.md mis à jour.
 - [x] Route de diagnostic retirée du code le 2026-12-15 (`pocDiagnostics.ts`, `azureStorageProbe.ts`, configuration `POC_DIAGNOSTICS`, six tests associés : 364 tests) ; dépendances Azure conservées pour V0.3.3.0 (décision du propriétaire). La Web App du POC exécute encore l'ancien paquet jusqu'à sa suppression.
-- [ ] Clôture : suppression des ressources et de l'inscription d'application avec l'accord du propriétaire (coût réel relevé).
+- [x] Clôture, autorisée par le propriétaire le 2026-12-15 : espace Log Analytics supprimé définitivement, inscription d'application `sbx-fc-app-mps-001` supprimée (récupérable 30 jours dans Entra), groupe `sbx-poc-icm-amo-002` et toutes ses ressources supprimés ; absence vérifiée. Coût constaté avant suppression : environ 0,13 € HT (App Service 0,12 €), relevé partiel en raison du délai de facturation.
+- [ ] Validation du lot par le propriétaire.
 
 ## Lot terminé : V0.3.2.0 — Backend Foundation
 - [x] Plan et décisions validés par le propriétaire le 2026-12-14 : dépendances à versions exactes (express 5.3.0, helmet 8.3.1 plutôt que 9.0.0 publiée le 9 décembre, zod 4.6.7 ; @types/express 5.0.6, @types/node 24.19.5, supertest 7.3.2, @types/supertest 7.2.1), version 0.3.2.0, backend entièrement regroupé par Vite, OpenAPI générée depuis Zod.
@@ -543,5 +544,7 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-14 | Validation 0.3.1.0 | Recette conforme selon le propriétaire. V0.3.2.0 (Backend Foundation) autorisée : plan et dépendances soumis avant implémentation |
 | 2026-12-14 | Réalisation 0.3.2.0 | Plan et dépendances validés ; cinq commits poussés, version 0.3.2.0. Backend Express local et sécurisé, sans persistance ; 355 tests (couverture du backend 100 %), 54 contrôles navigateur via `vite preview` et via Express, paquet ZIP vérifié, 0 vulnérabilité. Recette et validation propriétaire en attente ; POC Azure sur autorisation explicite |
 | 2026-12-14 | Validation 0.3.2.0 | Recette conforme selon le propriétaire. POC Azure (0.3.2.x) : plan soumis avant toute action Azure |
+| 2026-12-14 | Réalisation du POC Azure (0.3.2.x) | Phases 1 à 6 autorisées une à une ; quotas App Service et région de sauvegarde contournés ; défaut de télémétrie corrigé (c391aa9) ; compte rendu `docs/analysis/POC_0.3.2.x.md` |
+| 2026-12-15 | Décisions issues du POC et clôture | Easy Auth en « anonyme autorisé » (0.4.1.0), France South à vérifier (repli North Europe), Azure CLI autorisée, compte de service de déploiement ; ADR mises à jour ; route de diagnostic retirée ; ressources, groupe et inscription d'application supprimés. Validation du lot en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
