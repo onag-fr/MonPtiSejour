@@ -8,9 +8,44 @@ describe('description OpenAPI (ADR-040)', () => {
   it('OpenAPI 3.1, version du produit, routes du lot', () => {
     expect(doc.openapi).toBe('3.1.0');
     expect(doc.info.version).toBe(manifest.version);
-    expect(Object.keys(doc.paths)).toEqual(['/health', '/me']);
+    expect(Object.keys(doc.paths)).toEqual([
+      '/health',
+      '/me',
+      '/bootstrap',
+      '/settings',
+      '/settings/pricing',
+      '/platforms',
+      '/platforms/{id}',
+      '/options',
+      '/options/{id}',
+    ]);
     expect(doc.paths['/health'].get.security).toEqual([]);
-    expect(Object.keys(doc.components.schemas)).toEqual(['Problem', 'Health', 'Me']);
+    expect(Object.keys(doc.components.schemas)).toEqual([
+      'Problem',
+      'Health',
+      'Me',
+      'Bootstrap',
+      'GeneralSettings',
+      'SettingsResponse',
+      'PricingUpdate',
+      'PricingResponse',
+      'PlatformCreate',
+      'PlatformUpdate',
+      'PlatformResponse',
+      'OptionCreate',
+      'OptionUpdate',
+      'OptionResponse',
+    ]);
+    // Toute écriture de configuration exige If-Match (ADR-039).
+    for (const [path, item] of Object.entries(doc.paths))
+      for (const [method, op] of Object.entries(
+        item as Record<string, { parameters?: { name: string }[] }>,
+      ))
+        if (method !== 'get')
+          expect(
+            op.parameters?.some((p) => p.name === 'If-Match'),
+            `${method} ${path}`,
+          ).toBe(true);
   });
 
   it('fichier versionné à jour (mise à jour : npm run openapi)', async () => {

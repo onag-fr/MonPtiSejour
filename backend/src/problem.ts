@@ -13,7 +13,10 @@ const TITLES: Record<number, string> = {
   401: 'Authentification requise',
   403: 'Accès refusé',
   404: 'Ressource introuvable',
+  409: 'Conflit',
+  412: 'Version périmée',
   413: 'Contenu trop volumineux',
+  428: 'Version requise',
   500: 'Erreur interne',
   503: 'Service indisponible',
 };

@@ -5,7 +5,10 @@
 import express, { type Router } from 'express';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import manifest from '../../version.json';
 import type { Config } from './config';
+import { configurationRouter } from './configuration/routes';
+import { ConfigurationService } from './configuration/service';
 import type { Health, Me } from './contracts';
 import { authenticate, type User } from './identity';
 import { requestLogging, type Logger } from './logger';
@@ -47,6 +50,17 @@ export function createApp({ config, logger, persistence, routers = [] }: AppOpti
     const body: Me = { objectId: user.objectId, name: user.name };
     res.json(body);
   });
+  if (persistence)
+    api.use(
+      configurationRouter(
+        new ConfigurationService({
+          configuration: persistence.configuration,
+          planning: persistence.planning,
+          productVersion: manifest.version,
+        }),
+        persistence,
+      ),
+    );
   routers.forEach((r) => api.use(r));
   api.use(apiNotFound);
   app.use('/api/v1', api);

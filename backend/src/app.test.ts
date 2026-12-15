@@ -44,6 +44,9 @@ function testRouter() {
   r.get('/string', () => {
     throw 'chaîne';
   });
+  r.get('/teapot', () => {
+    throw new HttpProblem(418, 'TEAPOT');
+  });
   r.get('/conflict', () => {
     throw new HttpProblem(409, 'OVERLAP', 'Chevauchement avec une autre réservation');
   });
@@ -214,14 +217,17 @@ describe('erreurs (RFC 9457, ADR-038)', () => {
     expect(lines).toContainEqual(expect.objectContaining({ errorName: 'string' }));
   });
 
-  it('problème métier : code, titre générique et détail', async () => {
+  it('problème métier : code, titre et détail ; titre générique pour un statut sans titre', async () => {
     const res = await request(app).get('/api/v1/conflict').set(asOwner);
     expect(res.status).toBe(409);
     expect(res.body).toMatchObject({
       code: 'OVERLAP',
-      title: 'Erreur',
+      title: 'Conflit',
       detail: 'Chevauchement avec une autre réservation',
     });
+    const other = await request(app).get('/api/v1/teapot').set(asOwner);
+    expect(other.status).toBe(418);
+    expect(other.body).toMatchObject({ code: 'TEAPOT', title: 'Erreur' });
   });
 
   it('erreur après le début de la réponse : laissée à Express (connexion interrompue)', async () => {

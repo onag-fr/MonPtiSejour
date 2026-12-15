@@ -5,7 +5,22 @@
  */
 import { z } from 'zod';
 import manifest from '../../version.json';
-import { HealthSchema, MeSchema, ProblemSchema } from './contracts';
+import {
+  BootstrapSchema,
+  GeneralSettingsSchema,
+  HealthSchema,
+  MeSchema,
+  OptionCreateSchema,
+  OptionResponseSchema,
+  OptionUpdateSchema,
+  PlatformCreateSchema,
+  PlatformResponseSchema,
+  PlatformUpdateSchema,
+  PricingResponseSchema,
+  PricingUpdateSchema,
+  ProblemSchema,
+  SettingsResponseSchema,
+} from './contracts';
 import { CLIENT_HEADER } from './security';
 
 const schema = (s: z.ZodType) => z.toJSONSchema(s, { target: 'draft-2020-12' });
@@ -21,6 +36,38 @@ const json = (description: string, name: string) => ({
 const authErrors = {
   '401': problem('Session absente ou expirée (UNAUTHENTICATED)'),
   '403': problem('Utilisateur non autorisé (FORBIDDEN)'),
+};
+const unavailable = {
+  '503': problem('Stockage non initialisé (SERVICE_UNAVAILABLE) ou maintenance (MAINTENANCE)'),
+};
+const etag = {
+  ETag: { description: 'Version de la configuration, "<n>"', schema: { type: 'string' } },
+};
+const versioned = (description: string, name: string) => ({
+  ...json(description, name),
+  headers: etag,
+});
+const body = (name: string) => ({
+  required: true,
+  content: { 'application/json': { schema: ref(name) } },
+});
+const ifMatch = {
+  name: 'If-Match',
+  in: 'header',
+  required: true,
+  description: 'Version de la configuration lue, "<n>" (pas de joker)',
+  schema: { type: 'string' },
+};
+const idPath = { name: 'id', in: 'path', required: true, schema: { type: 'string' } };
+/** Erreurs communes des écritures de configuration (V0.3.3.0, ADR-039). */
+const writeErrors = {
+  '400': problem(
+    'Corps invalide (VALIDATION_ERROR), règle métier (INVALID_SETTINGS), If-Match mal formé (INVALID_IF_MATCH)',
+  ),
+  ...authErrors,
+  '412': problem('Version périmée (PRECONDITION_FAILED)'),
+  '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
+  ...unavailable,
 };
 
 export function buildOpenApiDocument() {
@@ -40,13 +87,125 @@ export function buildOpenApiDocument() {
         get: {
           summary: 'Santé publique minimale (sans authentification)',
           security: [],
-          responses: { '200': json('Service disponible', 'Health') },
+          responses: {
+            '200': json('Service disponible', 'Health'),
+            '503': json('Stockage pas encore initialisé (status: unavailable)', 'Health'),
+          },
         },
       },
       '/me': {
         get: {
           summary: 'Utilisateur courant',
           responses: { '200': json('Utilisateur authentifié et autorisé', 'Me'), ...authErrors },
+        },
+      },
+      '/bootstrap': {
+        get: {
+          summary: 'Démarrage du frontend : configuration sans réservations (ADR-041)',
+          responses: {
+            '200': versioned('Configuration, utilisateur, version, horloge', 'Bootstrap'),
+            ...authErrors,
+            ...unavailable,
+          },
+        },
+      },
+      '/settings': {
+        get: {
+          summary: 'Paramètres de l’hébergement (entité SETTINGS)',
+          responses: {
+            '200': versioned('Paramètres et version', 'SettingsResponse'),
+            ...authErrors,
+            ...unavailable,
+          },
+        },
+        put: {
+          summary: 'Paramètres généraux (rubriques hors Tarification)',
+          parameters: [ifMatch],
+          requestBody: body('GeneralSettings'),
+          responses: {
+            '200': versioned('Paramètres enregistrés', 'SettingsResponse'),
+            ...writeErrors,
+          },
+        },
+      },
+      '/settings/pricing': {
+        put: {
+          summary: 'Rubrique Tarification en une transaction (tarifs, taxe, suivi, taux)',
+          parameters: [ifMatch],
+          requestBody: body('PricingUpdate'),
+          responses: {
+            '200': versioned('Tarification enregistrée', 'PricingResponse'),
+            '404': problem('Plateforme inconnue ou supprimée (NOT_FOUND)'),
+            ...writeErrors,
+          },
+        },
+      },
+      '/platforms': {
+        post: {
+          summary: 'Création d’une plateforme (identifiant fourni par le client)',
+          parameters: [ifMatch],
+          requestBody: body('PlatformCreate'),
+          responses: {
+            '201': versioned('Plateforme créée', 'PlatformResponse'),
+            '409': problem('Identifiant existant (ALREADY_EXISTS) ou limite (LIMIT_REACHED)'),
+            ...writeErrors,
+          },
+        },
+      },
+      '/platforms/{id}': {
+        put: {
+          summary: 'Modification d’une plateforme (hors taux : rubrique Tarification)',
+          parameters: [idPath, ifMatch],
+          requestBody: body('PlatformUpdate'),
+          responses: {
+            '200': versioned('Plateforme enregistrée', 'PlatformResponse'),
+            '404': problem('Plateforme inconnue ou supprimée (NOT_FOUND)'),
+            ...writeErrors,
+          },
+        },
+        delete: {
+          summary: 'Suppression logique (ADR-067) ; refusée si la plateforme est utilisée',
+          parameters: [idPath, ifMatch],
+          responses: {
+            '204': { description: 'Plateforme supprimée', headers: etag },
+            '404': problem('Plateforme inconnue ou supprimée (NOT_FOUND)'),
+            '409': problem('Plateforme utilisée par une réservation (IN_USE)'),
+            ...writeErrors,
+          },
+        },
+      },
+      '/options': {
+        post: {
+          summary: 'Création d’une option de l’hébergement',
+          parameters: [ifMatch],
+          requestBody: body('OptionCreate'),
+          responses: {
+            '201': versioned('Option créée', 'OptionResponse'),
+            '409': problem('Identifiant existant (ALREADY_EXISTS) ou limite (LIMIT_REACHED)'),
+            ...writeErrors,
+          },
+        },
+      },
+      '/options/{id}': {
+        put: {
+          summary: 'Modification d’une option',
+          parameters: [idPath, ifMatch],
+          requestBody: body('OptionUpdate'),
+          responses: {
+            '200': versioned('Option enregistrée', 'OptionResponse'),
+            '404': problem('Option inconnue ou supprimée (NOT_FOUND)'),
+            ...writeErrors,
+          },
+        },
+        delete: {
+          summary: 'Suppression logique (ADR-067) ; refusée si l’option est utilisée',
+          parameters: [idPath, ifMatch],
+          responses: {
+            '204': { description: 'Option supprimée', headers: etag },
+            '404': problem('Option inconnue ou supprimée (NOT_FOUND)'),
+            '409': problem('Option utilisée par une réservation (IN_USE)'),
+            ...writeErrors,
+          },
         },
       },
     },
@@ -63,6 +222,17 @@ export function buildOpenApiDocument() {
         Problem: schema(ProblemSchema),
         Health: schema(HealthSchema),
         Me: schema(MeSchema),
+        Bootstrap: schema(BootstrapSchema),
+        GeneralSettings: schema(GeneralSettingsSchema),
+        SettingsResponse: schema(SettingsResponseSchema),
+        PricingUpdate: schema(PricingUpdateSchema),
+        PricingResponse: schema(PricingResponseSchema),
+        PlatformCreate: schema(PlatformCreateSchema),
+        PlatformUpdate: schema(PlatformUpdateSchema),
+        PlatformResponse: schema(PlatformResponseSchema),
+        OptionCreate: schema(OptionCreateSchema),
+        OptionUpdate: schema(OptionUpdateSchema),
+        OptionResponse: schema(OptionResponseSchema),
       },
     },
     security: [{ easyAuth: [] }],

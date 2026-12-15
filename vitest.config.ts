@@ -46,6 +46,8 @@ export default defineConfig({
         'backend/src/configuration/model.ts',
         'backend/src/configuration/entities.ts',
         'backend/src/configuration/repository.ts',
+        'backend/src/configuration/service.ts',
+        'backend/src/configuration/routes.ts',
         'backend/src/planning/repository.ts',
       ],
       reporter: ['text', 'html'],
