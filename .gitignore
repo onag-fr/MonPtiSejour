@@ -7,3 +7,5 @@ coverage/
 *.zip
 /MonPtiSejour-Architecture/
 artifacts/
+# Données locales d'Azurite (npm run azurite), fictives uniquement
+/.azurite/

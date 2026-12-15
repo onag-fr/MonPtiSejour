@@ -12,6 +12,7 @@
     "dev": "npm run dev --workspace=frontend",
     "dev:demo": "npm run dev:demo --workspace=frontend",
     "dev:api": "npm run dev --workspace=backend",
+    "azurite": "npm run azurite --workspace=backend",
     "build": "npm run build --workspaces --if-present",
     "start": "npm run start --workspace=backend",
     "preview": "npm run preview --workspace=frontend",

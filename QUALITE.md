@@ -124,6 +124,7 @@ npm run check              # Vitest et couverture (backend compris), types, buil
 npm run test:browser:api   # 54 contrôles navigateur sur le frontend servi par Express (politique de sécurité du contenu)
 npm run openapi            # met à jour backend/openapi/openapi.json (vérifié par un test)
 npm run package            # paquet ZIP dans artifacts/, extrait et démarré pour vérification
+npm run azurite            # V0.3.3.0 : Azurite persistant (tables) sur 127.0.0.1:10002, données dans .azurite/
 ```
 
 Le backend n'a pas encore de persistance : ni dépôt en mémoire, ni Azurite avant V0.3.3.0. Couverture d'au moins 90 % par fichier pour `backend/src` (100 % en V0.3.2.0), hors `server.ts`, vérifié par le test de démarrage. Les scripts PowerShell sont enregistrés en UTF-8 avec BOM : sans BOM, Windows PowerShell 5.1 les lit en Windows-1252 et altère les accents.
@@ -143,6 +144,12 @@ Les tests n'utilisent jamais les ressources Azure de production. Les 315 tests a
 `npm audit` signale 2 vulnérabilités modérées en production : `@opentelemetry/instrumentation-http` 0.221.x (plage vulnérable 0.204.0 à 0.221.x, CVSS 5,8), tirée par `@azure/monitor-opentelemetry` 1.21.0, dernière version stable de la distribution, qui impose cette plage. Le défaut : les paramètres d'adresse des requêtes entrantes sont enregistrés tels quels dans la télémétrie (`url.query`). Seule la version 0.222.0 le corrige, inaccessible sans forcer les versions ; `npm audit fix --force` proposerait un retour à la distribution 1.13.0 (régression), écarté.
 
 Traitement (option 1) : le backend retire lui-même les paramètres d'adresse de toutes les formes de l'adresse des requêtes entrantes (`backend/src/telemetry.ts`, `redactIncomingRequest`, testé), ce qu'exige de toute façon AB09 ; l'API ne transporte aucun secret dans ses adresses (session Easy Auth par cookie). Exception limitée au POC, sans aucune donnée réelle. **À réexaminer au plus tard en V0.3.6.0** (avant toute production) : version de la distribution intégrant 0.222.0, sinon décision du propriétaire.
+
+## Exception de sécurité : Azurite (décision du propriétaire, 15 décembre 2026)
+
+Azurite 3.38.0 (MIT), dépendance de développement du backend (version exacte, option (a) validée au démarrage de V0.3.3.0), ajoute 5 vulnérabilités modérées à `npm audit`, toutes en développement : `azurite`, `applicationinsights` et `@azure/ms-rest-js` (dépendances d'Azurite), `sequelize` et `uuid` (contrôle de bornes manquant lorsqu'un tampon est fourni à `uuid` v3, v5 ou v6). `npm audit` passe de 2 à 7 vulnérabilités modérées ; `npm audit --omit=dev` reste à 2 (exception GHSA-3v2p-hm54-8qcq ci-dessus), aucune vulnérabilité élevée ou critique. Installation : 375 paquets environ (209 Mo), jamais inclus dans le paquet déployé.
+
+Traitement : Azurite n'écoute que sur `127.0.0.1`, ne traite que des données fictives (développement et tests) et n'est jamais déployé ; les défauts signalés ne s'exploitent que côté serveur Azurite. **Sa télémétrie, active par défaut, est toujours désactivée** (`--disableTelemetry`, `backend/scripts/azurite-process.mjs`). À réexaminer à chaque mise à jour d'Azurite et au plus tard en V0.9.x.
 
 ## Validation
 
