@@ -188,7 +188,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** :
   - client `/api/v1` ;
   - ETag, 412, 409 et avertissements ;
-  - 401 sans perte de saisie (ADR-065) ;
+  - 401 sans perte de saisie (ADR-065) ; Easy Auth en « anonyme autorisé » et redirection des pages HTML vers la connexion par le backend (ADR-007, décision du 15 décembre 2026) ; renouvellement de session (`/.auth/refresh`) ;
   - maintenance (503) ;
   - adaptation de `useAppData` ;
   - banc de tests navigateur contre Express et Azurite.
@@ -238,7 +238,9 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 
 ### 0.9.x — Production Readiness
 - **Périmètre** :
-  - infrastructure de production (INFRASTRUCTURE_DEPLOYMENT.md), avec autorisation explicite ;
+  - infrastructure de production (INFRASTRUCTURE_DEPLOYMENT.md), avec autorisation explicite, par le portail ou Azure CLI (ADR-051) ; disponibilité de France South et quotas App Service vérifiés (ADR-009, ADR-005) ;
+  - compte de service de déploiement (ADR-052) ; Easy Auth actif avant le premier déploiement du code ;
+  - refus d'un utilisateur non affecté et MFA vérifiés sur le locataire des propriétaires ;
   - scripts PowerShell de paquet, de déploiement et de test ;
   - recette Azure sans données réelles ;
   - sécurité ;
@@ -264,7 +266,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Phase 5 (supervision), autorisée et réalisée le 2026-12-14 : Log Analytics `sbx-fc-log-mps-001` et Application Insights `sbx-fc-appi-mps-001` (basé sur l'espace de travail, créé par l'API Azure Resource Manager pour éviter l'installation d'une extension d'Azure CLI), rétention 30 jours, `APPLICATIONINSIGHTS_CONNECTION_STRING` dans les paramètres de la Web App (valeur jamais versionnée). **Défaut trouvé et corrigé** (c391aa9) : en module ES, les requêtes HTTP entrantes n'étaient pas instrumentées (seuls les compteurs de performance arrivaient) ; `node:http` et `node:https` chargés par `require` après l'activation, état contrôlé par le test du serveur compilé ; paquet redéployé. **Confirmés** : requêtes entrantes tracées sans échantillonnage ; adresses enregistrées sans paramètres, aucune occurrence des paramètres de test (`?test=secret…&token=…`) dans les requêtes, dépendances, traces et exceptions (AB09, neutralisation de GHSA-3v2p-hm54-8qcq) ; propriétés sans donnée personnelle. Constats : le volet Application Insights de la Web App affiche « not supported for your app's runtime configuration » (auto-instrumentation du portail, non utilisée : télémétrie intégrée au paquet, ADR-045) ; requêtes de santé envoyées juste après le redéploiement non tracées (cause non établie, les suivantes le sont). Écarts : ingestion par clé (authentification Entra de l'ingestion à proposer en V0.3.6.0) ; Action Group reporté à la demande du propriétaire.
 - [x] Phase 6 (vérifications), 2026-12-14 : test temporaire d'Easy Auth en « anonyme autorisé » (401 RFC 9457 du backend sur `/api`, en-têtes forgés toujours écartés, frontend servi sans connexion), configuration d'origine restaurée et vérifiée ; inventaire dressé ; règle « Failure Anomalies » et groupe d'actions « Smart Detection » créés automatiquement par Application Insights (notifient les rôles de supervision de l'abonnement) relevés. Non vérifiés : refus d'un utilisateur non affecté, MFA, renouvellement de session.
 - [x] Compte rendu soumis au propriétaire : `docs/analysis/POC_0.3.2.x.md` (décisions demandées : 401 sur `/api` et ADR-065, région des sauvegardes et ADR-009, provisionnement par Azure CLI et ADR-051) ; référence ajoutée dans LLD.md.
-- [ ] Décisions du propriétaire, puis mise à jour des ADR et de LLD.md.
+- [x] Décisions du propriétaire (15 décembre 2026) : options recommandées retenues (Easy Auth en « anonyme autorisé » et redirection des pages par le backend en 0.4.1.0 ; France South à vérifier sur l'abonnement de production, repli North Europe ; Azure CLI autorisée) ; déploiement par un compte de service dédié, jamais par un compte personnel ; règles créées automatiquement par Application Insights acceptées. ADR-005, 007, 008, 009, 013, 014, 045, 051, 052, 065 et 066, LLD.md, INFRASTRUCTURE_DEPLOYMENT.md, APPLICATION_DEPLOYMENT.md et PROJECT.md mis à jour.
 - [ ] Clôture : retrait de la route de diagnostic, suppression des ressources et de l'inscription d'application avec l'accord du propriétaire (coût réel relevé).
 
 ## Lot terminé : V0.3.2.0 — Backend Foundation

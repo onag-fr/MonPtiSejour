@@ -1,11 +1,11 @@
 # Registre des décisions d'architecture (ADR)
 
-Mise à jour : 14 décembre 2026 (lot 0.3.0.0, arbitrages AB01 à AB22 du propriétaire, voir `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`). Les identifiants existants sont conservés ; une décision devenue obsolète est marquée « Remplacée » ou « Amendée », jamais supprimée.
+Mise à jour : 14 décembre 2026 (lot 0.3.0.0, arbitrages AB01 à AB22 du propriétaire, voir `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`). Mise à jour du 15 décembre 2026 : résultats du POC Azure (`docs/analysis/POC_0.3.2.x.md`) et décisions du propriétaire qui en découlent (ADR-005, 007, 008, 009, 013, 014, 045, 051, 052, 065, 066). Les identifiants existants sont conservés ; une décision devenue obsolète est marquée « Remplacée » ou « Amendée », jamais supprimée.
 
 **Statuts**
 
 - **Validée** : décision retenue par le propriétaire.
-- **Validée — POC** : décision retenue reposant sur une hypothèse technique à confirmer par le POC Azure (lot 0.3.2.x) ; elle peut être revue si le POC l'infirme.
+- **Validée — POC** : décision retenue reposant sur une hypothèse technique à confirmer par le POC Azure (lot 0.3.2.x) ; elle peut être revue si le POC l'infirme. Plus aucune ADR dans cet état depuis le 15 décembre 2026 : « Validée (POC confirmé) » signale une hypothèse confirmée par le POC.
 - **Amendée** : décision retenue, modifiée ou précisée le 14 décembre 2026 ; la référence de l'arbitrage est indiquée.
 - **Remplacée** : décision abandonnée au profit d'une autre ADR.
 - **Proposée** : à arbitrer par le propriétaire avant le lot indiqué (aucune ADR dans cet état au 14 décembre 2026).
@@ -28,16 +28,16 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 | ADR-002 | Environnement de production unique | Validée |
 | ADR-003 | Déploiement manuel sans CI/CD | Validée |
 | ADR-004 | Région France Central | Validée |
-| ADR-005 | App Service Linux B1 | Validée — POC |
+| ADR-005 | App Service Linux B1 | Validée (POC confirmé) |
 | ADR-006 | Express | Validée |
-| ADR-007 | Easy Auth Entra ID mono-locataire | Amendée (AB10) |
-| ADR-008 | VNet Integration et point de terminaison Storage Global | Validée — POC (AB11) |
-| ADR-009 | Sauvegardes dédiées en France South | Validée — POC (AB11) |
+| ADR-007 | Easy Auth Entra ID mono-locataire | Amendée (AB10, POC) |
+| ADR-008 | VNet Integration et point de terminaison Storage Global | Validée (AB11, POC confirmé) |
+| ADR-009 | Sauvegardes dédiées en France South | Amendée (AB11, POC) |
 | ADR-010 | Pas d'infrastructure as code | Validée |
 | ADR-011 | Dépôt unique | Validée |
 | ADR-012 | Monolithe modulaire | Validée |
-| ADR-013 | Node.js 24 LTS | Validée — POC |
-| ADR-014 | Deux identités managées (UAMI) | Validée — POC |
+| ADR-013 | Node.js 24 LTS | Validée (POC confirmé) |
+| ADR-014 | Deux identités managées (UAMI) | Validée (POC confirmé) |
 | ADR-015 | Quatre tables | Remplacée par ADR-061 (AB03) |
 | ADR-016 | Partitions fixes | Amendée (AB03) |
 | ADR-017 | Identifiants UUID | Amendée (AB05) |
@@ -68,14 +68,14 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 | ADR-042 | Helmet et protection CSRF | Validée |
 | ADR-043 | Maintenance et sauvegarde avant restauration | Amendée (AB08, AB20, AB21) |
 | ADR-044 | Application Insights basé sur un espace de travail | Validée |
-| ADR-045 | OpenTelemetry | Validée — POC |
+| ADR-045 | OpenTelemetry | Validée (POC confirmé après correctif) |
 | ADR-046 | Journaux JSON | Validée |
 | ADR-047 | Rétention de 30 jours | Validée (AB09) |
 | ADR-048 | Health check | Amendée (AB12) |
 | ADR-049 | Alertes par e-mail | Validée |
 | ADR-050 | Budget Cost Management | Validée |
-| ADR-051 | Provisionnement par le portail Azure | Validée |
-| ADR-052 | ZIP Deploy par Azure CLI | Validée — POC |
+| ADR-051 | Provisionnement par le portail Azure ou Azure CLI | Amendée (POC) |
+| ADR-052 | ZIP Deploy par Azure CLI | Amendée (POC) |
 | ADR-053 | Scripts PowerShell | Validée |
 | ADR-054 | Versions, paquets et tags | Amendée (AB14) |
 | ADR-055 | Retour arrière par paquet | Validée |
@@ -88,8 +88,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 | ADR-062 | Versements intégrés à la réservation | Validée (AB04), amendée (AB21) |
 | ADR-063 | Traçabilité technique dans Application Insights | Validée (AB09) |
 | ADR-064 | Anonymisation à 24 mois | Validée sur le principe (AB13), règles à valider |
-| ADR-065 | Saisie préservée à l'expiration de session | Validée — POC |
-| ADR-066 | POC Azure anticipé | Validée (AB16) |
+| ADR-065 | Saisie préservée à l'expiration de session | Amendée (POC) |
+| ADR-066 | POC Azure anticipé | Validée (AB16), réalisé |
 | ADR-067 | Suppression logique et intégrité des références | Validée (AB19) |
 | ADR-068 | Entité SYSTEM (état technique durable) | Validée (AB20) |
 | ADR-069 | Export manuel des sauvegardes non chiffré | Validée (AB22) |
@@ -124,12 +124,13 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : coûts régionaux à vérifier.
 - **À vérifier** : —
 
-### ADR-005 — App Service Linux B1 · Validée — POC
+### ADR-005 — App Service Linux B1 · Validée (POC confirmé)
 - **Contexte** : faible trafic, budget contraint.
 - **Décision** : un plan App Service Linux B1, une instance, Always On, HTTPS uniquement, TLS 1.2 minimum ; Express sert le frontend compilé et l'API sur la même origine.
 - **Justification** : coût maîtrisé (environ 12 à 15 € HT par mois), Easy Auth et VNet Integration disponibles.
 - **Conséquences** : pas de haute disponibilité ni d'emplacement de déploiement ; interruption acceptée pendant un déploiement ; un chevauchement bref de deux processus reste possible au redémarrage (pris en compte par ADR-018).
-- **À vérifier** : Always On, VNet Integration et Node 24 sur B1 (POC).
+- **À vérifier** : quotas App Service de l'abonnement de production (le bac à sable n'autorisait qu'une instance B1 ; B2 et S1 à 0).
+- **POC (14 décembre 2026)** : Always On, VNet Integration et Node 24 confirmés sur B1 (`docs/analysis/POC_0.3.2.x.md`).
 
 ### ADR-006 — Express · Validée
 - **Contexte** : API REST simple, équipe réduite.
@@ -138,26 +139,31 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : pas de NestJS ni d'ORM. Dépendance à valider au démarrage du lot 0.3.2.0.
 - **À vérifier** : —
 
-### ADR-007 — Easy Auth Entra ID mono-locataire · Amendée (AB10)
+### ADR-007 — Easy Auth Entra ID mono-locataire · Amendée (AB10, POC)
 - **Contexte** : deux propriétaires, aucun besoin de gestion des comptes.
 - **Décision** : Easy Auth d'App Service avec Microsoft Entra ID, application mono-locataire, affectation obligatoire des utilisateurs à l'application d'entreprise. Un seul niveau d'autorisation. Le backend vérifie en plus que l'identifiant d'objet Entra de l'utilisateur figure dans une liste de deux identités autorisées (paramètre d'application, non secret). Authentification multifacteur obligatoire, par les mécanismes Entra gratuits s'ils suffisent (paramètres de sécurité par défaut), sinon par accès conditionnel selon la licence du locataire.
 - **Justification** : aucune bibliothèque d'authentification dans l'application (pas de MSAL), aucune table d'utilisateurs, défense en profondeur côté serveur.
 - **Conséquences** : pas d'interface de gestion des comptes ; l'identité est lue uniquement dans les en-têtes injectés par la plateforme, jamais fournie par le client.
-- **À vérifier** : fédération Easy Auth par UAMI, MFA effective, réponse 401 sur `/api` (POC).
+- **Amendement (décision du propriétaire du 15 décembre 2026, POC)** : Easy Auth en mode « anonyme autorisé » (`AllowAnonymous`), `/api/v1/health` exclu. Le backend refuse toute requête `/api` sans identité autorisée (401 RFC 9457, 403 hors liste) et redirige lui-même les pages HTML vers `/.auth/login/aad` (à réaliser en 0.4.1.0, en même temps que le passage du réglage). Easy Auth n'est activé qu'avant le premier déploiement du code (aucune fenêtre où les en-têtes d'identité seraient acceptés sans plateforme).
+- **POC** : fédération par UAMI sans secret confirmée ; en-têtes `X-MS-CLIENT-PRINCIPAL-*` forgés écartés par la plateforme dans les deux modes ; mode redirection : 302 sur `/api` pour un navigateur (403 avec `X-Requested-With`), d'où l'amendement.
+- **À vérifier** : refus d'un utilisateur non affecté et MFA effective, sur le locataire des propriétaires (0.9.x).
 
-### ADR-008 — VNet Integration et point de terminaison Storage Global · Validée — POC (AB11)
+### ADR-008 — VNet Integration et point de terminaison Storage Global · Validée (AB11, POC confirmé)
 - **Contexte** : les comptes de stockage ne doivent pas être ouverts à tous les réseaux ; le compte de sauvegarde est dans une autre région.
 - **Décision** : VNet Integration de l'App Service sur un sous-réseau délégué, point de terminaison de service `Microsoft.Storage.Global`, règles réseau des comptes limitées à ce sous-réseau. Ni point de terminaison privé, ni NAT, ni pare-feu, ni DNS privé.
 - **Justification** : isolement réseau sans coût fixe supplémentaire ; Storage Global couvre l'accès entre régions.
 - **Conséquences** : les opérations d'administration depuis le poste exigent une identité opérateur et une règle réseau temporaire documentée.
-- **À vérifier** : routage effectif vers les deux comptes, règles de pare-feu, aucune ouverture publique générale (POC).
+- **POC (14 décembre 2026)** : accès par l'UAMI aux deux comptes confirmé, y compris entre régions (France Central et North Europe) ; accès direct depuis le poste refusé par les règles réseau ; comptes sans contournement (`bypass None`) ni ouverture publique.
+- **À vérifier** : —
 
-### ADR-009 — Sauvegardes dédiées en France South · Validée — POC (AB11)
+### ADR-009 — Sauvegardes dédiées en France South · Amendée (AB11, POC)
 - **Contexte** : protection contre une suppression ou une corruption logique, et contre un incident régional.
 - **Décision** : compte de stockage de sauvegarde dédié en France South, séparé du compte métier ; séparation régionale volontaire.
 - **Justification** : isolement logique et géographique des sauvegardes.
 - **Conséquences** : dépend d'ADR-008 ; revue uniquement si une contrainte technique ou une restriction de souscription empêche le déploiement en France South.
-- **À vérifier** : disponibilité de France South dans la souscription (POC).
+- **POC** : France South n'accepte pas de comptes de stockage dans l'abonnement de bac à sable, West Europe non plus (« not accepting new customers ») ; North Europe utilisée, accès inter-régions confirmé.
+- **Amendement (décision du propriétaire du 15 décembre 2026)** : France South reste la cible ; sa disponibilité est vérifiée sur l'abonnement de production avant 0.9.x ; à défaut, région de repli North Europe (validée techniquement au POC).
+- **À vérifier** : disponibilité de France South sur l'abonnement de production.
 
 ### ADR-010 — Pas d'infrastructure as code · Validée
 - **Contexte** : infrastructure réduite et stable.
@@ -166,26 +172,29 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : inventaire des ressources et de leur configuration tenu à jour sans secret (OPERATIONS_GUIDE.md).
 - **À vérifier** : —
 
-### ADR-013 — Node.js 24 LTS · Validée — POC
+### ADR-013 — Node.js 24 LTS · Validée (POC confirmé)
 - **Contexte** : le projet utilise Node 24.9.0 et npm 11.6.0.
 - **Décision** : Node.js 24 LTS en local et sur App Service.
 - **Justification** : une seule version d'exécution.
 - **Conséquences** : la contrainte `engines` actuelle (`>=24 <25`) reste valable.
-- **À vérifier** : disponibilité de Node 24 sur App Service Linux (POC).
+- **POC (14 décembre 2026)** : runtime `NODE|24-lts` disponible sur App Service Linux (support annoncé jusqu'en avril 2028) ; paquet construit sous Windows exécuté sous Linux.
+- **À vérifier** : —
 
-### ADR-014 — Deux identités managées (UAMI) · Validée — POC
+### ADR-014 — Deux identités managées (UAMI) · Validée (POC confirmé)
 - **Contexte** : pas de secret dans la configuration.
 - **Décision** : une UAMI pour la fédération Easy Auth, une UAMI pour l'accès du backend aux données, sélectionnée explicitement par son identifiant client.
 - **Justification** : séparation des rôles, aucune clé de stockage ni secret client.
 - **Conséquences** : rôles RBAC minimaux (Storage Table Data Contributor, Storage Blob Data Contributor) aux portées nécessaires ; clés partagées des comptes désactivées.
-- **À vérifier** : fédération Easy Auth par UAMI et accès aux deux comptes (POC).
+- **POC (14 décembre 2026)** : fédération Easy Auth par l'UAMI d'authentification et accès aux deux comptes par l'UAMI de données confirmés, sans secret.
+- **À vérifier** : rôle de sauvegarde sans droit de suppression (rôle personnalisé, non créé au POC).
 
 ### ADR-066 — POC Azure anticipé · Validée (AB16)
 - **Contexte** : plusieurs ADR reposent sur des hypothèses non testées (005, 007, 008, 009, 013, 014, 045, 052).
 - **Décision** : POC Azure temporaire après le lot 0.3.2.0, avant la persistance, avec le squelette du backend et aucune donnée réelle.
 - **Justification** : découvrir tôt une impossibilité plutôt qu'en 0.9.x.
 - **Conséquences** : coût de quelques euros (B1 facturé à l'heure) ; ressources créées, modifiées et supprimées uniquement avec l'autorisation explicite du propriétaire, selon sa nomenclature ; pas un environnement permanent.
-- **À vérifier** : liste du POC dans ROADMAP.md (lot 0.3.2.x).
+- **À vérifier** : —
+- **Réalisation** : POC exécuté le 14 décembre 2026 dans un abonnement de bac à sable ; compte rendu `docs/analysis/POC_0.3.2.x.md` ; décisions du propriétaire du 15 décembre 2026 reportées dans ADR-007, ADR-009, ADR-051, ADR-052 et ADR-065.
 
 ## 2. Organisation du code
 
@@ -437,12 +446,13 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : la politique de sécurité du contenu est vérifiée par les tests navigateur (couleurs en style, logo).
 - **À vérifier** : —
 
-### ADR-065 — Saisie préservée à l'expiration de session · Validée — POC
+### ADR-065 — Saisie préservée à l'expiration de session · Amendée (POC)
 - **Contexte** : une session expirée pendant une saisie ne doit pas entraîner de perte silencieuse.
 - **Décision** : l'API répond 401 (jamais une redirection) ; le frontend conserve la saisie en mémoire, propose de se reconnecter sans quitter la page (fenêtre ou onglet de connexion), puis rejoue l'enregistrement. Aucune persistance durable de la saisie (ni LocalStorage, ni IndexedDB) ; un éventuel stockage de session est limité à l'onglet et effacé après usage.
 - **Justification** : pas de perte de données sans réintroduire de stockage local de données personnelles.
 - **Conséquences** : intégré au client API (0.4.1.0).
-- **À vérifier** : réponse 401 d'Easy Auth sur `/api` et renouvellement de session (POC).
+- **Amendement (décision du propriétaire du 15 décembre 2026, POC)** : le 401 est produit par le backend, Easy Auth étant en mode « anonyme autorisé » (ADR-007) ; Easy Auth en mode redirection répond 302 aux appels `/api` d'un navigateur. Configuration testée au POC : 401 RFC 9457 sur `/api`, en-têtes d'identité forgés écartés.
+- **À vérifier** : renouvellement de session (`/.auth/refresh`, magasin de jetons), en 0.4.1.0.
 
 ## 5. Développement et tests
 
@@ -492,12 +502,13 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : coût d'ingestion à surveiller.
 - **À vérifier** : —
 
-### ADR-045 — OpenTelemetry · Validée — POC
+### ADR-045 — OpenTelemetry · Validée (POC confirmé après correctif)
 - **Contexte** : instrumentation du backend.
 - **Décision** : distribution Azure Monitor OpenTelemetry côté backend uniquement ; pas de SDK dans le frontend.
 - **Justification** : instrumentation standard.
 - **Conséquences** : l'instrumentation exige des dépendances non regroupées : exception au regroupement complet du backend (ADR-035), installée à part dans le paquet.
-- **À vérifier** : fonctionnement dans le paquet Linux (POC).
+- **POC (14 décembre 2026)** : fonctionnement confirmé dans le paquet Linux après correctif (c391aa9 : en module ES, l'instrumentation des requêtes entrantes exige le chargement de `node:http` par `require` après l'activation ; contrôlé par le test du serveur compilé) ; requêtes tracées sans échantillonnage et sans paramètres d'adresse. Le volet Application Insights du portail (auto-instrumentation) ne s'applique pas et n'est pas utilisé. La règle « Failure Anomalies » et le groupe d'actions « Smart Detection » créés automatiquement sont acceptés par le propriétaire (15 décembre 2026).
+- **À vérifier** : authentification Entra de l'ingestion (au lieu de la clé de la chaîne de connexion), à proposer en 0.3.6.0.
 
 ### ADR-046 — Journaux JSON · Validée
 - **Contexte** : exploitation et traçabilité.
@@ -534,19 +545,22 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : —
 - **À vérifier** : —
 
-### ADR-051 — Provisionnement par le portail Azure · Validée
+### ADR-051 — Provisionnement par le portail Azure ou Azure CLI · Amendée (POC)
 - **Contexte** : pas d'IaC (ADR-010).
 - **Décision** : ressources créées par le portail, selon une nomenclature définie par le propriétaire, uniquement avec son autorisation explicite.
-- **Justification** : simplicité.
-- **Conséquences** : procédure et valeurs effectives documentées dans INFRASTRUCTURE_DEPLOYMENT.md.
+- **Amendement (décision du propriétaire du 15 décembre 2026)** : Azure CLI autorisée, comme au POC : commandes documentées, présentées et autorisées avant exécution, sans IaC ni pipeline (ADR-010 inchangée).
+- **Justification** : simplicité ; Azure CLI rend la procédure reproductible et vérifiable.
+- **Conséquences** : procédure et valeurs effectives documentées dans INFRASTRUCTURE_DEPLOYMENT.md. Sous Git Bash, `MSYS_NO_PATHCONV=1` est requis.
 - **À vérifier** : —
 
-### ADR-052 — ZIP Deploy par Azure CLI · Validée — POC
+### ADR-052 — ZIP Deploy par Azure CLI · Amendée (POC)
 - **Contexte** : déploiement manuel.
 - **Décision** : `az webapp deploy --type zip` avec une identité Entra, authentification de base SCM et FTP désactivée.
-- **Justification** : aucun secret de publication.
+- **Amendement (décision du propriétaire du 15 décembre 2026)** : le déploiement est effectué avec un compte de service créé à cet effet, jamais avec le compte personnel d'un propriétaire.
+- **Justification** : aucun secret de publication ; séparation entre administration et déploiement.
 - **Conséquences** : script `Deploy-Application.ps1`.
-- **À vérifier** : déploiement Entra sans authentification de base (POC).
+- **POC (14 décembre 2026)** : déploiement Entra sans authentification de base confirmé (avec le compte du propriétaire dans le bac à sable).
+- **À vérifier** : nature du compte de service (compte utilisateur dédié ou principal de service), protection de ses identifiants sans secret versionné, et rôle minimal sur la Web App (0.9.x).
 
 ### ADR-053 — Scripts PowerShell · Validée
 - **Contexte** : poste Windows.

@@ -1,6 +1,6 @@
 # Compte rendu du POC Azure — V0.3.2.x
 
-Date : 14 décembre 2026. Statut : **réalisé, soumis à la validation du propriétaire**. Référence : ADR-066 (AB16), section « Lot en cours : V0.3.2.x » de ROADMAP.md, points à vérifier de `docs/architecture/LLD.md`.
+Date : 14 décembre 2026. Statut : **réalisé ; décisions du propriétaire rendues le 15 décembre 2026 (section 8)**. Référence : ADR-066 (AB16), section « Lot en cours : V0.3.2.x » de ROADMAP.md, points à vérifier de `docs/architecture/LLD.md`.
 
 ## 1. Synthèse
 
@@ -112,7 +112,15 @@ Coût : plan B1 facturé à l'heure (environ 12 € HT par mois au prorata) ; st
 
 ## 7. Clôture du POC (sur accord du propriétaire)
 
-1. Validation de ce compte rendu et décisions 5.1 à 5.3.
-2. Mise à jour des ADR concernées et de LLD.md selon les décisions.
+1. ~~Validation de ce compte rendu et décisions 5.1 à 5.3~~ (15 décembre 2026, section 8).
+2. ~~Mise à jour des ADR concernées et de LLD.md selon les décisions~~ (15 décembre 2026).
 3. Retrait de la route de diagnostic (`pocDiagnostics.ts`, `azureStorageProbe.ts`, configuration `POC_DIAGNOSTICS`), commit séparé.
 4. Suppression des ressources du groupe `sbx-poc-icm-amo-002` et de l'inscription d'application, chacune autorisée ; relevé du coût réel.
+
+## 8. Décisions du propriétaire (15 décembre 2026)
+
+- **5.1** : option A retenue. Easy Auth en mode « anonyme autorisé » ; le backend répond 401 sur `/api` et redirige les pages HTML vers la connexion (réalisation en 0.4.1.0) ; Easy Auth actif avant le premier déploiement du code (ADR-007, ADR-065).
+- **5.2** : France South reste la cible ; disponibilité vérifiée sur l'abonnement de production avant 0.9.x, repli North Europe (ADR-009).
+- **5.3** : Azure CLI autorisée pour le provisionnement, commandes présentées et autorisées, sans IaC (ADR-051).
+- **Déploiement** : effectué avec un compte de service créé à cet effet, jamais avec le compte personnel d'un propriétaire (ADR-052) ; nature du compte, protection de ses identifiants et rôle minimal à définir en 0.9.x.
+- **Application Insights** : règle « Failure Anomalies » et groupe d'actions « Smart Detection » créés automatiquement acceptés (pas d'action).
