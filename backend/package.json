@@ -1,6 +1,6 @@
 {
   "name": "@monptisejour/backend",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "type": "module",
   "description": "Backend Express de MonPtiSéjour (V0.3.2.0 : fondations, sans persistance métier).",
