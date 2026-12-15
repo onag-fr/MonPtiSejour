@@ -10,6 +10,7 @@
     "dev": "node scripts/dev.mjs",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke-test.mjs",
+    "concurrency": "node scripts/concurrency-test.mjs",
     "azurite": "node scripts/azurite.mjs"
   },
   "dependencies": {
