@@ -125,9 +125,10 @@ npm run test:browser:api   # 54 contrôles navigateur sur le frontend servi par 
 npm run openapi            # met à jour backend/openapi/openapi.json (vérifié par un test)
 npm run package            # paquet ZIP dans artifacts/, extrait et démarré pour vérification
 npm run azurite            # V0.3.3.0 : Azurite persistant (tables) sur 127.0.0.1:10002, données dans .azurite/
+npm run concurrency        # V0.3.3.0 : deux serveurs compilés sur Azurite, écritures simultanées (inclus dans check)
 ```
 
-Le backend n'a pas encore de persistance : ni dépôt en mémoire, ni Azurite avant V0.3.3.0. Couverture d'au moins 90 % par fichier pour `backend/src` (100 % en V0.3.2.0), hors `server.ts`, vérifié par le test de démarrage. Les scripts PowerShell sont enregistrés en UTF-8 avec BOM : sans BOM, Windows PowerShell 5.1 les lit en Windows-1252 et altère les accents.
+Persistance depuis V0.3.3.0 : dépôt en mémoire (tests unitaires, stockage par défaut hors production) et Azurite (tests d'intégration, développement). La mise en place globale de Vitest (`backend/scripts/vitest-azurite.mjs`) démarre Azurite en mémoire sur 127.0.0.1:10002 et l'arrête à la fin (une instance lancée par `npm run azurite` est réutilisée) ; chaque test isole ses tables par un préfixe propre et les supprime. Le contrat des partitions et celui du dépôt de configuration sont exécutés contre la mémoire **et** contre Azurite (même comportement : ETag, 409, 412, atomicité, 100 opérations, limites de taille). `npm run check` démarre le serveur compilé avec Azurite (`smoke`) puis lance `npm run concurrency` : deux serveurs compilés sur les mêmes tables, écritures simultanées (une acceptée, l'autre 412, aucune écriture partielle), suppression d'une plateforme utilisée refusée. Couverture d'au moins 90 % par fichier pour `backend/src` (fichiers listés dans `vitest.config.ts`), hors `server.ts` et l'aide de test `testing/azurite.ts`. Les scripts PowerShell sont enregistrés en UTF-8 avec BOM : sans BOM, Windows PowerShell 5.1 les lit en Windows-1252 et altère les accents.
 
 | Usage | Persistance | Outil |
 |---|---|---|

@@ -274,3 +274,10 @@ Recette : RECETTE.md, section V0.3.1.0.
 - `npm run dev:api` lance le serveur en développement ; `npm run package` construit le paquet déployable (préparation du POC Azure).
 
 Recette : RECETTE.md, section V0.3.2.0.
+
+## V0.3.3.0 — Persistance de la configuration (backend)
+- Aucun changement dans l'application : elle fonctionne toujours avec le stockage du navigateur ; seul le numéro de version change. Le serveur sera branché à l'interface en V0.4.x.
+- Le serveur enregistre la configuration (paramètres, tarification, plateformes, options) dans Azure Table Storage, ou dans Azurite (émulateur local) en développement : points d'accès `/api/v1/bootstrap`, `/settings`, `/settings/pricing`, `/platforms`, `/options`, protection contre les modifications concurrentes, suppression logique des plateformes et options utilisées.
+- `npm run azurite` lance l'émulateur local (données fictives dans `.azurite/`) ; `npm run dev:api` s'y connecte.
+
+Recette : RECETTE.md, section V0.3.3.0.

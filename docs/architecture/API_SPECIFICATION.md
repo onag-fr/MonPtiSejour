@@ -1,6 +1,6 @@
 # API REST Specification
 
-Mise à jour : 14 décembre 2026 (arbitrages AB02, AB03, AB05, AB06, AB07, AB12 ; ADR-024, 036 à 041, 048, 065). Inventaire cible, pas un schéma exécutable : l'OpenAPI 3.1 est rédigée et enrichie à chaque lot (ADR-040), jamais publiée publiquement.
+Mise à jour : 15 décembre 2026 (V0.3.3.0 : points d'accès de la configuration implémentés ; arbitrages AB02, AB03, AB05, AB06, AB07, AB12 ; ADR-024, 036 à 041, 048, 065). Inventaire cible, pas un schéma exécutable : l'OpenAPI 3.1 est rédigée et enrichie à chaque lot (ADR-040), jamais publiée publiquement.
 
 ## Conventions
 
@@ -14,13 +14,13 @@ Mise à jour : 14 décembre 2026 (arbitrages AB02, AB03, AB05, AB06, AB07, AB12 
 
 | Méthodes | Chemin | Remarques |
 |---|---|---|
-| GET | `/health` | Public, exclu d'Easy Auth ; renvoie uniquement `{ "status": "ok" }` ou 503, sans détail (AB12) |
+| GET | `/health` | Public, exclu d'Easy Auth ; renvoie uniquement `{ "status": "ok" }`, ou 503 `{ "status": "unavailable" }` tant que le stockage n'est pas initialisé, sans détail (AB12) |
 | GET | `/me` | Utilisateur courant (nom affiché, identifiant d'objet) |
 | GET | `/bootstrap` | Démarrage du frontend : configuration complète sans réservations, version de la configuration, utilisateur, version du produit, date et heure de l'hébergement (ADR-041) |
-| GET, PUT | `/settings` | Entité `SETTINGS` (AB03) |
-| PUT | `/settings/pricing` | Rubrique Tarification : tarifs par défaut, règles de taxe, suivi des versements et taux des plateformes en une transaction |
+| GET, PUT | `/settings` | Entité `SETTINGS` (AB03). GET : tous les paramètres ; PUT : paramètres généraux seulement (nom du produit et de l'hébergement, capacités, durée minimale, horaires, temps de préparation, couleurs), les champs de tarification passant par `/settings/pricing` |
+| PUT | `/settings/pricing` | Rubrique Tarification : tarifs par défaut, règles de taxe, suivi des versements et taux des plateformes en une transaction (plateformes citées seulement ; inconnue ou supprimée : 404) |
 | POST | `/platforms` | Création (identifiant fourni par le client) |
-| PUT, DELETE | `/platforms/:id` | Suppression refusée (409) si la plateforme est utilisée ; une suppression autorisée est logique (état Supprimée, AB19, ADR-067) ; la désactivation reste possible |
+| PUT, DELETE | `/platforms/:id` | PUT : nom, couleur, état actif et URL de gestion (absente : retirée), hors taux (rubrique Tarification). Suppression refusée (409 `IN_USE`) si la plateforme est utilisée ; une suppression autorisée est logique (état Supprimée, AB19, ADR-067) ; la désactivation reste possible |
 | POST | `/options` | Création |
 | PUT, DELETE | `/options/:id` | Suppression refusée (409) si l'option est utilisée ; suppression logique sinon (AB19) |
 | GET | `/reservations` | Filtres `status` (statut calculé : `upcoming`, `current`, `past`), `from` et `to` (séjours qui chevauchent la période, bornes à préciser dans l'OpenAPI), `platformId` |
@@ -56,7 +56,9 @@ Les règles métier non bloquantes (temps de préparation insuffisant, avertisse
 
 ## Codes de réponse
 
-`200` lecture ou modification, `201` création, `204` suppression, `400` requête invalide, `401` session absente ou expirée (jamais de redirection sur `/api`, ADR-065, à confirmer au POC), `403` utilisateur non autorisé, `404` ressource absente, `409` conflit métier, `412` version périmée, `413` contenu trop volumineux, `428` If-Match manquant, `500` erreur inattendue, `503` maintenance ou indisponibilité.
+`200` lecture ou modification, `201` création, `204` suppression, `400` requête invalide, `401` session absente ou expirée (jamais de redirection sur `/api` : Easy Auth en « anonyme autorisé » et 401 produit par le backend, ADR-007 et ADR-065, décision du 15 décembre 2026, réglage en 0.4.1.0), `403` utilisateur non autorisé, `404` ressource absente, `409` conflit métier, `412` version périmée, `413` contenu trop volumineux, `428` If-Match manquant, `500` erreur inattendue, `503` maintenance ou indisponibilité.
+
+Codes d'erreur de la configuration (V0.3.3.0) : `VALIDATION_ERROR` (structure du corps ; le détail ne cite que les noms des champs, jamais les valeurs), `INVALID_SETTINGS` (règle de `shared`, `validSettings`), `INVALID_IF_MATCH`, `PRECONDITION_REQUIRED` (428), `PRECONDITION_FAILED` (412), `NOT_FOUND`, `ALREADY_EXISTS`, `IN_USE`, `LIMIT_REACHED` (409), `MAINTENANCE` et `SERVICE_UNAVAILABLE` (503). La version de configuration est l'en-tête `ETag` `"<n>"` (compteur du marqueur `CONFIG_VERSION`, jamais l'ETag Azure) et le champ `version` des réponses.
 
 Erreurs au format RFC 9457 (`application/problem+json`) : `type`, `title`, `status`, `detail`, `code`, `traceId` et, pour un chevauchement, `conflicts` (dates, heures et identifiants des réservations concernées). Aucun détail technique sensible ; l'interface traduit le `code` en français.
 
@@ -69,5 +71,5 @@ Erreurs au format RFC 9457 (`application/problem+json`) : `type`, `title`, `stat
 - Bornes de `from` et `to`.
 - Format des fichiers de sauvegarde (en-tête de type, taille).
 - Durée et suivi des opérations longues (restauration).
-- Correspondance entre ETag HTTP et ETag Azure.
-- Réponses d'Easy Auth constatées au POC.
+- ~~Correspondance entre ETag HTTP et ETag Azure~~ (V0.3.3.0 : compteur exposé, ETag Azure interne).
+- ~~Réponses d'Easy Auth constatées au POC~~ (`docs/analysis/POC_0.3.2.x.md`).

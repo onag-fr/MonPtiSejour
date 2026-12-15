@@ -1,6 +1,6 @@
 # Registre des décisions d'architecture (ADR)
 
-Mise à jour : 14 décembre 2026 (lot 0.3.0.0, arbitrages AB01 à AB22 du propriétaire, voir `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`). Mise à jour du 15 décembre 2026 : résultats du POC Azure (`docs/analysis/POC_0.3.2.x.md`) et décisions du propriétaire qui en découlent (ADR-005, 007, 008, 009, 013, 014, 045, 051, 052, 065, 066). Les identifiants existants sont conservés ; une décision devenue obsolète est marquée « Remplacée » ou « Amendée », jamais supprimée.
+Mise à jour : 14 décembre 2026 (lot 0.3.0.0, arbitrages AB01 à AB22 du propriétaire, voir `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`). Mise à jour du 15 décembre 2026 : réalisations de V0.3.3.0 (ADR-018, 031, 056, 067, 068) ; résultats du POC Azure (`docs/analysis/POC_0.3.2.x.md`) et décisions du propriétaire qui en découlent (ADR-005, 007, 008, 009, 013, 014, 045, 051, 052, 065, 066). Les identifiants existants sont conservés ; une décision devenue obsolète est marquée « Remplacée » ou « Amendée », jamais supprimée.
 
 **Statuts**
 
@@ -300,7 +300,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
   Garanties attendues : refus des modifications fondées sur une version obsolète, aucun écrasement silencieux, atomicité des modifications de configuration, intégrité du planning, respect du mode maintenance, cohérence suffisante entre les deux tables (ADR-067).
 - **Justification** : garanties valables entre processus, sans mécanisme distribué supplémentaire.
 - **Conséquences** : l'ETag d'une réservation contrôle les conflits de l'utilisateur ; le marqueur sérialise les écritures du planning. Une sauvegarde cohérente se fait par lecture optimiste : relire les deux marqueurs après la lecture des données et recommencer s'ils ont changé. Les références entre les deux tables relèvent d'ADR-067.
-- **À vérifier** : mécanismes détaillés et tests de concurrence à deux processus (lots 0.3.3.0 et 0.3.4.0).
+- **Réalisation (V0.3.3.0, configuration)** : chaque écriture lit l'instantané sous mutex, refuse en maintenance (503), compare la version fournie par le client (compteur de `CONFIG_VERSION`, ETag HTTP `"<n>"`) puis écrit en une transaction conditionnée par l'ETag Azure du marqueur ; un conflit entre la lecture et la transaction donne 412, sans nouvelle tentative (la version du client est alors périmée). Vérifié par un test à deux processus contre Azurite (`npm run concurrency`).
+- **À vérifier** : mécanismes du planning (`SCHEDULE_VERSION`, nouvelles tentatives) et tests de concurrence des réservations (lot 0.3.4.0).
 
 ### ADR-019 — Instantané financier · Validée
 - **Contexte** : décisions A6, C3 et 12.3 de la spécification des revenus.
@@ -372,7 +373,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
   - Piste à confirmer, sans verrou distribué : double vérification après écriture. Après une suppression logique, le backend relit le planning ; après la création ou la modification d'une réservation, il relit l'état des éléments référencés. Si l'un des deux constate une référence vers un élément supprimé, l'élément repasse à l'état Désactivée.
   - Les éléments supprimés figurent dans les sauvegardes. Leur prise en compte dans les limites (50 plateformes, 100 options) est à préciser en 0.3.3.0.
   - Le prototype actuel (suppression physique dans le LocalStorage) est inchangé jusqu'à la phase 0.4.x.
-- **À vérifier** : représentation de l'état, mécanisme complémentaire et tests de concurrence à deux processus avec Azurite (0.3.3.0 et 0.3.4.0).
+- **Réalisation (V0.3.3.0)** : propriété `state` (`active`, `disabled`, `deleted`) des entités ; éléments supprimés jamais renvoyés, identifiant non réutilisable, nom de nouveau disponible ; limites de 50 plateformes et 100 options hors éléments supprimés, 500 éléments stockés au plus par type (décision D2 du 15 décembre 2026). Première moitié du mécanisme complémentaire : relecture du planning après la suppression, remise à l'état Désactivée et 409 `IN_USE` en cas de référence (testée, y compris à deux processus pour le refus d'une suppression).
+- **À vérifier** : seconde moitié du mécanisme (relecture des éléments référencés après l'écriture d'une réservation) et test de concurrence correspondant (0.3.4.0).
 
 ### ADR-068 — Entité SYSTEM (état technique durable) · Validée (AB20)
 - **Contexte** : le mode maintenance persistant (AB08), la version du schéma et l'état d'une restauration doivent être stockés de façon durable.
@@ -386,7 +388,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
   Elle n'est jamais modifiable directement depuis le frontend : seul l'état de maintenance est exposé en lecture (réponses 503, bootstrap). Une restauration n'écrase jamais les informations techniques nécessaires à sa propre exécution ou à sa reprise (l'entité `SYSTEM` n'est pas restaurée depuis la sauvegarde). Le mode maintenance est respecté par les opérations concurrentes, y compris après un redémarrage du processus.
 - **Justification** : réutilise une partition existante. En activant la maintenance, la restauration met aussi à jour les deux marqueurs, ce qui fait échouer toute écriture lancée avant l'activation (ADR-018).
 - **Conséquences** : chaque écriture vérifie l'état système.
-- **À vérifier** : modèle détaillé des propriétés et des transitions (lots 0.3.3.0 et 0.3.6.0).
+- **Réalisation (V0.3.3.0)** : propriétés `schemaVersion` (8), `maintenanceEnabled`, `maintenanceReason`, `maintenanceSince`, `updatedAt` ; créée par l'initialisation ; toute écriture de configuration refusée en maintenance (503 `MAINTENANCE`), état exposé par `/bootstrap` ; l'écriture de `SYSTEM` met aussi à jour `CONFIG_VERSION` (aucun point d'accès).
+- **À vérifier** : propriétés et transitions de la restauration, mise à jour de `SCHEDULE_VERSION` à l'activation de la maintenance (lot 0.3.6.0).
 
 ## 4. API
 
@@ -461,7 +464,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Décision** : Azurite pour le développement local, la démonstration locale (données fictives) et les tests d'intégration et navigateur. Données de démonstration et de test isolées des données de développement ordinaires.
 - **Justification** : comportement proche de Table et Blob Storage, sans coût ni ressource Azure.
 - **Conséquences** : les tests n'utilisent jamais les ressources de production ; le mode démonstration conserve l'horloge simulée (AUD-04), refusée en production.
-- **À vérifier** : mode d'installation d'Azurite sous Windows (paquet npm ou conteneur), à valider au lot 0.3.3.0.
+- **Réalisation (V0.3.3.0, option (a) du propriétaire)** : paquet npm `azurite` 3.38.0 (dépendance de développement, version exacte, exception de sécurité dans QUALITE.md), service de table seul sur 127.0.0.1:10002, **télémétrie d'Azurite toujours désactivée** ; `npm run azurite` (persistant dans `.azurite/`, exclu de Git), démarrage en mémoire par la mise en place globale de Vitest et par les tests du serveur compilé ; isolation par préfixe de tables.
+- **À vérifier** : —
 
 ### ADR-032 — Identité locale simulée · Validée
 - **Contexte** : Easy Auth n'existe pas en local.
@@ -588,6 +592,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Décision** : création idempotente des tables et conteneurs, des paramètres initiaux (`defaults` de `shared`), des plateformes prédéfinies et des marqueurs ; aucune réservation fictive.
 - **Justification** : relance sans risque.
 - **Conséquences** : permissions d'initialisation éventuellement portées par une identité opérateur.
+- **Réalisation (V0.3.3.0, décision D4)** : au démarrage du serveur, en arrière-plan avec nouvelles tentatives (1 s à 30 s) ; santé et configuration en 503 jusqu'au succès. Paramètres, plateformes prédéfinies et `CONFIG_VERSION` en une seule transaction ; vérifiée à deux processus contre Azurite. Création des tables par l'identité managée de données à confirmer sur Azure (0.9.x), sinon identité opérateur.
 - **À vérifier** : —
 
 ### ADR-057 — Migrations versionnées · Validée

@@ -28,6 +28,8 @@ Pureté imposée par le compilateur et le lint : `shared` n'importe ni React, ni
 
 ## Backend
 
+En place depuis V0.3.3.0 : `storage/` (partitions mémoire et Azure Table de même comportement, contrat commun exécuté contre Azurite ; mutex), `configuration/` (modèle, correspondance des entités, dépôt, service, routes), `planning/` (marqueur et références des réservations), `persistence.ts` (choix du stockage, initialisation avec nouvelles tentatives).
+
 Modules par domaine (ADR-028) : `configuration` (paramètres, plateformes, options), `reservations`, `revenues`, `assets`, `backups`, `privacy` (anonymisation), `system` (santé, identité, bootstrap, maintenance). Chaque module comprend des routes, des contrôleurs, des services, des interfaces de dépôt, des implémentations (Azure Table ou Blob, et mémoire pour les tests) et des correspondances d'entités. Les contrôleurs n'accèdent jamais directement à Azure.
 
 Infrastructure transverse :
@@ -51,7 +53,7 @@ Le backend fait autorité ; le frontend ne calcule qu'en prévisualisation, avec
 | Tests navigateur | Express et Azurite |
 | Production | Azure Storage |
 
-Les données de démonstration et de test sont isolées des données de développement ordinaires (préfixe de tables ou instance Azurite distincte, à fixer en 0.3.3.0). Aucun test n'utilise les ressources Azure de production. Le LocalStorage métier est retiré progressivement pendant la phase 0.4.x.
+Les données de démonstration et de test sont isolées des données de développement ordinaires par un **préfixe de tables** (`TABLE_PREFIX`, interdit en production ; décision de V0.3.3.0) : `dev` pour `npm run dev:api`, un préfixe unique par exécution pour les tests. Azurite (npm, dépendance de développement) n'écoute que sur 127.0.0.1, sa télémétrie toujours désactivée. Le dépôt en mémoire est aussi le stockage par défaut hors production. Aucun test n'utilise les ressources Azure de production. Le LocalStorage métier est retiré progressivement pendant la phase 0.4.x.
 
 ## Exécution
 
@@ -64,7 +66,8 @@ Les données de démonstration et de test sont isolées des données de dévelop
 Configuration technique dans les App Settings :
 
 - `NODE_ENV`, `PORT`, `AUTH_MODE`, `AZURE_CLIENT_ID` ;
-- noms des comptes de stockage ;
+- `STORAGE_BACKEND` (`azure` seul admis en production, par défaut ; `memory` par défaut hors production ; `azurite`) et `TABLE_PREFIX` (hors production) ;
+- noms des comptes de stockage (`STORAGE_ACCOUNT_DATA`) ;
 - `ALLOWED_USER_OBJECT_IDS` ;
 - `BACKUP_ENABLED`, `BACKUP_SCHEDULE`, `BACKUP_TIMEZONE` ;
 - `LOG_LEVEL`.

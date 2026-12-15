@@ -1,6 +1,6 @@
 # Data Model
 
-Mise à jour : 14 décembre 2026 (arbitrages AB03, AB04, AB05, AB08, AB19 à AB22 ; ADR-018, 061, 062, 067, 068, 069). Modèle physique cible du backend ; le modèle logique (types `Booking`, `Settings`, `PlatformConfig`, `BookingPricing`, `Payment`) est celui du code actuel, déplacé dans `shared` en 0.3.1.0.
+Mise à jour : 15 décembre 2026 (V0.3.3.0 : table Configuration et marqueur du planning implémentés ; arbitrages AB03, AB04, AB05, AB08, AB19 à AB22 ; ADR-018, 061, 062, 067, 068, 069). Modèle physique cible du backend ; le modèle logique (types `Booking`, `Settings`, `PlatformConfig`, `BookingPricing`, `Payment`) est celui du code actuel, déplacé dans `shared` en 0.3.1.0.
 
 ## Principes
 
@@ -23,6 +23,16 @@ Mise à jour : 14 décembre 2026 (arbitrages AB03, AB04, AB05, AB08, AB19 à AB2
 | `OPTION_<id>` | Une option de l'hébergement : nom, état technique (Active, Désactivée, Supprimée), position. |
 | `CONFIG_VERSION` | Marqueur de version de la configuration (ADR-018). |
 | `SYSTEM` | Entité technique (AB20, ADR-068), avec son propre ETag : version du schéma, mode maintenance persistant (motif, date d'activation), identifiant et état d'une restauration, informations de reprise, date de dernière modification. Jamais modifiable directement par le frontend ; jamais écrasée par une restauration. |
+
+**Implémentation (V0.3.3.0, `backend/src/configuration/`)** :
+
+- `SETTINGS` : propriétés plates `appName`, `propertyName`, `capacity`, `adults`, `children`, `babies`, `vehicles`, `minNights`, `arrival`, `departure`, `prep`, `primary`, `nav`, `pricing_weekdayNightCents`, `pricing_weekendNightCents`, `pricing_cleaningCents` (absentes si non renseignées), `touristTaxRulesJson`, `trackPayments`, `logoContentType` (absente sans logo).
+- `PLATFORM_<id>` : `id`, `name`, `color`, `state` (`active`, `disabled`, `deleted`), `managementUrl` (absente si vide), `commissionRateBp`, `commissionVatBp`, `taxCollector` (absents si non renseignés), `position` (ordre d'affichage, à la fin pour une création). `OPTION_<id>` : `id`, `name`, `state`, `position`.
+- `CONFIG_VERSION` : `version` (compteur exposé au client en ETag `"<n>"`) et `updatedAt` ; l'ETag Azure du marqueur conditionne chaque transaction et n'est jamais exposé (décision D3 du 15 décembre 2026).
+- `SYSTEM` : `schemaVersion`, `maintenanceEnabled`, `maintenanceReason` et `maintenanceSince` (si active), `updatedAt` ; propriétés de restauration ajoutées en 0.3.6.0.
+- Toutes les entités portent `schemaVersion` = 8 (premier format du serveur, prolongeant les formats 1 à 7) ; `createdAt` et `updatedAt` en UTC, sauf les marqueurs (`updatedAt` seul).
+- Initialisation (ADR-056), au démarrage du serveur : tables créées si absentes, entité `SYSTEM` créée si absente, puis `SETTINGS`, plateformes prédéfinies et `CONFIG_VERSION` (version 1) en **une seule transaction** si le marqueur est absent ; `SCHEDULE_VERSION` (version 1) dans `Planning`. Relançable sans risque, y compris par deux processus simultanés (vérifié contre Azurite).
+- Limites (décision D2 du 15 décembre 2026) : 50 plateformes et 100 options **hors éléments supprimés** (la transaction Tarification reste sous 100 opérations), 500 éléments stockés au plus par type, supprimés compris ; unicité des noms parmi les éléments non supprimés (le nom d'un élément supprimé redevient disponible, son identifiant non).
 
 Taille : l'entité `SETTINGS` reste très en dessous des limites (50 règles de taxe au plus, environ 3 000 caractères de JSON). Les plateformes sont des entités séparées parce que leur liste sérialisée pourrait dépasser 64 Kio (50 plateformes avec des URL de 2 000 caractères).
 
@@ -72,7 +82,7 @@ Garanties validées le 14 décembre 2026 : refus des versions obsolètes, aucun 
 - **Mutex applicatif** : sérialise les écritures du processus pour éviter les nouvelles tentatives ; ce n'est jamais la seule garantie, puisque les marqueurs protègent aussi contre un second processus (redémarrage, chevauchement au déploiement).
 - **Maintenance** : pendant une restauration, l'entité `SYSTEM` (ETag propre) interdit les écritures (503), y compris après un redémarrage du processus. En activant la maintenance, la restauration met aussi à jour les deux marqueurs : une écriture lancée avant l'activation échoue alors à sa transaction.
 - **Sauvegarde cohérente** : lecture optimiste. Lire les deux marqueurs, lire les deux tables, relire les marqueurs et recommencer s'ils ont changé.
-- **Références entre tables (AB19, ADR-067)** : une plateforme ou une option utilisée ne peut normalement pas être supprimée ; une suppression autorisée est logique (état Supprimée : invisible dans les paramètres, indisponible pour les nouvelles réservations, conservée pour les références). La suppression logique ne suffit pas seule contre la création concurrente d'une réservation : mécanisme complémentaire sans verrou distribué (piste : double vérification après écriture, l'élément repassant à l'état Désactivée en cas de référence) défini et testé en 0.3.3.0 et 0.3.4.0.
+- **Références entre tables (AB19, ADR-067)** : une plateforme ou une option utilisée ne peut normalement pas être supprimée ; une suppression autorisée est logique (état Supprimée : invisible dans les paramètres, indisponible pour les nouvelles réservations, conservée pour les références). La suppression logique ne suffit pas seule contre la création concurrente d'une réservation : mécanisme complémentaire sans verrou distribué, la double vérification après écriture. **Première moitié en place (V0.3.3.0)** : après une suppression logique, le planning est relu ; une référence trouvée fait repasser l'élément à l'état Désactivée (409 `IN_USE`). Seconde moitié (relecture des éléments référencés après l'écriture d'une réservation) en 0.3.4.0.
 - **Désactivation** : toujours possible pour une plateforme ou une option ; les réservations historiques gardent leurs références et restent consultables.
 
 ## Finance
