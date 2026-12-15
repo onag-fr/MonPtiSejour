@@ -6,8 +6,7 @@
 .DESCRIPTION
   ZIP autonome, sans lien symbolique :
     public/          frontend compilé (frontend/dist)
-    server/          backend regroupé par Vite (server.js et chunks/ : Express, Helmet, Zod, SDK
-                     de stockage Azure inclus)
+    server/          backend regroupé par Vite (server.js et chunks/ : Express, Helmet, Zod inclus)
     node_modules/    seulement les dépendances non regroupables (télémétrie Azure Monitor),
                      installées par npm au moment de la construction (package-lock.json joint)
     package.json     démarrage : npm start (node server/server.js)

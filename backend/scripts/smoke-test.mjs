@@ -98,9 +98,8 @@ try {
   await prod.exited;
 }
 
-// 3. Télémétrie et diagnostic du POC activés (valeurs fictives, aucun appel à Azure) : la
-// distribution Azure Monitor (externe, node_modules) et le SDK de stockage (fragment regroupé)
-// se chargent réellement.
+// 3. Télémétrie activée (valeurs fictives, aucun appel à Azure) : la distribution Azure Monitor
+// (externe, node_modules) se charge réellement.
 const extended = start({
   NODE_ENV: 'production',
   PORT: String(PORT),
@@ -108,10 +107,6 @@ const extended = start({
   PUBLIC_ORIGIN: 'https://monptisejour.example',
   APPLICATIONINSIGHTS_CONNECTION_STRING:
     'InstrumentationKey=00000000-0000-4000-8000-000000000000;IngestionEndpoint=http://127.0.0.1:9/',
-  POC_DIAGNOSTICS: 'true',
-  AZURE_CLIENT_ID: OWNER,
-  STORAGE_ACCOUNT_DATA: 'stdiagnostic',
-  STORAGE_ACCOUNT_BACKUP: 'stsauvegarde',
 });
 let extendedReady = false;
 for (let i = 0; i < 75 && !extendedReady; i++) {
@@ -122,10 +117,8 @@ for (let i = 0; i < 75 && !extendedReady; i++) {
   );
 }
 check(
-  extendedReady &&
-    extended.output().includes('"telemetry":true') &&
-    extended.output().includes('"pocDiagnostics":true'),
-  'télémétrie et diagnostic du POC chargés (configuration fictive)',
+  extendedReady && extended.output().includes('"telemetry":true'),
+  'télémétrie chargée (configuration fictive)',
 );
 // Régression du POC Azure (14 décembre 2026) : en module ES, les requêtes entrantes n'étaient
 // pas instrumentées.

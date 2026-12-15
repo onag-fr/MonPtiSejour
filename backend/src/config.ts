@@ -22,18 +22,6 @@ export type Config = {
   /** Dossier du frontend compilé servi par Express ; null : non servi (développement). */
   frontendDist: string | null;
   logLevel: LogLevel;
-  /**
-   * Diagnostic de stockage du POC Azure (V0.3.2.x), temporaire : actif seulement si
-   * POC_DIAGNOSTICS=true ; null sinon.
-   */
-  poc: PocConfig | null;
-};
-
-export type PocConfig = {
-  /** Identifiant client de l'identité managée d'accès aux données (ADR-014). */
-  managedIdentityClientId: string;
-  storageDataAccount: string;
-  storageBackupAccount: string;
 };
 
 export class ConfigError extends Error {
@@ -63,13 +51,7 @@ const schema = z.object({
   PUBLIC_ORIGIN: z.string().optional(),
   FRONTEND_DIST: z.string().optional(),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional(),
-  POC_DIAGNOSTICS: z.enum(['true', 'false']).optional(),
-  AZURE_CLIENT_ID: z.string().optional(),
-  STORAGE_ACCOUNT_DATA: z.string().optional(),
-  STORAGE_ACCOUNT_BACKUP: z.string().optional(),
 });
-
-const STORAGE_ACCOUNT = /^[a-z0-9]{3,24}$/;
 
 /** Lit et valide la configuration ; lève une ConfigError détaillée si elle est incohérente. */
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -112,22 +94,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     if (!valid) issues.push(`PUBLIC_ORIGIN invalide : ${o.slice(0, 100)}`);
   }
 
-  let poc: PocConfig | null = null;
-  if (e.POC_DIAGNOSTICS === 'true') {
-    poc = {
-      managedIdentityClientId: e.AZURE_CLIENT_ID ?? '',
-      storageDataAccount: e.STORAGE_ACCOUNT_DATA ?? '',
-      storageBackupAccount: e.STORAGE_ACCOUNT_BACKUP ?? '',
-    };
-    if (!GUID.test(poc.managedIdentityClientId))
-      issues.push('AZURE_CLIENT_ID doit être un GUID (diagnostic du POC)');
-    for (const [name, value] of [
-      ['STORAGE_ACCOUNT_DATA', poc.storageDataAccount],
-      ['STORAGE_ACCOUNT_BACKUP', poc.storageBackupAccount],
-    ])
-      if (!STORAGE_ACCOUNT.test(value)) issues.push(`${name} : nom de compte de stockage invalide`);
-  }
-
   if (issues.length) throw new ConfigError(issues);
   return {
     env: e.NODE_ENV,
@@ -138,6 +104,5 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     publicOrigins,
     frontendDist: e.FRONTEND_DIST || null,
     logLevel: e.LOG_LEVEL ?? (production ? 'info' : 'debug'),
-    poc,
   };
 }

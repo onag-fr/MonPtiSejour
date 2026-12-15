@@ -4,7 +4,8 @@
  *
  * - easyauth : identité lue uniquement dans les en-têtes injectés par Easy Auth d'App Service
  *   (`X-MS-CLIENT-PRINCIPAL-ID`, identifiant d'objet Entra ID, et `X-MS-CLIENT-PRINCIPAL-NAME`).
- *   La suppression par la plateforme des en-têtes envoyés par le client est à confirmer au POC.
+ *   La plateforme écarte les en-têtes de ce nom envoyés par le client (confirmé au POC Azure du
+ *   14 décembre 2026, docs/analysis/POC_0.3.2.x.md).
  * - local : identité simulée de la configuration, interdite en production (config.ts).
  */
 import type { RequestHandler } from 'express';

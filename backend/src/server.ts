@@ -7,7 +7,6 @@
  * La télémétrie démarre avant le chargement de l'application (import dynamique), pour que
  * l'instrumentation des requêtes HTTP soit en place.
  */
-import type { Router } from 'express';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ConfigError, loadConfig } from './config';
@@ -24,13 +23,7 @@ try {
   const logger = createLogger(config.logLevel);
   const telemetry = await startTelemetry(env);
   const { createApp } = await import('./app');
-  const routers: Router[] = [];
-  if (config.poc) {
-    const { pocRouter } = await import('./pocDiagnostics');
-    const { createAzureStorageProbe } = await import('./azureStorageProbe');
-    routers.push(pocRouter(createAzureStorageProbe(config.poc), logger));
-  }
-  const app = createApp({ config, logger, routers });
+  const app = createApp({ config, logger });
   app.listen(config.port, () =>
     logger.info('started', {
       version: manifest.version,
@@ -40,7 +33,6 @@ try {
       frontend: !!config.frontendDist,
       telemetry,
       httpInstrumented: isHttpInstrumented(),
-      pocDiagnostics: !!config.poc,
     }),
   );
 } catch (err) {
