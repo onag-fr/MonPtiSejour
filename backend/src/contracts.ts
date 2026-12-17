@@ -177,6 +177,8 @@ export const BootstrapSchema = z.object({
   /** Date et heure de l'hébergement (fuseau Europe/Paris, AUD-04). */
   propertyClock: z.object({ date: z.string(), time: z.string(), timeZone: z.string() }),
   maintenance: z.boolean(),
+  /** Motif de la maintenance (V0.3.6.0 : `restore`) ; null : aucune. */
+  maintenanceReason: z.string().nullable(),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;
@@ -371,3 +373,33 @@ export const BackupStatusSchema = z.object({
 });
 export type BackupInfo = z.infer<typeof BackupInfoSchema>;
 export type BackupStatus = z.infer<typeof BackupStatusSchema>;
+export const BackupValidationSchema = z.object({
+  valid: z.boolean(),
+  /** Erreurs bloquantes et avertissements métier (règles de `shared`), en français. */
+  errors: z.array(z.string()),
+  warnings: z.array(z.string()),
+  summary: z
+    .object({
+      format: z.number().int(),
+      createdAt: z.string().nullable(),
+      reservations: z.number().int(),
+      platforms: z.number().int(),
+      options: z.number().int(),
+      logo: z.boolean(),
+      fromServer: z.boolean(),
+    })
+    .nullable(),
+  /** Empreinte du fichier analysé, à renvoyer pour confirmer la restauration. */
+  sha256: z.string(),
+});
+export const RestoreConfirmationSchema = z.strictObject({
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  acceptWarnings: z.boolean(),
+});
+export const RestoreResultSchema = z.object({
+  restoreId: z.string(),
+  /** Sauvegarde préalable, restaurable en cas de besoin. */
+  preRestore: z.string(),
+  /** Nouvelle version de la configuration. */
+  version: z.number().int(),
+});

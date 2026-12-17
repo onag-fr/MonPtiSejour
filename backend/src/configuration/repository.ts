@@ -7,6 +7,7 @@
 import {
   type PartitionStore,
   StorageConflictError,
+  transactInChunks,
   type TransactionOperation,
 } from '../storage/partitionStore';
 import {
@@ -155,6 +156,52 @@ export class ConfigurationRepository {
       if (err instanceof StorageConflictError) throw new VersionConflictError();
       throw err;
     }
+    return version;
+  }
+
+  /**
+   * Remplace tout le contenu de la configuration (restauration sous maintenance, ADR-043) :
+   * écriture idempotente des paramètres, plateformes et options, suppression des plateformes et
+   * options absentes, puis marqueur incrémenté. Jamais l'entité SYSTEM (ADR-068). Renvoie la
+   * nouvelle version.
+   */
+  async replaceAll(
+    content: { settings: SettingsRecord; platforms: PlatformRecord[]; options: OptionRecord[] },
+    at: string,
+  ): Promise<number> {
+    const current = await this.store.list();
+    const marker = current.find((e) => e.rowKey === CONFIG_VERSION_KEY);
+    if (!marker) throw new NotInitializedError();
+    const writes: TransactionOperation[] = [
+      { kind: 'replace', rowKey: SETTINGS_KEY, properties: settingsToEntity(content.settings) },
+      ...content.platforms.map(
+        (p): TransactionOperation => ({
+          kind: 'replace',
+          rowKey: PLATFORM_PREFIX + p.id,
+          properties: platformToEntity(p),
+        }),
+      ),
+      ...content.options.map(
+        (o): TransactionOperation => ({
+          kind: 'replace',
+          rowKey: OPTION_PREFIX + o.id,
+          properties: optionToEntity(o),
+        }),
+      ),
+    ];
+    const kept = new Set(writes.map((w) => w.rowKey));
+    const deletes = current
+      .filter(
+        (e) =>
+          (e.rowKey.startsWith(PLATFORM_PREFIX) || e.rowKey.startsWith(OPTION_PREFIX)) &&
+          !kept.has(e.rowKey),
+      )
+      .map((e): TransactionOperation => ({ kind: 'delete', rowKey: e.rowKey, etag: e.etag }));
+    await transactInChunks(this.store, [...writes, ...deletes]);
+    const version = markerVersion(marker.properties) + 1;
+    await this.store.transact([
+      { kind: 'replace', rowKey: CONFIG_VERSION_KEY, properties: markerToEntity(version, at) },
+    ]);
     return version;
   }
 

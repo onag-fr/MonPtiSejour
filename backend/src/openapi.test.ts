@@ -27,6 +27,10 @@ describe('description OpenAPI (ADR-040)', () => {
       '/assets/logo',
       '/backups',
       '/backups/status',
+      '/backups/validate',
+      '/backups/import',
+      '/backups/{id}/validate',
+      '/backups/{id}/restore',
       '/backups/{id}/download',
     ]);
     expect(doc.paths['/health'].get.security).toEqual([]);
@@ -57,11 +61,21 @@ describe('description OpenAPI (ADR-040)', () => {
       'BackupInfo',
       'BackupList',
       'BackupStatus',
+      'BackupValidation',
+      'RestoreConfirmation',
+      'RestoreResult',
     ]);
     // Toute modification exige If-Match (ADR-039) ; en sont dispensées la création d'une
     // réservation (identifiant fourni par le client, création rejouée refusée) et les opérations
     // de sauvegarde, sans version (V0.3.6.0).
-    const unversioned = new Set(['post /reservations', 'post /backups']);
+    const unversioned = new Set([
+      'post /reservations',
+      'post /backups',
+      'post /backups/validate',
+      'post /backups/import',
+      'post /backups/{id}/validate',
+      'post /backups/{id}/restore',
+    ]);
     for (const [path, item] of Object.entries(doc.paths))
       for (const [method, op] of Object.entries(
         item as Record<string, { parameters?: { name: string }[] }>,

@@ -9,6 +9,7 @@ import { NotInitializedError } from '../configuration/repository';
 import {
   type PartitionStore,
   StorageConflictError,
+  transactInChunks,
   type TransactionOperation,
 } from '../storage/partitionStore';
 import {
@@ -116,6 +117,59 @@ export class PlanningRepository {
       if (err instanceof StorageConflictError) throw new ScheduleConflictError();
       throw err;
     }
+  }
+
+  /**
+   * Incrémente le marqueur seul (activation et levée de la maintenance, V0.3.6.0) : toute
+   * écriture du planning lancée avant échoue à sa transaction.
+   */
+  async touch(at: string) {
+    for (let attempt = 1; ; attempt++) {
+      const marker = await this.store.get(SCHEDULE_VERSION_KEY);
+      if (!marker || typeof marker.properties.version !== 'number') throw new NotInitializedError();
+      try {
+        await this.store.transact([
+          {
+            kind: 'replace',
+            rowKey: SCHEDULE_VERSION_KEY,
+            properties: { version: marker.properties.version + 1, updatedAt: at },
+            etag: marker.etag,
+          },
+        ]);
+        return;
+      } catch (err) {
+        if (!(err instanceof StorageConflictError) || attempt >= 10) throw err;
+      }
+    }
+  }
+
+  /**
+   * Remplace toutes les réservations (restauration sous maintenance, ADR-043) : écriture
+   * idempotente, suppression des réservations absentes, puis marqueur incrémenté.
+   */
+  async replaceAll(records: ReservationRecord[], at: string) {
+    const current = await this.store.list();
+    const marker = current.find((e) => e.rowKey === SCHEDULE_VERSION_KEY);
+    if (!marker || typeof marker.properties.version !== 'number') throw new NotInitializedError();
+    const writes = records.map(
+      (r): TransactionOperation => ({
+        kind: 'replace',
+        rowKey: RESERVATION_PREFIX + r.booking.id,
+        properties: reservationToEntity(r),
+      }),
+    );
+    const kept = new Set(writes.map((w) => w.rowKey));
+    const deletes = current
+      .filter((e) => e.rowKey.startsWith(RESERVATION_PREFIX) && !kept.has(e.rowKey))
+      .map((e): TransactionOperation => ({ kind: 'delete', rowKey: e.rowKey, etag: e.etag }));
+    await transactInChunks(this.store, [...writes, ...deletes]);
+    await this.store.transact([
+      {
+        kind: 'replace',
+        rowKey: SCHEDULE_VERSION_KEY,
+        properties: { version: marker.properties.version + 1, updatedAt: at },
+      },
+    ]);
   }
 
   /** Plateformes et options référencées par au moins une réservation. */

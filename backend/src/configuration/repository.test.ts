@@ -280,6 +280,11 @@ describe('correspondance des entités (DATA_MODEL.md)', () => {
       /maintenanceEnabled/,
     );
     expect(initial.system.maintenance).toBeNull();
+    // État de restauration (V0.3.6.0) : relu tel quel, illisible signalé.
+    const sys = { schemaVersion: 8, maintenanceEnabled: false, updatedAt: NOW };
+    expect(() => systemFromEntity({ ...sys, restoreJson: '{' })).toThrow(/restoreJson/);
+    expect(() => systemFromEntity({ ...sys, restoreJson: 'null' })).toThrow(/restoreJson/);
+    expect(systemFromEntity({ ...sys, restoreJson: '{"id":"r"}' }).restore).toEqual({ id: 'r' });
   });
 
   it('stockage partiel (marqueur absent) : non initialisé', async () => {

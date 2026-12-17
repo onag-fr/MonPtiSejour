@@ -7,6 +7,9 @@ import { z } from 'zod';
 import manifest from '../../version.json';
 import {
   BackupInfoSchema,
+  BackupValidationSchema,
+  RestoreConfirmationSchema,
+  RestoreResultSchema,
   BackupListSchema,
   BackupStatusSchema,
   BootstrapSchema,
@@ -73,6 +76,25 @@ const ifMatch = {
   schema: { type: 'string' },
 };
 const idPath = { name: 'id', in: 'path', required: true, schema: { type: 'string' } };
+/** Fichier de sauvegarde brut (V0.3.6.0). */
+const rawBackup = {
+  required: true,
+  content: { 'application/json': { schema: { type: 'object' } } },
+};
+/** Réponses d'une restauration ou d'un import (V0.3.6.0). */
+const restoreResponses = {
+  '200': {
+    ...json('Restauration terminée, maintenance levée', 'RestoreResult'),
+    headers: etag,
+  },
+  '400': problem('Sauvegarde invalide (INVALID_BACKUP, avec `issues`) ou corps invalide'),
+  ...authErrors,
+  '409': problem('Empreinte différente ou avertissements non acceptés (CONFIRMATION_REQUIRED)'),
+  '413': problem('Fichier trop volumineux (PAYLOAD_TOO_LARGE)'),
+  '503': problem(
+    'Maintenance déjà active (MAINTENANCE), restauration interrompue et reprise automatiquement (RESTORE_FAILED), stockage indisponible',
+  ),
+};
 /** Erreurs communes des écritures de configuration (V0.3.3.0, ADR-039). */
 const writeErrors = {
   '400': problem(
@@ -455,6 +477,63 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      '/backups/validate': {
+        post: {
+          summary:
+            'Analyse d’un fichier de sauvegarde (formats 1 à 7, 10 Mo au plus) avant toute modification',
+          requestBody: rawBackup,
+          responses: {
+            '200': json('Erreurs, avertissements, résumé et empreinte', 'BackupValidation'),
+            '400': problem('Fichier absent (VALIDATION_ERROR)'),
+            ...authErrors,
+            '413': problem('Fichier trop volumineux (PAYLOAD_TOO_LARGE)'),
+          },
+        },
+      },
+      '/backups/import': {
+        post: {
+          summary:
+            'Import confirmé d’un fichier : restauration sous maintenance avec sauvegarde préalable (ADR-043)',
+          parameters: [
+            {
+              name: 'X-Backup-Sha256',
+              in: 'header',
+              required: true,
+              description: 'Empreinte renvoyée par /backups/validate',
+              schema: { type: 'string' },
+            },
+            {
+              name: 'X-Accept-Warnings',
+              in: 'header',
+              required: false,
+              description: '`true` : avertissements métier acceptés',
+              schema: { type: 'string' },
+            },
+          ],
+          requestBody: rawBackup,
+          responses: restoreResponses,
+        },
+      },
+      '/backups/{id}/validate': {
+        post: {
+          summary: 'Analyse d’une sauvegarde du serveur',
+          parameters: [idPath],
+          responses: {
+            '200': json('Erreurs, avertissements, résumé et empreinte', 'BackupValidation'),
+            '404': problem('Sauvegarde inconnue (NOT_FOUND)'),
+            ...authErrors,
+            '503': problem('Stockage indisponible (SERVICE_UNAVAILABLE, BACKUP_UNAVAILABLE)'),
+          },
+        },
+      },
+      '/backups/{id}/restore': {
+        post: {
+          summary: 'Restauration confirmée d’une sauvegarde du serveur (ADR-043)',
+          parameters: [idPath],
+          requestBody: body('RestoreConfirmation'),
+          responses: { ...restoreResponses, '404': problem('Sauvegarde inconnue (NOT_FOUND)') },
+        },
+      },
       '/backups/{id}/download': {
         get: {
           summary:
@@ -514,6 +593,9 @@ export function buildOpenApiDocument() {
         BackupInfo: schema(BackupInfoSchema),
         BackupList: schema(BackupListSchema),
         BackupStatus: schema(BackupStatusSchema),
+        BackupValidation: schema(BackupValidationSchema),
+        RestoreConfirmation: schema(RestoreConfirmationSchema),
+        RestoreResult: schema(RestoreResultSchema),
       },
     },
     security: [{ easyAuth: [] }],

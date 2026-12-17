@@ -126,3 +126,55 @@ describe('réservations du planning (V0.3.4.0)', () => {
     await expect(repo.read()).rejects.toBeInstanceOf(NotInitializedError);
   });
 });
+
+describe('dépôt du planning : maintenance et restauration (V0.3.6.0)', () => {
+  it('marqueur seul : non initialisé, conflit répété puis abandon, autre erreur propagée', async () => {
+    const empty = new PlanningRepository(new MemoryPartition(PLANNING_PARTITION));
+    await expect(empty.touch(NOW)).rejects.toBeInstanceOf(NotInitializedError);
+    await expect(empty.replaceAll([], NOW)).rejects.toBeInstanceOf(NotInitializedError);
+    const s = new MemoryPartition(PLANNING_PARTITION);
+    const repo = new PlanningRepository(s);
+    await repo.initialize(NOW);
+    const transact = s.transact.bind(s);
+    let calls = 0;
+    s.transact = async (ops) => {
+      calls++;
+      if (calls === 1) {
+        // Écriture concurrente entre la lecture et la transaction : nouvelle tentative.
+        await transact([
+          {
+            kind: 'replace',
+            rowKey: SCHEDULE_VERSION_KEY,
+            properties: { version: 7, updatedAt: NOW },
+          },
+        ]);
+      }
+      return transact(ops);
+    };
+    await repo.touch(NOW);
+    expect((await s.get(SCHEDULE_VERSION_KEY))?.properties.version).toBe(8);
+    s.transact = async () => {
+      throw new ScheduleConflictError();
+    };
+    await expect(repo.touch(NOW)).rejects.toBeInstanceOf(ScheduleConflictError);
+  });
+
+  it('remplacement : réservations écrites, absentes supprimées, marqueur incrémenté', async () => {
+    const s = new MemoryPartition(PLANNING_PARTITION);
+    const repo = new PlanningRepository(s);
+    await repo.initialize(NOW);
+    const base = await repo.read();
+    await repo.commit({
+      base,
+      put: { record: { booking: booking('a'), revision: 1, createdAt: NOW, updatedAt: NOW } },
+      updatedAt: NOW,
+    });
+    await repo.replaceAll(
+      [{ booking: booking('b'), revision: 1, createdAt: NOW, updatedAt: NOW }],
+      NOW,
+    );
+    const after = await repo.read();
+    expect(after.reservations.map((r) => r.booking.id)).toEqual(['b']);
+    expect(after.version).toBe(3);
+  });
+});

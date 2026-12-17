@@ -11,6 +11,7 @@ import {
   type ItemState,
   type OptionRecord,
   type PlatformRecord,
+  type RestoreState,
   type SettingsRecord,
   STORAGE_SCHEMA_VERSION,
   type SystemRecord,
@@ -186,19 +187,32 @@ export function systemToEntity(s: SystemRecord): EntityProperties {
     maintenanceEnabled: !!s.maintenance,
     maintenanceReason: s.maintenance?.reason,
     maintenanceSince: s.maintenance?.since,
+    restoreJson: s.restore ? JSON.stringify(s.restore) : undefined,
     updatedAt: s.updatedAt,
   };
 }
 
 export function systemFromEntity(p: Props): SystemRecord {
   const k = SYSTEM_KEY;
-  return {
+  const system: SystemRecord = {
     schemaVersion: num(k, p, 'schemaVersion'),
     maintenance: bool(k, p, 'maintenanceEnabled')
       ? { reason: str(k, p, 'maintenanceReason'), since: str(k, p, 'maintenanceSince') }
       : null,
     updatedAt: str(k, p, 'updatedAt'),
   };
+  if (p.restoreJson !== undefined) {
+    let restore: unknown;
+    try {
+      restore = JSON.parse(str(k, p, 'restoreJson'));
+    } catch {
+      restore = null;
+    }
+    if (typeof restore !== 'object' || restore === null)
+      throw new EntityFormatError(k, 'restoreJson');
+    system.restore = restore as RestoreState;
+  }
+  return system;
 }
 
 export const markerToEntity = (version: number, updatedAt: string): EntityProperties => ({

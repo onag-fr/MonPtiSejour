@@ -24,15 +24,19 @@ try {
   const config = loadConfig(env);
   const logger = createLogger(config.logLevel);
   const telemetry = await startTelemetry(env);
-  const { backupService, createApp } = await import('./app');
+  const { backupService, createApp, restoreService } = await import('./app');
   const { createPersistence, initializeWithRetry } = await import('./persistence');
   const { Scheduler } = await import('./jobs/scheduler');
   const persistence = createPersistence(config.storage);
-  const app = createApp({ config, logger, persistence });
   // Tâches planifiées (V0.3.6.0) : après l'initialisation du stockage, puis toutes les 15 min.
   const backups = backupService(persistence, logger);
+  const restore = restoreService(persistence, backups, logger);
+  const app = createApp({ config, logger, persistence, services: { backups, restore } });
   const scheduler = new Scheduler(
-    [{ name: 'daily_backup', run: () => backups.runDaily() }],
+    [
+      { name: 'restore_resume', run: () => restore.resume() },
+      { name: 'daily_backup', run: () => backups.runDaily() },
+    ],
     logger,
   );
   void initializeWithRetry(persistence, logger).then((ready) => {

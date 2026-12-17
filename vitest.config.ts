@@ -59,6 +59,7 @@ export default defineConfig({
         'backend/src/backups/document.ts',
         'backend/src/backups/service.ts',
         'backend/src/backups/routes.ts',
+        'backend/src/backups/restore.ts',
         'backend/src/jobs/scheduler.ts',
       ],
       reporter: ['text', 'html'],

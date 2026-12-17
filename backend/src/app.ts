@@ -6,7 +6,8 @@ import express, { type Router } from 'express';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import manifest from '../../version.json';
-import { backupsRouter } from './backups/routes';
+import { RestoreService, type RestoreServiceOptions } from './backups/restore';
+import { backupsRouter, RAW_BACKUP_PATHS } from './backups/routes';
 import { BackupService } from './backups/service';
 import type { Config } from './config';
 import { configurationRouter } from './configuration/routes';
@@ -37,6 +38,22 @@ export const backupService = (persistence: Persistence, logger: Logger, now?: ()
     now,
   });
 
+/** Service de restauration (application et reprise planifiée, V0.3.6.0). */
+export const restoreService = (
+  persistence: Persistence,
+  backups: BackupService,
+  logger: Logger,
+  extra: Pick<RestoreServiceOptions, 'anonymize' | 'now'> = {},
+) =>
+  new RestoreService({
+    configuration: persistence.configuration,
+    planning: persistence.planning,
+    assets: persistence.assets,
+    backups,
+    logger,
+    ...extra,
+  });
+
 export type AppOptions = {
   config: Config;
   logger: Logger;
@@ -44,9 +61,14 @@ export type AppOptions = {
   persistence?: Persistence;
   /** Routes authentifiées supplémentaires (modules des lots suivants, tests). */
   routers?: Router[];
+  /**
+   * Services partagés avec la planification (V0.3.6.0) : une seule instance par processus, pour
+   * qu'une restauration demandée et sa reprise planifiée soient sérialisées.
+   */
+  services?: { backups: BackupService; restore: RestoreService };
 };
 
-export function createApp({ config, logger, persistence, routers = [] }: AppOptions) {
+export function createApp({ config, logger, persistence, routers = [], services }: AppOptions) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestLogging(logger));
@@ -62,7 +84,11 @@ export function createApp({ config, logger, persistence, routers = [] }: AppOpti
   });
   api.use(authenticate(config, logger));
   api.use(csrfProtection(config));
-  api.use(express.json({ limit: JSON_BODY_LIMIT }));
+  const json = express.json({ limit: JSON_BODY_LIMIT });
+  // Fichier de sauvegarde reçu tel quel par sa route (10 Mo au plus, V0.3.6.0).
+  api.use((req, res, next) =>
+    RAW_BACKUP_PATHS.includes(req.path) ? next() : json(req, res, next),
+  );
   api.get('/me', (_req, res) => {
     const user = res.locals.user as User;
     const body: Me = { objectId: user.objectId, name: user.name };
@@ -101,7 +127,11 @@ export function createApp({ config, logger, persistence, routers = [] }: AppOpti
         persistence,
       ),
     );
-  if (persistence) api.use(backupsRouter(backupService(persistence, logger), persistence, logger));
+  if (persistence) {
+    const backups = services?.backups ?? backupService(persistence, logger);
+    const restore = services?.restore ?? restoreService(persistence, backups, logger);
+    api.use(backupsRouter(backups, restore, persistence, logger));
+  }
   routers.forEach((r) => api.use(r));
   api.use(apiNotFound);
   app.use('/api/v1', api);

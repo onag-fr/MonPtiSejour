@@ -44,11 +44,29 @@ export type OptionRecord = Omit<AccommodationOption, 'active'> & {
   position: number;
 } & Timestamps;
 
+/**
+ * Restauration en cours (V0.3.6.0, ADR-043, BACKUP_RESTORE.md) : sauvegarde source et son
+ * empreinte, sauvegarde préalable, phase et tentatives. Conservée dans SYSTEM pour reprendre
+ * après une interruption ; `fallback` : restauration de la sauvegarde préalable après trois échecs.
+ */
+export type RestoreState = {
+  id: string;
+  source: string;
+  sha256: string;
+  preRestore: string | null;
+  preRestoreSha256: string | null;
+  phase: 'restore' | 'fallback';
+  attempts: number;
+  startedAt: string;
+};
+
 /** Entité technique SYSTEM (ADR-068) : jamais modifiable par le frontend, jamais restaurée. */
 export type SystemRecord = {
   schemaVersion: number;
   /** Mode maintenance persistant ; null : inactif. */
   maintenance: { reason: string; since: string } | null;
+  /** Restauration en cours (V0.3.6.0) ; absente : aucune. */
+  restore?: RestoreState;
   updatedAt: string;
 };
 

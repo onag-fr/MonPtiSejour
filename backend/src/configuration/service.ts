@@ -91,6 +91,7 @@ export class ConfigurationService {
       product: { version: this.o.productVersion },
       propertyClock: { ...wallClock(this.now()), timeZone: PROPERTY_TIME_ZONE },
       maintenance: !!s.system.maintenance,
+      maintenanceReason: s.system.maintenance?.reason ?? null,
     };
   }
 

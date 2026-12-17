@@ -53,6 +53,15 @@ export interface PartitionStore {
   transact(operations: TransactionOperation[]): Promise<void>;
 }
 
+/**
+ * Opérations en transactions successives de 100 opérations au plus (restauration sous maintenance,
+ * V0.3.6.0) : chaque transaction est atomique, l'ensemble ne l'est pas.
+ */
+export async function transactInChunks(store: PartitionStore, operations: TransactionOperation[]) {
+  for (let i = 0; i < operations.length; i += MAX_TRANSACTION_OPERATIONS)
+    await store.transact(operations.slice(i, i + MAX_TRANSACTION_OPERATIONS));
+}
+
 /** Propriétés sans valeurs absentes (une propriété null ou indéfinie n'est pas stockée). */
 export function definedProperties(properties: EntityProperties): Record<string, EntityValue> {
   const out: Record<string, EntityValue> = {};
