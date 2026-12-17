@@ -30,6 +30,7 @@ export default defineConfig({
         'frontend/src/repositories/dataSource.ts',
         'frontend/src/api/client.ts',
         'frontend/src/api/status.ts',
+        'frontend/src/api/settingsSync.ts',
         'shared/src/tableStorageModel.ts',
         'frontend/src/app/paths.ts',
         'backend/src/config.ts',

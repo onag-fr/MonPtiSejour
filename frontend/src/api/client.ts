@@ -70,6 +70,10 @@ export type RequestOptions = {
   body?: unknown;
   /** Version attendue (If-Match). */
   ifMatch?: number;
+  /** Corps binaire et son type (logo, V0.4.2.0), à la place d'un corps JSON. */
+  raw?: { data: Uint8Array; type: string };
+  /** Réponse binaire attendue (logo, V0.4.2.0). */
+  binary?: boolean;
 };
 
 export type ApiResponse<T> = { data: T; version: number | null; status: number };
@@ -103,6 +107,7 @@ export function createApiClient(fetchImpl: Fetch = (i, init) => fetch(i, init)):
   const send = async (method: string, path: string, o: RequestOptions) => {
     const headers: Record<string, string> = { Accept: 'application/json', [CLIENT_HEADER]: '1' };
     if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (o.raw) headers['Content-Type'] = o.raw.type;
     if (o.ifMatch !== undefined) headers['If-Match'] = `"${o.ifMatch}"`;
     try {
       return await fetchImpl(API_BASE + path, {
@@ -110,7 +115,11 @@ export function createApiClient(fetchImpl: Fetch = (i, init) => fetch(i, init)):
         headers,
         credentials: 'same-origin',
         cache: 'no-store',
-        body: o.body === undefined ? undefined : JSON.stringify(o.body),
+        body: o.raw
+          ? new Blob([o.raw.data as Uint8Array<ArrayBuffer>], { type: o.raw.type })
+          : o.body === undefined
+            ? undefined
+            : JSON.stringify(o.body),
       });
     } catch {
       throw new ApiError('network', 0, 'NETWORK');
@@ -132,7 +141,13 @@ export function createApiClient(fetchImpl: Fetch = (i, init) => fetch(i, init)):
     let res = await send(method, path, options);
     if (res.status === 401 && (await refresh())) res = await send(method, path, options);
     if (!res.ok) throw await problemOf(res);
-    const data = (res.status === 204 ? undefined : await res.json()) as T;
+    const data = (
+      res.status === 204
+        ? undefined
+        : options.binary
+          ? new Uint8Array(await res.arrayBuffer())
+          : await res.json()
+    ) as T;
     return { data, version: etagVersion(res.headers.get('ETag')), status: res.status };
   };
   return { request, get: (path) => request('GET', path) };

@@ -41,6 +41,24 @@ describe('client de l’API', () => {
     });
   });
 
+  it('corps et réponse binaires (logo, V0.4.2.0)', async () => {
+    const fetch = vi.fn(
+      async (_i: string, _init?: RequestInit) =>
+        new Response(new Uint8Array([9, 8]), { status: 200, headers: { ETag: '"4"' } }),
+    );
+    const client = createApiClient(fetch);
+    const sent = await client.request<Uint8Array>('PUT', '/assets/logo', {
+      raw: { data: new Uint8Array([1, 2]), type: 'image/png' },
+      ifMatch: 3,
+      binary: true,
+    });
+    expect(sent).toEqual({ data: new Uint8Array([9, 8]), version: 4, status: 200 });
+    const init = fetch.mock.calls[0][1]!;
+    expect(init.headers).toMatchObject({ 'Content-Type': 'image/png', 'If-Match': '"3"' });
+    expect(init.body).toBeInstanceOf(Blob);
+    expect(new Uint8Array(await (init.body as Blob).arrayBuffer())).toEqual(new Uint8Array([1, 2]));
+  });
+
   it('erreur RFC 9457 : catégorie, code, détail, chevauchements, motifs', async () => {
     const conflicts = [
       { id: 'b', start: '2027-01-01', end: '2027-01-03', arrival: '16:00', departure: '11:00' },
