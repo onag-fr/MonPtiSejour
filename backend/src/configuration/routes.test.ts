@@ -98,6 +98,16 @@ describe('bootstrap et paramètres', () => {
     expect('createdAt' in body.settings).toBe(false);
   });
 
+  it('heure simulée (démonstration, V0.4.6.0) : horloge de l’hébergement simulée', async () => {
+    setup({ SIMULATED_NOW: '2026-12-03T17:30:00.000Z' });
+    await persistence.initialize(() => new Date('2026-12-03T17:30:00Z'));
+    const body = BootstrapSchema.parse(
+      (await request(app).get('/api/v1/bootstrap').set(read)).body,
+    );
+    expect(body.propertyClock.date).toBe('2026-12-03');
+    expect(body.propertyClock.time).toMatch(/^18:3\d$/);
+  });
+
   it('authentification exigée ; stockage non initialisé : 503', async () => {
     expect((await request(app).get('/api/v1/bootstrap')).status).toBe(401);
     setup();

@@ -11,7 +11,7 @@
  */
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ConfigError, loadConfig } from './config';
+import { clockOf, ConfigError, loadConfig } from './config';
 import { createLogger } from './logger';
 import { isHttpInstrumented, startTelemetry } from './telemetry';
 import manifest from '../../version.json';
@@ -29,10 +29,13 @@ try {
   const { Scheduler } = await import('./jobs/scheduler');
   const persistence = createPersistence(config.storage);
   // Tâches planifiées (V0.3.6.0) : après l'initialisation du stockage, puis toutes les 15 min.
-  const backups = backupService(persistence, logger);
-  const privacy = privacyService(persistence, logger);
+  // Heure réelle, ou simulée en démonstration (V0.4.6.0) : la même pour tous les services.
+  const now = clockOf(config);
+  const backups = backupService(persistence, logger, now);
+  const privacy = privacyService(persistence, logger, now);
   const restore = restoreService(persistence, backups, logger, {
     anonymize: () => privacy.run({ duringRestore: true }),
+    now,
   });
   const app = createApp({ config, logger, persistence, services: { backups, restore, privacy } });
   const scheduler = new Scheduler(
@@ -58,6 +61,7 @@ try {
       telemetry,
       httpInstrumented: isHttpInstrumented(),
       storage: config.storage.kind,
+      simulatedClock: !!config.simulatedNow,
     }),
   );
 } catch (err) {

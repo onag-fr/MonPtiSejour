@@ -41,7 +41,22 @@ export type Config = {
   frontendDist: string | null;
   logLevel: LogLevel;
   storage: StorageConfig;
+  /**
+   * Heure de départ simulée (démonstration, V0.4.6.0, décision D3) ; null : heure réelle.
+   * Interdite en production, comme l'identité simulée.
+   */
+  simulatedNow: string | null;
 };
+
+/**
+ * Horloge du serveur : heure réelle, ou heure simulée qui part de `simulatedNow` au démarrage et
+ * avance au rythme réel (horodatages distincts pour les sauvegardes successives).
+ */
+export function clockOf(c: Pick<Config, 'simulatedNow'>, start = Date.now()): () => Date {
+  if (!c.simulatedNow) return () => new Date();
+  const base = Date.parse(c.simulatedNow);
+  return () => new Date(base + (Date.now() - start));
+}
 
 export class ConfigError extends Error {
   constructor(readonly issues: string[]) {
@@ -77,6 +92,7 @@ const schema = z.object({
   STORAGE_ACCOUNT_DATA: z.string().optional(),
   STORAGE_ACCOUNT_BACKUP: z.string().optional(),
   AZURE_CLIENT_ID: z.string().optional(),
+  SIMULATED_NOW: z.string().optional(),
 });
 
 /** Lit et valide la configuration ; lève une ConfigError détaillée si elle est incohérente. */
@@ -143,6 +159,17 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     storage = { kind, tablePrefix, dataAccount, backupAccount, managedIdentityClientId };
   } else storage = kind === 'azurite' ? { kind, tablePrefix } : { kind };
 
+  // Heure simulée (démonstration) : date ISO 8601 avec fuseau, jamais en production.
+  const simulatedNow = e.SIMULATED_NOW || null;
+  if (simulatedNow && production)
+    issues.push('SIMULATED_NOW (heure simulée) interdit en production');
+  else if (
+    simulatedNow &&
+    (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(simulatedNow) ||
+      Number.isNaN(Date.parse(simulatedNow)))
+  )
+    issues.push('SIMULATED_NOW : date et heure ISO 8601 avec fuseau attendues');
+
   if (issues.length) throw new ConfigError(issues);
   return {
     env: e.NODE_ENV,
@@ -154,5 +181,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     frontendDist: e.FRONTEND_DIST || null,
     logLevel: e.LOG_LEVEL ?? (production ? 'info' : 'debug'),
     storage,
+    simulatedNow,
   };
 }

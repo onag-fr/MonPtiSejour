@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, DEFAULT_LOCAL_USER_ID, loadConfig } from './config';
+import { clockOf, ConfigError, DEFAULT_LOCAL_USER_ID, loadConfig } from './config';
 
 const OWNER = '11111111-2222-4333-8444-555555555555';
 const UAMI = '99999999-8888-4777-8666-555555555555';
@@ -34,7 +34,27 @@ describe('configuration technique (ADR-033)', () => {
       frontendDist: null,
       logLevel: 'debug',
       storage: { kind: 'memory' },
+      simulatedNow: null,
     });
+  });
+
+  it('heure simulée (démonstration, V0.4.6.0) : départ donné, avance au rythme réel', () => {
+    const c = loadConfig({ SIMULATED_NOW: '2026-12-03T17:30:00.000Z' });
+    expect(c.simulatedNow).toBe('2026-12-03T17:30:00.000Z');
+    const start = Date.now();
+    const now = clockOf(c, start - 5000);
+    const t = now().getTime() - Date.parse('2026-12-03T17:30:00.000Z');
+    expect(t).toBeGreaterThanOrEqual(5000);
+    expect(t).toBeLessThan(60_000);
+    const real = clockOf(loadConfig({}));
+    expect(Math.abs(real().getTime() - Date.now())).toBeLessThan(1000);
+    for (const bad of ['2026-12-03', '2026-12-03T17:30', 'demain', '2026-13-40T10:00:00Z'])
+      expect(() => loadConfig({ SIMULATED_NOW: bad }), bad).toThrow(
+        'SIMULATED_NOW : date et heure ISO 8601 avec fuseau attendues',
+      );
+    expect(() => loadConfig({ ...prod, SIMULATED_NOW: '2026-12-03T17:30:00Z' })).toThrow(
+      'SIMULATED_NOW (heure simulée) interdit en production',
+    );
   });
 
   it('production : Easy Auth, identités autorisées en minuscules, journaux INFO', () => {

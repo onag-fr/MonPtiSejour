@@ -9,7 +9,7 @@ import manifest from '../../version.json';
 import { RestoreService, type RestoreServiceOptions } from './backups/restore';
 import { backupsRouter, RAW_BACKUP_PATHS } from './backups/routes';
 import { BackupService } from './backups/service';
-import type { Config } from './config';
+import { clockOf, type Config } from './config';
 import { configurationRouter } from './configuration/routes';
 import { ConfigurationService } from './configuration/service';
 import type { Health, Me } from './contracts';
@@ -81,6 +81,8 @@ export type AppOptions = {
 
 export function createApp({ config, logger, persistence, routers = [], services }: AppOptions) {
   const app = express();
+  // Heure réelle, ou simulée en démonstration (V0.4.6.0).
+  const now = clockOf(config);
   app.disable('x-powered-by');
   app.use(requestLogging(logger));
   app.use(securityHeaders());
@@ -113,6 +115,7 @@ export function createApp({ config, logger, persistence, routers = [], services 
           planning: persistence.planning,
           assets: persistence.assets,
           productVersion: manifest.version,
+          now,
         }),
         persistence,
       ),
@@ -123,6 +126,7 @@ export function createApp({ config, logger, persistence, routers = [], services 
         new ReservationService({
           planning: persistence.planning,
           configuration: persistence.configuration,
+          now,
         }),
         persistence,
         logger,
@@ -134,17 +138,19 @@ export function createApp({ config, logger, persistence, routers = [], services 
         new RevenueService({
           planning: persistence.planning,
           configuration: persistence.configuration,
+          now,
         }),
         persistence,
       ),
     );
   if (persistence) {
-    const privacy = services?.privacy ?? privacyService(persistence, logger);
-    const backups = services?.backups ?? backupService(persistence, logger);
+    const privacy = services?.privacy ?? privacyService(persistence, logger, now);
+    const backups = services?.backups ?? backupService(persistence, logger, now);
     const restore =
       services?.restore ??
       restoreService(persistence, backups, logger, {
         anonymize: () => privacy.run({ duringRestore: true }),
+        now,
       });
     api.use(privacyRouter(privacy, persistence, logger));
     api.use(backupsRouter(backups, restore, persistence, logger));

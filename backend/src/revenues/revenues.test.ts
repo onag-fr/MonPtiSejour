@@ -214,6 +214,14 @@ describe('parité avec shared/revenue.ts', () => {
     const { service } = await setup();
     expect((await service.monthly({})).year).toBe(2026);
   });
+
+  it('sans horloge fournie : heure réelle', async () => {
+    const { configuration } = await setup();
+    const planning = new PlanningRepository(new MemoryPartition(PLANNING_PARTITION));
+    await planning.initialize('x');
+    const real = new RevenueService({ configuration, planning });
+    expect((await real.monthly({})).year).toBe(new Date().getUTCFullYear());
+  });
 });
 
 describe('suivi des versements désactivé (E1)', () => {
