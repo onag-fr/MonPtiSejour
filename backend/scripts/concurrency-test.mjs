@@ -2,6 +2,8 @@
 // partagent les mêmes tables Azurite (préfixe propre au test) et reçoivent des écritures
 // simultanées fondées sur la même version de configuration. Exactement une réussit, l'autre
 // reçoit 412, sans écriture partielle ; une plateforme utilisée n'est jamais supprimée.
+// V0.3.4.0 : deux réservations qui se chevauchent ne sont jamais créées toutes les deux, et une
+// réservation ne référence jamais une plateforme supprimée, même en concurrence (AB19, ADR-067).
 // Usage : node scripts/concurrency-test.mjs (npm run build au préalable ; inclus dans npm run check).
 import { TableClient } from '@azure/data-tables';
 import { spawn } from 'node:child_process';
@@ -128,25 +130,95 @@ try {
     'créations simultanées : une seule plateforme ajoutée, aucune écriture partielle',
   );
 
-  // Plateforme utilisée par une réservation (écrite directement, module de V0.3.4.0) : jamais
-  // supprimée, même par deux suppressions simultanées.
-  await table('Planning').createEntity({
-    partitionKey: 'PLANNING',
-    rowKey: 'RESERVATION_concurrence',
+  // Plateforme utilisée par une réservation : jamais supprimée, même par deux suppressions
+  // simultanées.
+  const reservation = (id, o = {}) => ({
+    id,
+    name: 'Voyageur fictif',
     platform: 'Booking',
-    optionIdsJson: '[]',
+    start: '2027-06-01',
+    end: '2027-06-04',
+    arrival: '16:00',
+    departure: '11:00',
+    adults: 2,
+    children: 0,
+    babies: 0,
+    reference: '',
+    welcome: '',
+    notes: '',
+    ...o,
   });
+  const used = await call(0, 'POST', '/reservations', undefined, reservation('concurrence'));
   const v = afterCreate.version;
   const deletions = await Promise.all(
     [0, 1].map((n) => call(n, 'DELETE', '/platforms/Booking', v)),
   );
   const finalState = await bootstrap();
   check(
-    deletions.every((r) => r.status === 409) &&
+    used.status === 201 &&
+      deletions.every((r) => r.status === 409) &&
       finalState.platforms.some((p) => p.id === 'Booking') &&
       finalState.version === v,
     'plateforme utilisée : suppression refusée par les deux processus (409)',
   );
+
+  // Réservations (V0.3.4.0) : deux créations simultanées qui se chevauchent, une par processus.
+  for (let round = 0; round < 5; round++) {
+    const day = String(10 + round * 4).padStart(2, '0');
+    const dates = { start: `2027-07-${day}`, end: `2027-07-${String(12 + round * 4)}` };
+    const responses = await Promise.all(
+      [0, 1].map((n) =>
+        call(n, 'POST', '/reservations', undefined, reservation(`chev-${round}-${n}`, dates)),
+      ),
+    );
+    const codes = responses.map((r) => r.status).sort();
+    const bodies = await Promise.all(responses.map((r) => r.json()));
+    const listed = await (
+      await call(1, 'GET', `/reservations?from=${dates.start}&to=${dates.end}`)
+    ).json();
+    check(
+      codes.join() === '201,409' &&
+        bodies.some((b) => b.code === 'OVERLAP') &&
+        listed.reservations.length === 1,
+      `chevauchement, tour ${round + 1} : une création acceptée, l'autre refusée (409 OVERLAP)`,
+    );
+  }
+
+  // Suppression d'une plateforme pendant la création d'une réservation qui l'utilise (AB19) :
+  // jamais de réservation référençant une plateforme supprimée.
+  for (let round = 0; round < 5; round++) {
+    const id = `course${round}`;
+    const { version: before } = await bootstrap();
+    await call(0, 'POST', '/platforms', before, {
+      id,
+      name: `Course ${round}`,
+      color: '#123456',
+      active: true,
+    });
+    const { version } = await bootstrap();
+    const day = String(1 + round * 4).padStart(2, '0');
+    const [deleted, created] = await Promise.all([
+      call(0, 'DELETE', `/platforms/${id}`, version),
+      call(
+        1,
+        'POST',
+        '/reservations',
+        undefined,
+        reservation(`resa-${id}`, {
+          platform: id,
+          start: `2027-08-${day}`,
+          end: `2027-08-${String(3 + round * 4).padStart(2, '0')}`,
+        }),
+      ),
+    ]);
+    const state = await bootstrap();
+    const platform = state.platforms.find((p) => p.id === id);
+    const exists = (await call(1, 'GET', `/reservations/resa-${id}`)).status === 200;
+    check(
+      !exists || platform !== undefined,
+      `suppression concurrente, tour ${round + 1} : suppression ${deleted.status}, création ${created.status}, ${exists ? 'plateforme conservée' : 'aucune réservation'}`,
+    );
+  }
 } finally {
   for (const p of procs) p.kill();
   await Promise.all(
