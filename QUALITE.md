@@ -123,9 +123,9 @@ En place depuis V0.3.2.0 :
 ```powershell
 npm run dev:api            # backend en développement (port 3000, identité simulée) ; npm run dev redirige /api
 npm run check              # Vitest et couverture (backend compris), types, builds, puis démarrage réel du serveur compilé (smoke)
-npm run test:browser:api   # 54 contrôles navigateur sur le frontend servi par Express (politique de sécurité du contenu)
+npm run test:browser:api   # 55 contrôles navigateur sur le frontend servi par Express (politique de sécurité du contenu)
 npm run dev:full           # V0.4.1.0 : Azurite, backend et frontend en mode serveur (VITE_DATA_SOURCE=api), Ctrl+C arrête l'ensemble
-npm run test:browser:server # V0.4.1.0, étendu en V0.4.2.0, V0.4.3.0 et V0.4.4.0 : 54 contrôles en mode serveur (Express et Azurite) : rubriques des paramètres et réservations sur le serveur (création, modification, liste, calendrier, suppression, 50 versements au plus), logo de près de 2 Mo, aucune donnée dans le navigateur, autre session, chevauchement apparu entre-temps, rejeu après reconnexion, session, maintenance, accès refusé, serveur injoignable, axe-core
+npm run test:browser:server # V0.4.1.0, étendu en V0.4.2.0, V0.4.3.0, V0.4.4.0 et V0.4.5.0 (sauvegardes du serveur, import des formats 1 à 7 depuis frontend/scripts/fixtures) : 59 contrôles en mode serveur (Express et Azurite) : rubriques des paramètres et réservations sur le serveur (création, modification, liste, calendrier, suppression, 50 versements au plus), logo de près de 2 Mo, aucune donnée dans le navigateur, autre session, chevauchement apparu entre-temps, rejeu après reconnexion, session, maintenance, accès refusé, serveur injoignable, axe-core
 npm run openapi            # met à jour backend/openapi/openapi.json (vérifié par un test)
 npm run package            # paquet ZIP dans artifacts/, extrait et démarré pour vérification ; build refusé si un module y est compilé en double
 npm run bundles            # contrôle des builds présents : témoins (classes d'erreur du backend, contexte des paramètres et react-router du frontend) présents une seule fois ; inclus dans check et dans package

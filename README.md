@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.4.4.0
+# MonPtiSéjour — V0.4.5.0
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -327,3 +327,9 @@ Recette : RECETTE.md, section V0.4.3.0.
 - En mode serveur (`npm run dev:full`), les chiffres de la page Revenus (synthèse, détail, comparaison des plateformes, exports) sont calculés par le serveur. Les chiffres sont identiques à ceux calculés dans le navigateur : les deux utilisent les mêmes fonctions. Pendant la lecture, « Chargement des revenus… » s'affiche ; en cas d'échec, « Réessayer ». L'Accueil ne change pas.
 
 Recette : RECETTE.md, section V0.4.4.0.
+
+## V0.4.5.0 — Sauvegardes du serveur
+- En utilisation habituelle (`npm run dev`, démonstration), rien ne change, sauf un avertissement avant le téléchargement d'une sauvegarde (fichier non chiffré contenant des données personnelles et financières).
+- En mode serveur (`npm run dev:full`), la rubrique Sauvegarde gère les sauvegardes du serveur : dernière et prochaine sauvegarde automatique, « Sauvegarder maintenant », liste avec téléchargement (précédé du même avertissement) et restauration, import d'un fichier (formats 1 à 7). Le contenu est analysé avant toute modification ; avertissements et résumé sont présentés avant confirmation ; une sauvegarde préalable est faite automatiquement.
+
+Recette : RECETTE.md, section V0.4.5.0.

@@ -534,3 +534,17 @@ Contrôles automatiques préalables : `npm run quality` (636 tests), `npm run te
 5. **Encaissements** (facultatif) : activer « Suivre les versements » (Paramètres → Tarification), saisir un versement sur une réservation, puis choisir le mode Encaissements dans Revenus : le versement apparaît dans son mois.
 6. **Autre session** : dans un second navigateur, ajouter une réservation tarifée ; revenir sur Revenus dans le premier (cliquer dans la page) : les chiffres sont mis à jour, avec le message « Données mises à jour par une autre session. »
 7. Arrêter `npm run dev:full` (Ctrl+C). L'échec de lecture suivi de « Réessayer » est vérifié par `npm run test:browser:server`.
+
+## V0.4.5.0 — Sauvegardes du serveur
+
+Contrôles automatiques préalables : `npm run quality` (642 tests), `npm run test:browser` et `npm run test:browser:api` (55/55 chacun, dont l'avertissement avant téléchargement), `npm run test:browser:server` (59/59 : liste et sauvegarde manuelle, téléchargement précédé de l'avertissement, restauration d'une sauvegarde du serveur, import des formats 1 à 7, fichier illisible refusé, avertissements avant confirmation, maintenance, accessibilité), comparaison des styles en mode local (seul le numéro de version change sur 44 vues), `npm run package`.
+
+**Arrêter tout serveur encore ouvert** avant `npm ci`, puis lancer `npm ci` à la racine depuis un terminal en `C:\` (QUALITE.md).
+
+1. **Mode habituel** : `npm run dev`, Paramètres → Sauvegarde et restauration (en-tête « V0.4.5.0 »). « Sauvegarder » affiche d'abord l'avertissement (données personnelles et financières, fichier non chiffré) : « Annuler » ne télécharge rien, « OK » télécharge. La restauration depuis un fichier est inchangée. Arrêter (Ctrl+C).
+2. **Mode serveur** : `npm run dev:full`, même rubrique : dernière sauvegarde et prochaine sauvegarde automatique (3 h), liste des sauvegardes du serveur.
+3. **Sauvegarde et téléchargement** : « Sauvegarder maintenant » ajoute une ligne « Manuelle » ; « Télécharger » affiche l'avertissement, puis télécharge le fichier.
+4. **Restauration** : créer une réservation, « Sauvegarder maintenant », supprimer la réservation, puis « Restaurer… » sur la sauvegarde créée : résumé (format, date, nombre de réservations), puis « Confirmer la restauration » et la confirmation. Message « Données restaurées. Sauvegarde préalable : … » ; la réservation est de retour ; une ligne « Avant restauration » apparaît.
+5. **Import** : « Choisir un fichier… » avec une sauvegarde téléchargée (ou un fichier de `frontend/scripts/fixtures/`, données fictives) : résumé, avertissements éventuels, puis « Confirmer l'import ». Un fichier qui n'est pas une sauvegarde est refusé sans rien modifier.
+6. **Autre session** (facultatif) : pendant une restauration, un second navigateur affiche le bandeau de maintenance, puis les données à jour.
+7. Arrêter `npm run dev:full` (Ctrl+C).
