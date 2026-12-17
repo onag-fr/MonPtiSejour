@@ -6,6 +6,7 @@
 import { analyzeContent } from '@monptisejour/shared/dataContent';
 import { defaults } from '@monptisejour/shared/settings';
 import request from 'supertest';
+import manifest from '../../../version.json';
 import { describe, expect, it, vi } from 'vitest';
 import { backupService, createApp } from '../app';
 import { loadConfig } from '../config';
@@ -210,7 +211,11 @@ describe('sauvegardes : service', () => {
     const { service, lines } = await setup();
     const info = await service.manual();
     expect(BackupInfoSchema.parse(info)).toEqual(info);
-    expect(info).toMatchObject({ kind: 'manual', reservations: 2, productVersion: '0.3.6.0' });
+    expect(info).toMatchObject({
+      kind: 'manual',
+      reservations: 2,
+      productVersion: manifest.version,
+    });
     expect(info.id).toMatch(/^manual\.20261217T100000Z-[0-9a-f]{6}$/);
     expect(await service.list()).toEqual([info]);
     const content = await service.content(info.id);
