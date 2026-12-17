@@ -29,6 +29,24 @@ export function readIdentity(
   return { objectId, name: header(PRINCIPAL_NAME_HEADER)?.trim().slice(0, 200) || objectId };
 }
 
+/** Adresse de connexion Easy Auth (Microsoft Entra ID). */
+export const LOGIN_PATH = '/.auth/login/aad';
+
+/**
+ * Pages de l'application sans session (V0.4.1.0, ADR-007, décision du 15 décembre 2026 : Easy Auth
+ * en « anonyme autorisé ») : redirection vers la connexion, retour à l'adresse demandée. Jamais sur
+ * `/api` (401 produit par le backend, ADR-065). Adresse de retour limitée aux chemins locaux.
+ */
+export function loginRedirect(config: Config): RequestHandler {
+  return (req, res, next) => {
+    if (readIdentity(config, (name) => req.get(name))) return next();
+    const target =
+      req.originalUrl.startsWith('/') && !req.originalUrl.startsWith('//') ? req.originalUrl : '/';
+    res.set('Cache-Control', 'no-store');
+    res.redirect(302, `${LOGIN_PATH}?post_login_redirect_uri=${encodeURIComponent(target)}`);
+  };
+}
+
 /** 401 sans identité, 403 (tracé) si l'identité n'est pas autorisée. */
 export function authenticate(config: Config, logger: Logger): RequestHandler {
   const allowed = new Set(config.allowedUserObjectIds);

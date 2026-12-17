@@ -111,8 +111,14 @@ try {
     headers: { 'x-ms-client-principal-id': OWNER, 'x-ms-client-principal-name': 'Test' },
   });
   check(me.status === 200 && (await me.json()).objectId === OWNER, 'identité Easy Auth acceptée');
+  const login = await fetch(`${base}/calendar`, { redirect: 'manual' });
+  check(
+    login.status === 302 &&
+      login.headers.get('location') === '/.auth/login/aad?post_login_redirect_uri=%2Fcalendar',
+    'page sans session redirigée vers la connexion (V0.4.1.0)',
+  );
   for (const path of ['/', '/calendar']) {
-    const page = await fetch(base + path);
+    const page = await fetch(base + path, { headers: { 'x-ms-client-principal-id': OWNER } });
     const html = await page.text();
     check(
       page.status === 200 &&

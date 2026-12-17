@@ -315,7 +315,7 @@ describe('frontend compilé servi par Express', () => {
   it.each(['/', '/calendar', '/reservations/abc/edit', '/settings/pricing'])(
     'adresse %s : index.html, revalidé à chaque visite',
     async (path) => {
-      const res = await request(app).get(path);
+      const res = await request(app).get(path).set(PRINCIPAL_ID_HEADER, OWNER);
       expect(res.status).toBe(200);
       expect(res.text).toContain('<h1>MonPtiSéjour</h1>');
       expect(res.headers['cache-control']).toBe('no-cache');
@@ -327,6 +327,26 @@ describe('frontend compilé servi par Express', () => {
     const api = await request(app).get('/api/inconnue');
     expect(api.status).toBe(404);
     expect(api.headers['content-type']).toMatch(/problem\+json/);
+  });
+
+  it('page sans session (Easy Auth) : redirection vers la connexion et retour (V0.4.1.0)', async () => {
+    const res = await request(app).get('/reservations/abc?x=1');
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe(
+      '/.auth/login/aad?post_login_redirect_uri=%2Freservations%2Fabc%3Fx%3D1',
+    );
+    expect(res.headers['cache-control']).toBe('no-store');
+    // Adresse de retour toujours locale.
+    const odd = await request(app).get('//autre.example/');
+    expect(odd.headers.location).toBe('/.auth/login/aad?post_login_redirect_uri=%2F');
+    // API : 401, jamais de redirection (ADR-065) ; fichiers statiques servis sans session.
+    expect((await request(app).get('/api/v1/me')).status).toBe(401);
+    expect((await request(app).get('/assets/app.js')).status).toBe(200);
+  });
+
+  it('identité simulée (local) : pages servies sans redirection', async () => {
+    const local = setup({ NODE_ENV: 'development', FRONTEND_DIST: dist });
+    expect((await request(local.app).get('/calendar')).status).toBe(200);
   });
 
   it('refuse de démarrer sans index.html', () => {

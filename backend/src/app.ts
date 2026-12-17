@@ -13,7 +13,7 @@ import type { Config } from './config';
 import { configurationRouter } from './configuration/routes';
 import { ConfigurationService } from './configuration/service';
 import type { Health, Me } from './contracts';
-import { authenticate, type User } from './identity';
+import { authenticate, loginRedirect, type User } from './identity';
 import { requestLogging, type Logger } from './logger';
 import type { Persistence } from './persistence';
 import { reservationsRouter } from './planning/routes';
@@ -160,7 +160,7 @@ export function createApp({ config, logger, persistence, routers = [], services 
     const index = join(dist, 'index.html');
     if (!existsSync(index)) throw Error(`Frontend compilé introuvable : ${index}`);
     app.use(express.static(dist, { index: false }));
-    app.get(/^(?!\/api(\/|$)).*/, (_req, res) => {
+    app.get(/^(?!\/api(\/|$)).*/, loginRedirect(config), (_req, res) => {
       res.set('Cache-Control', 'no-cache');
       res.sendFile(index);
     });
