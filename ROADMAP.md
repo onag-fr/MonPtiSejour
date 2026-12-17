@@ -30,7 +30,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.3.3.0 | Data Persistence | — | Validée le 2026-12-17 |
 | 0.3.4.0 | Reservation Management | — | Validée le 2026-12-17 |
 | 0.3.5.0 | Revenues & Assets | — | Validée le 2026-12-17 |
-| 0.3.6.0 | Backup, Observability & Privacy | 06 | Planifiée |
+| 0.3.6.0 | Backup, Observability & Privacy | 06 | Réalisée le 2026-12-17, recette en attente |
 | 0.4.1.0 à 0.4.6.0 | Intégration du frontend et suppression du LocalStorage métier | 06 | Planifiée |
 | 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
 | 1.0.0.0 | General Availability | — | Planifiée |
@@ -252,6 +252,17 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.3.6.0 — Backup, Observability & Privacy
+- [x] Plan et décisions validés par le propriétaire le 2026-12-17 (« je valide le tout ») : D1 version 0.3.6.0 ; D2 sauvegardes au format 7 complété d'une section serveur, format 8 reporté en 0.4.5.0 ; D3 règles d'anonymisation (24 mois après le départ, champs effacés ou remplacés, montants conservés) ; D4 anonymisation anticipée sur demande ; D5 exception GHSA-3v2p-hm54-8qcq maintenue jusqu'en 0.9.x ; D6 journaux acheminés vers Log Analytics par App Service en 0.9.x, sans dépendance ; D7 planification dans le processus (15 minutes, sauvegarde à 3 h).
+- [x] Constat : les journaux de traçabilité (sortie standard) n'atteignent pas Application Insights (décision D6).
+- [x] a0e3bde — version 0.3.6.0. Incident : un premier `npm ci` a échoué (EPERM) car les serveurs de la recette précédente tournaient encore, vidant en partie `node_modules` ; relancé après leur arrêt par le propriétaire (précaution de QUALITE.md non appliquée, rappelée).
+- [x] 8ba950b — sauvegardes : compte de sauvegarde distinct (`STORAGE_ACCOUNT_BACKUP`), conteneur créé à la première utilisation (AB12), lecture cohérente, création exclusive et contenu vérifié, quotidienne avec rattrapage et mensuelle, manuelle, liste, état, téléchargement tracé.
+- [x] fcdbc94 — restauration et import (ADR-043) : analyse et confirmation par empreinte, maintenance persistante et état dans `SYSTEM`, sauvegarde préalable, écriture par transactions de 100 opérations, contrôle d'intégrité, reprise planifiée, repli sur la sauvegarde préalable après trois échecs ; motif de la maintenance dans `/bootstrap`.
+- [x] 9795f20 — anonymisation à 24 mois (idempotente, reprenable, après chaque restauration) et anonymisation anticipée (`POST /reservations/:id/anonymize`).
+- [x] 157be0d — ingestion de la télémétrie authentifiée par Entra (option), exception GHSA réexaminée.
+- [x] Contrôles : `npm run quality` (575 tests, couverture ≥ 90 % par fichier, serveur compilé et concurrence sur Azurite), restauration interrompue à chaque étape et reprise par un autre processus, essai Azurite à plus de 100 réservations, `npm run package` vérifié, recette exécutée contre le serveur local (rattrapage au démarrage, sauvegarde manuelle, téléchargement, analyse, import, anonymisation anticipée). Frontend inchangé. Non vérifiables localement : rétention et cycle de vie, alertes, ingestion par Entra (0.9.x).
+- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.3.6.0).
 
 ## Lot terminé : V0.3.5.0 — Revenues & Assets
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 : version 0.3.5.0 ; quatre points d'accès (synthèse, mois, détail, plateformes) ; suivi des versements désactivé : champs d'encaissement absents et mode Encaissements refusé (409) ; nom unique par logo et propriété interne `logoBlob`.
@@ -582,5 +593,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.3.4.0 | Recette conforme selon le propriétaire (« tout est validé »). V0.3.5.0 (Revenues & Assets) : plan soumis avant implémentation |
 | 2026-12-17 | Réalisation 0.3.5.0 | Plan et décisions validés ; trois commits, version 0.3.5.0. Revenus servis par l'API en parité exacte avec `shared`, logo dans Blob Storage ; 519 tests. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.3.5.0 | Recette conforme selon le propriétaire (« tout est bon »). V0.3.6.0 (Backup, Observability & Privacy) : plan soumis avant implémentation |
+| 2026-12-17 | Réalisation 0.3.6.0 | Plan et décisions D1 à D7 validés ; cinq commits, version 0.3.6.0. Sauvegardes, restauration et import sous maintenance avec reprise, anonymisation à 24 mois et anticipée, option d'ingestion par Entra ; 575 tests. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

@@ -85,7 +85,7 @@ AUD-23, AUD-24, AUD-25 : réalisés le 6 décembre 2026 dans V0.2.8.6 (commits f
 - AUD-24 : `staySituation` indexée par date d'arrivée : 166 ms → 4,2 ms à 5 000 réservations, résultat identique à l'implémentation d'origine sur 6 000 cas aléatoires. Autres calculs mesurés sous 2 ms (sélecteur de dates : 55 ms à l'ouverture, non optimisé).
 - AUD-25 : `npm run perf` (Chrome, 100/1 000/5 000 réservations) ; résultats et bundle (403 Ko, 127 Ko compressé) dans QUALITE.md. À 5 000 réservations, l'Accueil et la liste prennent ≈ 1,5 s, dominés par le rendu de milliers de lignes : amélioration d'interface (pagination, limitation) à décider, non anticipée.
 
-AUD-06 reste ouvert : il sera clôturé avec le backend, avant toute production.
+AUD-06 reste ouvert : il sera clôturé avec le backend, avant toute production. Avancement (V0.3.6.0, 17 décembre 2026) : sauvegardes du serveur, restauration et import sous maintenance avec reprise, anonymisation à 24 mois et anticipée, traçabilité des opérations sensibles sans donnée personnelle, côté serveur et testées localement ; preuves sur Azure en 0.9.x. Exception GHSA-3v2p-hm54-8qcq maintenue (décision D5).
 
 Exception de sécurité acceptée par le propriétaire le 14 décembre 2026 (POC V0.3.2.x) : vulnérabilité modérée GHSA-3v2p-hm54-8qcq de `@opentelemetry/instrumentation-http` (dépendance de `@azure/monitor-opentelemetry` 1.21.0), neutralisée par le filtrage des paramètres d'adresse dans la télémétrie (AB09) ; à réexaminer au plus tard en V0.3.6.0 (QUALITE.md). Condition de clôture d'AUD-06 : aucune vulnérabilité non traitée.
 

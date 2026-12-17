@@ -442,3 +442,40 @@ Aucun changement visible dans l'application (seul le numéro de version change) 
    Ouvrir ensuite http://localhost:3000/api/v1/assets/logo : l'image (un pixel) s'affiche. Pour le retirer : `Invoke-RestMethod -Method Delete -Uri "$base/assets/logo" -Headers ($h + @{ 'If-Match' = "`"$($v + 1)`"" })`.
 4. Arrêter les terminaux (Ctrl+C). Le dossier `.azurite/` peut être supprimé sans risque (données fictives, exclu de Git).
 
+## V0.3.6.0 — Sauvegardes, restauration et anonymisation côté serveur
+
+Aucun changement visible dans l'application (seul le numéro de version change) ; le serveur n'est pas encore utilisé par l'interface. Contrôles automatiques préalables : `npm run quality` (575 tests, dont la restauration interrompue à chaque étape puis reprise, le repli sur la sauvegarde préalable, l'anonymisation après restauration et un essai sur Azurite à plus de 100 réservations), `npm run package` (paquet extrait et démarré). Données fictives uniquement.
+
+**Arrêter tout `npm run dev`, `npm run azurite` et `npm run dev:api` encore ouverts avant `npm ci`** (sinon Windows bloque des fichiers et l'installation échoue), puis lancer `npm ci` à la racine.
+
+1. **Application** : `npm run dev` ; l'application est inchangée, l'en-tête affiche « V0.3.6.0 ».
+2. **Serveur** : dans un deuxième terminal `npm run azurite`, puis dans un troisième `npm run dev:api`. Au démarrage, le serveur fait une sauvegarde de rattrapage (la dernière a plus de 24 h).
+3. **Sauvegardes, import et anonymisation par l'API** : dans une fenêtre PowerShell :
+
+   ```powershell
+   $base = 'http://localhost:3000/api/v1'
+   $h = @{ Origin = 'http://localhost:3000'; 'x-monptisejour-request' = '1' }
+   Invoke-RestMethod "$base/backups/status"                            # dernière sauvegarde, prochaine à 3 h
+   $m = Invoke-RestMethod -Method Post -Uri "$base/backups" -Headers $h; $m.id   # sauvegarde manuelle
+   (Invoke-RestMethod "$base/backups").backups | Format-Table id, createdAt, reservations
+   Invoke-WebRequest "$base/backups/$($m.id)/download" -OutFile "$env:TEMP\sauvegarde-test.json"
+   $v = Invoke-RestMethod -Method Post -Uri "$base/backups/validate" -Headers $h -ContentType 'application/json' -InFile "$env:TEMP\sauvegarde-test.json"
+   $v.valid; $v.summary                                                # True et le résumé
+   Invoke-RestMethod -Method Post -Uri "$base/backups/import" -Headers ($h + @{ 'X-Backup-Sha256' = $v.sha256; 'X-Accept-Warnings' = 'true' }) -ContentType 'application/json' -InFile "$env:TEMP\sauvegarde-test.json"
+   (Invoke-RestMethod "$base/bootstrap").maintenance                   # False : maintenance levée
+   ```
+
+   L'import restaure la sauvegarde qui vient d'être prise (contenu identique) et crée une sauvegarde préalable (`preRestore`). Anonymisation anticipée d'une réservation fictive, puis suppression :
+
+   ```powershell
+   $id = [guid]::NewGuid().ToString()
+   $body = @{ id = $id; name = 'Voyageur fictif'; platform = 'Direct'; start = '2024-03-04'; end = '2024-03-07'; arrival = '16:00'; departure = '11:00'; adults = 2; children = 0; babies = 0; reference = 'TEST'; welcome = ''; notes = 'note fictive'; vehicleCount = $null } | ConvertTo-Json
+   $c = Invoke-RestMethod -Method Post -Uri "$base/reservations" -Headers $h -ContentType 'application/json' -Body $body
+   $a = Invoke-RestMethod -Method Post -Uri "$base/reservations/$id/anonymize" -Headers ($h + @{ 'If-Match' = "`"$($c.version)`"" })
+   $a.reservation | Select-Object name, reference, notes               # « Voyageur anonymisé », vides
+   Invoke-RestMethod -Method Delete -Uri "$base/reservations/$id" -Headers ($h + @{ 'If-Match' = "`"$($a.version)`"" })
+   ```
+
+   (Dans Windows PowerShell 5.1, l'accent de « anonymisé » peut s'afficher mal dans la console ; la donnée est correcte.)
+4. Arrêter les terminaux (Ctrl+C). Le dossier `.azurite/` peut être supprimé sans risque (données fictives, exclu de Git).
+

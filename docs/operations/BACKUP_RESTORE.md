@@ -1,6 +1,6 @@
 # Backup / Restore
 
-Mise à jour : 14 décembre 2026 (arbitrages AB05, AB08, AB11, AB13, AB20 à AB22 ; ADR-009, 018, 043, 064, 068, 069).
+Mise à jour : 17 décembre 2026 (V0.3.6.0 : sauvegardes, restauration et anonymisation en place côté serveur, testées avec la mémoire et Azurite ; décisions D1 à D7). Précédente : 14 décembre 2026 (arbitrages AB05, AB08, AB11, AB13, AB20 à AB22 ; ADR-009, 018, 043, 064, 068, 069).
 
 ## Sauvegardes
 
@@ -9,8 +9,9 @@ Mise à jour : 14 décembre 2026 (arbitrages AB05, AB08, AB11, AB13, AB20 à AB2
   - sauvegarde quotidienne à 3 h (Europe/Paris), rattrapage au redémarrage si la dernière date de plus de 24 h ;
   - rétention de 30 jours pour les sauvegardes quotidiennes et de 12 mois pour les mensuelles ;
   - suppression réversible des blobs et conteneurs pendant 30 jours, versionnement, verrou `CanNotDelete`, cycle de vie.
-- Chemins : `backups/daily`, `backups/monthly`, `backups/manual`, `backups/pre-restore`.
-- Contenu : JSON au format de sauvegarde de l'application (lignée des formats 1 à 7 prolongée, ADR-025), données et logo, avec un manifeste (date, version du produit, `schemaVersion`, nombres d'entités, SHA-256). Intégrité, taille et cohérence vérifiées.
+- Chemins : `backups/daily`, `backups/monthly`, `backups/manual`, `backups/pre-restore`, et `backups/import` (V0.3.6.0 : fichier importé conservé pour reprendre une restauration interrompue).
+- En place (V0.3.6.0) : planification dans le processus (un tour au démarrage puis toutes les 15 minutes, D7) ; sauvegarde quotidienne due à 3 h ou si la dernière a plus de 24 h (rattrapage), une par jour (création exclusive), copie mensuelle de la première du mois ; sauvegarde manuelle par l'API ; conteneur créé à la première utilisation, jamais à l'initialisation (AB12).
+- Contenu : JSON au format de sauvegarde de l'application, données et logo, avec un manifeste (date, version du produit, nombre de réservations, SHA-256) dans les métadonnées du blob ; contenu relu et empreinte vérifiée après l'écriture. **Décision D2 (17 décembre 2026)** : format 7 complété d'une section `server` facultative (plateformes et options supprimées, dates d'anonymisation, versions des marqueurs) ; le fichier reste restaurable par le prototype ; le format 8 d'ADR-025 est reporté en 0.4.5.0.
 - Cohérence : lecture optimiste. Lire les marqueurs `CONFIG_VERSION` et `SCHEDULE_VERSION`, lire les deux tables, relire les marqueurs et recommencer s'ils ont changé (ADR-018).
 - Aucune suppression de sauvegarde par l'API.
 - Export manuel téléchargeable (AB22, ADR-069) : fichier JSON non chiffré, conservé sans chiffrement applicatif. Avertissement présenté avant le téléchargement : « Ce fichier de sauvegarde peut contenir des données personnelles et financières. Il n'est pas chiffré. Veillez à le conserver dans un emplacement sécurisé et à le supprimer lorsqu'il n'est plus nécessaire. » Réponse `Cache-Control: no-store`. Les sauvegardes automatiques sont chiffrées au repos par Azure Storage.
@@ -32,8 +33,8 @@ Même procédure pour la restauration d'une sauvegarde du serveur et pour l'impo
 
 Le journal minimal de restauration (identifiant de l'opération, sauvegarde source, sauvegarde préalable, état, informations de reprise) est conservé dans l'entité `SYSTEM`, que la restauration n'écrase jamais. Après une interruption ou un redémarrage, l'application reste en maintenance ; la restauration est reprise depuis le début, sans risque puisqu'elle est idempotente. En cas d'échec définitif, la sauvegarde préalable est restaurée par la même procédure. L'application n'est jamais rouverte dans un état partiel.
 
-Tester la restauration, l'interruption et le redémarrage avec Azurite (0.3.6.0), puis sur Azure (0.9.x). Définir la rétention des sauvegardes manuelles et `pre-restore` et les permissions du cycle de vie avant la production.
+Mise en œuvre (V0.3.6.0) : confirmation par l'empreinte SHA-256 du fichier analysé et l'acceptation des avertissements ; reprise par la planification (étape 4 refaite depuis le début, sauvegarde préalable conservée si elle existe) ; après trois échecs, la sauvegarde préalable devient la source (phase `fallback`), avec de nouvelles tentatives à chaque tour tant qu'elle échoue (maintenance maintenue, événement `restore_failed`). Restauration, interruption à chaque étape, reprise par un autre processus et repli testés avec la mémoire et Azurite (plus de 100 réservations). Restauration sur Azure : 0.9.x. Définir la rétention des sauvegardes manuelles et `pre-restore` et les permissions du cycle de vie avant la production.
 
 ## Anonymisation et sauvegardes (AB13, ADR-064)
 
-Une sauvegarde peut contenir des données personnelles d'une réservation anonymisée depuis, pendant au plus la durée de rétention (12 mois pour les mensuelles). Proposition, à valider avec les règles de conservation : exécuter l'anonymisation immédiatement après toute restauration ou tout import, pour que des données personnelles ne réapparaissent jamais au-delà du délai.
+Une sauvegarde peut contenir des données personnelles d'une réservation anonymisée depuis, pendant au plus la durée de rétention (12 mois pour les mensuelles), risque accepté. **En place (V0.3.6.0)** : l'anonymisation est exécutée après toute restauration ou tout import, avant la levée de la maintenance ; des données personnelles ne réapparaissent jamais au-delà du délai (test de régression).

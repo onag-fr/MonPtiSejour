@@ -1,12 +1,15 @@
 # Monitoring
 
-Mise à jour : 14 décembre 2026 (arbitrages AB09, AB12 ; ADR-044 à 049, 063).
+Mise à jour : 17 décembre 2026 (V0.3.6.0 : événements des sauvegardes, de la restauration et de l'anonymisation ; option d'ingestion par Entra ; décision D6). Précédente : 14 décembre 2026 (arbitrages AB09, AB12 ; ADR-044 à 049, 063).
 
 ## Collecte
 
 - Azure Monitor OpenTelemetry côté backend (`@azure/monitor-opentelemetry`, dépendance à valider), Application Insights basé sur un espace de travail, Log Analytics en France Central. Pas de SDK dans le frontend.
 - Données collectées : requêtes, exceptions, dépendances, latence, journaux JSON, événements de sauvegarde, de restauration et d'anonymisation, événements de traçabilité (ADR-063).
 - Niveau INFO en production, DEBUG en local. Rétention de 30 jours.
+- Acheminement des journaux JSON (décision D6, 17 décembre 2026) : réglage de diagnostic d'App Service `AppServiceConsoleLogs` vers l'espace Log Analytics, configuré en 0.9.x avec autorisation (sans dépendance ni code). Constat de V0.3.6.0 : les journaux du serveur (traçabilité comprise) sont écrits sur la sortie standard et n'atteignaient pas Application Insights pendant le POC.
+- Événements (V0.3.6.0, champ `message`) : `backup_succeeded`, `backup_failed` (alerte `BACKUP_FAILED`), `backup_storage_error`, `restore_started`, `restore_resumed`, `restore_succeeded`, `restore_failed`, `maintenance_enabled`, `maintenance_disabled`, `anonymization_completed`, `job_failed` ; traçabilité (`traceability`) : `backup.create`, `backup.download`, `backup.import`, `backup.restore`, `reservation.anonymize`.
+- Ingestion authentifiée par Entra (ADR-045) : `APPLICATIONINSIGHTS_AUTHENTICATION=entra`, identité managée `AZURE_CLIENT_ID` (rôle « Monitoring Metrics Publisher » sur Application Insights, à attribuer en 0.9.x).
 - Filtrage systématique des données personnelles et financières (SECURITY.md).
 
 ## Échantillonnage et plafond
@@ -25,8 +28,9 @@ Mise à jour : 14 décembre 2026 (arbitrages AB09, AB12 ; ADR-044 à 049, 063).
 |---|---|---|
 | Disponibilité (`/api/v1/health`) | Échec pendant 5 min | 1 |
 | HTTP 5xx | 5 en 15 min | 2 |
-| `BACKUP_FAILED` | Événement | 2 |
-| Sauvegarde absente | Aucune réussite depuis 26 h | 2 |
+| `BACKUP_FAILED` (journal `backup_failed`) | Événement | 2 |
+| Sauvegarde absente | Aucun `backup_succeeded` de type `daily` depuis 26 h | 2 |
+| Restauration en échec (journal `restore_failed`) | Événement | 2 |
 | Plafond d'ingestion atteint | Événement | 3 |
 | CPU | > 85 % pendant 15 min | 3 |
 | Mémoire | > 85 % pendant 15 min | 3 |

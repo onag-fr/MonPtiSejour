@@ -11,7 +11,8 @@ Santé (`/api/v1/health`), erreurs, sauvegarde récente, exécution de l'anonymi
 - Vérifier Application Insights, l'identité (Easy Auth, UAMI), les règles réseau des comptes de stockage et les dépendances. Ne jamais ouvrir le stockage à tous les réseaux.
 - Échec de sauvegarde : corriger, déclencher une sauvegarde manuelle, vérifier son intégrité.
 - Échec de déploiement : redéployer le paquet précédent compatible avec le schéma ; une restauration de données est une opération distincte et confirmée.
-- Application restée en maintenance (restauration interrompue) : reprendre la restauration (BACKUP_RESTORE.md), ne jamais lever la maintenance à la main sans contrôle d'intégrité.
+- Application restée en maintenance (restauration interrompue) : la reprise est automatique à chaque tour de la planification (15 minutes) et au redémarrage ; après trois échecs, la sauvegarde préalable est restaurée. Si `restore_failed` persiste en phase `fallback`, corriger la cause (stockage, identité, réseau) puis redémarrer l'application ; ne jamais lever la maintenance à la main sans contrôle d'intégrité (BACKUP_RESTORE.md).
+- Événements à suivre (journaux JSON, V0.3.6.0) : `backup_succeeded`, `backup_failed`, `backup_storage_error`, `restore_started`, `restore_resumed`, `restore_succeeded`, `restore_failed`, `maintenance_enabled`, `maintenance_disabled`, `anonymization_completed`, `job_failed` ; aucune donnée personnelle ni montant (nombres et identifiants techniques seuls).
 
 ## Règles
 

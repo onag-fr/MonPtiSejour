@@ -343,6 +343,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Décision** : `schemaVersion` sur chaque entité et dans chaque sauvegarde ; le format des sauvegardes du serveur prolonge la lignée existante (format 8 et suivants) afin de réutiliser migrations et validation.
 - **Justification** : un seul format de sauvegarde, anciennes sauvegardes importables.
 - **Conséquences** : toute évolution du format est une migration explicite et testée (ADR-057).
+- **Amendement (V0.3.6.0, décision D2 du 17 décembre 2026)** : les sauvegardes du serveur restent au format 7, complété d'une section `server` facultative (plateformes et options supprimées, dates d'anonymisation, versions des marqueurs), pour ne pas faire migrer les données du navigateur avant l'intégration ; le format 8 est reporté en 0.4.5.0. Les entités du serveur portent `schemaVersion` 8.
 - **À vérifier** : —
 
 ### ADR-061 — Deux tables : Configuration et Planning · Validée (AB03), amendée (AB19, AB20)
@@ -497,7 +498,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
   Après une interruption, l'application reste en maintenance et la restauration est reprise depuis le début, ce qui est sans risque puisqu'elle est idempotente. L'entité `SYSTEM` (identifiant, état et informations de reprise) n'est jamais écrasée par la restauration.
 - **Justification** : aucun état partiel exposé, pas de journal complexe.
 - **Conséquences** : dépend d'ADR-068 (état système).
-- **À vérifier** : interruption et redémarrage testés avec Azurite (0.3.6.0).
+- **Mise en œuvre (V0.3.6.0)** : confirmation par l'empreinte du fichier analysé ; état dans `SYSTEM` (`restoreJson`) ; reprise par la planification et au démarrage ; repli sur la sauvegarde préalable après trois échecs ; anonymisation avant la levée de la maintenance.
+- **À vérifier** : interruption et redémarrage testés avec la mémoire et Azurite (V0.3.6.0, réussis) ; sur Azure en 0.9.x.
 
 ### ADR-044 — Application Insights basé sur un espace de travail · Validée
 - **Contexte** : supervision du backend.
@@ -512,7 +514,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : instrumentation standard.
 - **Conséquences** : l'instrumentation exige des dépendances non regroupées : exception au regroupement complet du backend (ADR-035), installée à part dans le paquet.
 - **POC (14 décembre 2026)** : fonctionnement confirmé dans le paquet Linux après correctif (c391aa9 : en module ES, l'instrumentation des requêtes entrantes exige le chargement de `node:http` par `require` après l'activation ; contrôlé par le test du serveur compilé) ; requêtes tracées sans échantillonnage et sans paramètres d'adresse. Le volet Application Insights du portail (auto-instrumentation) ne s'applique pas et n'est pas utilisé. La règle « Failure Anomalies » et le groupe d'actions « Smart Detection » créés automatiquement sont acceptés par le propriétaire (15 décembre 2026).
-- **À vérifier** : authentification Entra de l'ingestion (au lieu de la clé de la chaîne de connexion), à proposer en 0.3.6.0.
+- **V0.3.6.0** : option `APPLICATIONINSIGHTS_AUTHENTICATION=entra` (identité managée), réglage incohérent refusé au démarrage ; exception GHSA-3v2p-hm54-8qcq réexaminée et maintenue jusqu'en 0.9.x (aucune version corrigée de la distribution, décision D5).
+- **À vérifier** : ingestion par Entra sur Azure (rôle de publication, 0.9.x).
 
 ### ADR-046 — Journaux JSON · Validée
 - **Contexte** : exploitation et traçabilité.
@@ -630,12 +633,13 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : filtrage des adresses, exceptions et dépendances ; échantillonnage désactivé pour ces événements.
 - **À vérifier** : effet du plafond quotidien d'ingestion sur ces événements (MONITORING.md).
 
-### ADR-064 — Anonymisation à 24 mois · Validée sur le principe (AB13), règles à valider
+### ADR-064 — Anonymisation à 24 mois · Validée (AB13, règles D3 et D4 du 17 décembre 2026)
 - **Contexte** : décision du 6 décembre 2026 (CONFIDENTIALITE.md).
 - **Décision** : traitement d'anonymisation dans le lot 0.3.6.0, idempotent et repris après interruption. Les règles détaillées doivent être validées avant leur implémentation définitive : point de départ du délai, champs concernés, notes et champs libres, données financières conservées, obligations légales, droits des personnes, effet sur les sauvegardes, réapparition après restauration.
 - **Justification** : conformité aux décisions de conservation.
-- **Conséquences** : le traitement s'exécute aussi après chaque restauration ou import (proposition, BACKUP_RESTORE.md).
-- **À vérifier** : règles de conservation (propriétaire).
+- **Règles validées (17 décembre 2026)** : 24 mois après la date de départ ; nom remplacé, référence, notes et libellés des versements effacés, mode d'accueil réinitialisé, motif d'un remboursement remplacé ; dates, plateforme, composition, véhicules, options, tarification et montants conservés ; date d'anonymisation interne ; anonymisation anticipée sur demande (`POST /reservations/:id/anonymize`, D4). En place depuis V0.3.6.0.
+- **Conséquences** : le traitement s'exécute aussi après chaque restauration ou import, avant la levée de la maintenance (BACKUP_RESTORE.md).
+- **À vérifier** : obligations légales de conservation (comptables, fiscales, taxe de séjour), par les propriétaires.
 
 ### ADR-069 — Export manuel des sauvegardes non chiffré · Validée (AB22)
 - **Contexte** : CONFIDENTIALITE.md exigeait des sauvegardes locales « chiffrées ou supprimées au profit du serveur ».

@@ -67,9 +67,10 @@ Configuration technique dans les App Settings :
 
 - `NODE_ENV`, `PORT`, `AUTH_MODE`, `AZURE_CLIENT_ID` ;
 - `STORAGE_BACKEND` (`azure` seul admis en production, par défaut ; `memory` par défaut hors production ; `azurite`) et `TABLE_PREFIX` (hors production) ;
-- noms des comptes de stockage (`STORAGE_ACCOUNT_DATA`) ;
+- noms des comptes de stockage (`STORAGE_ACCOUNT_DATA`, et `STORAGE_ACCOUNT_BACKUP` depuis V0.3.6.0, distinct, exigé avec `STORAGE_BACKEND=azure`) ;
 - `ALLOWED_USER_OBJECT_IDS` ;
-- `BACKUP_ENABLED`, `BACKUP_SCHEDULE`, `BACKUP_TIMEZONE` ;
+- `APPLICATIONINSIGHTS_CONNECTION_STRING` et, depuis V0.3.6.0, `APPLICATIONINSIGHTS_AUTHENTICATION=entra` (ingestion par l'identité managée `AZURE_CLIENT_ID`) ;
+- planification des sauvegardes fixée dans le code (3 h, Europe/Paris, D7) : les réglages `BACKUP_ENABLED`, `BACKUP_SCHEDULE` et `BACKUP_TIMEZONE` envisagés n'ont pas été retenus ;
 - `LOG_LEVEL`.
 
 Les paramètres métier sont dans la table Configuration.

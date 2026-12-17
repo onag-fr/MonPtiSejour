@@ -76,6 +76,8 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 | Journalisation | Pas d'audit métier ; traçabilité technique dans Application Insights, 30 jours (AB09) | 14 décembre 2026 |
 | Sauvegardes du serveur | Compte dédié en France South, séparation régionale volontaire (AB11) | 14 décembre 2026 |
 | Export manuel des sauvegardes | Fichier JSON non chiffré conservé, avec avertissement avant le téléchargement ; pas de chiffrement applicatif pour le moment (AB22) | 14 décembre 2026 |
+| Règles d'anonymisation | 24 mois après le départ ; nom remplacé, référence, notes et libellés des versements effacés, mode d'accueil réinitialisé, motif d'un remboursement remplacé ; dates, composition, options, tarification et montants conservés (D3) | 17 décembre 2026 |
+| Droits des personnes | Anonymisation anticipée d'une réservation sur demande ; recherche par nom et export avec l'interface en 0.4.x (D4) | 17 décembre 2026 |
 
 La conservation de 24 mois sera mise en œuvre côté serveur avec le backend (V0.3.x) ; le prototype local ne supprime ni n’anonymise rien automatiquement.
 
@@ -88,7 +90,7 @@ La conservation de 24 mois sera mise en œuvre côté serveur avec le backend (V
 
 ## 8. Cible backend : anonymisation et droits des personnes (à valider, AB13)
 
-Décision du 14 décembre 2026 : traitement d'anonymisation intégré au lot V0.3.6.0, idempotent et repris après une interruption. Points à préciser et à faire valider par les propriétaires **avant** l'implémentation définitive (propositions entre parenthèses) :
+**Règles validées le 17 décembre 2026 (décisions D3 et D4) et mises en œuvre côté serveur en V0.3.6.0** : propositions ci-dessous retenues telles quelles ; seules les obligations légales de conservation restent à vérifier par les propriétaires. Le prototype local n'anonymise toujours rien. Points (propositions retenues entre parenthèses) :
 
 - Point de départ du délai de 24 mois (date de départ du séjour, conformément à la décision du 6 décembre 2026).
 - Données anonymisées (nom du voyageur, référence de réservation, notes, mode d'accueil, libellés et motifs des versements).
