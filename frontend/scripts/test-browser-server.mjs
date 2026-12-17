@@ -1,11 +1,15 @@
 // Tests navigateur en mode serveur (V0.4.1.0, décisions D2 à D6) : frontend construit en mode
-// `server` (dist-server/), servi par le backend Express compilé, stockage Azurite (tables
-// préfixées, données fictives, supprimées à la fin), identité simulée. Scénarios : utilisateur
-// connecté, maintenance posée dans Azurite, session expirée et accès refusé (réponses simulées
-// par le protocole DevTools), serveur injoignable puis arrêté ; saisie conservée ; axe-core.
+// `server` (dist-server/), servi par le backend Express compilé, stockage Azurite (tables et
+// conteneurs préfixés, données fictives, supprimés à la fin), identité simulée. Scénarios :
+// utilisateur connecté, maintenance posée dans Azurite, session expirée et accès refusé (réponses
+// simulées par le protocole DevTools), serveur injoignable puis arrêté ; saisie conservée ;
+// axe-core. Depuis V0.4.2.0 : rubriques des paramètres enregistrées sur le serveur (logo,
+// tarification en une requête, plateformes, options), modification par une autre session (mise à
+// jour ou conflit), enregistrement rejoué après reconnexion, maintenance, rubrique Sauvegarde.
 // Prérequis : `npm run test:browser:server` (construit le backend et le frontend).
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,8 +20,12 @@ const backendDir = dirname(require.resolve('@monptisejour/backend/package.json')
 const { ensureAzurite } = await import(
   pathToFileURL(join(backendDir, 'scripts/azurite-process.mjs')).href
 );
+const backendRequire = createRequire(join(backendDir, 'package.json'));
 const { TableClient } = await import(
-  pathToFileURL(createRequire(join(backendDir, 'package.json')).resolve('@azure/data-tables')).href
+  pathToFileURL(backendRequire.resolve('@azure/data-tables')).href
+);
+const { BlobServiceClient } = await import(
+  pathToFileURL(backendRequire.resolve('@azure/storage-blob')).href
 );
 
 const PORT = 4797;
@@ -75,6 +83,32 @@ const setMaintenance = (on) =>
     'Merge',
   );
 
+// API vue par une autre session (identité simulée) : lecture et écriture des paramètres.
+const api = async (method, path, body, version) => {
+  const res = await fetch(base + '/api/v1' + path, {
+    method,
+    headers: {
+      'x-monptisejour-request': '1',
+      Origin: base,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(version !== undefined ? { 'If-Match': `"${version}"` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, body: res.status === 204 ? null : await res.json() };
+};
+const serverSettings = async () => (await api('GET', '/bootstrap')).body;
+// Logo PNG 1 × 1 valide.
+const tmp = mkdtempSync(join(tmpdir(), 'monptisejour-logo-'));
+const logoFile = join(tmp, 'logo.png');
+writeFileSync(
+  logoFile,
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+);
+
 const browser = await launchBrowser({ port: 9334 });
 const errors = [];
 const results = [];
@@ -114,6 +148,28 @@ const recheck = async () => {
   await evaluate(`window.dispatchEvent(new Event('focus'))`);
   await sleep(700);
 };
+// Champ identifié par son nom accessible, modifié comme par une saisie.
+const setField = (label, value) =>
+  evaluate(`(() => {
+    const input = document.querySelector('input[aria-label=' + ${JSON.stringify(JSON.stringify(label))} + ']');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(String(value))});
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+const fieldValue = (label) =>
+  evaluate(
+    `document.querySelector('input[aria-label=' + ${JSON.stringify(JSON.stringify(label))} + ']')?.value`,
+  );
+// Bouton de la page (hors bandeaux) d'après son texte ; confirmations acceptées.
+const pageButton = async (text) => {
+  await evaluate(`(() => {
+    window.confirm = () => true;
+    [...document.querySelectorAll('main button, main [role=button]')].find((b) => b.innerText.trim() === ${JSON.stringify(text)} || b.getAttribute('aria-label') === ${JSON.stringify(text)})?.click();
+  })()`);
+  await sleep(900);
+};
+const settingsStatus = () =>
+  evaluate(`document.querySelector('.settings-page p[role=status]')?.innerText ?? ''`);
+const toastText = () => evaluate(`document.querySelector('.toast')?.innerText ?? ''`);
 const clickButton = async (text) => {
   await evaluate(
     `[...document.querySelectorAll('main .notice button')].find((b) => b.innerText.trim() === ${JSON.stringify(text)})?.click()`,
@@ -130,7 +186,7 @@ const axeViolations = async () => {
 
 try {
   await send('Fetch.enable', {
-    patterns: [{ urlPattern: '*/api/v1/bootstrap*' }, { urlPattern: '*/.auth/refresh*' }],
+    patterns: [{ urlPattern: '*/api/v1/*' }, { urlPattern: '*/.auth/refresh*' }],
   });
   await goto(base + '/');
   await sleep(800);
@@ -139,6 +195,164 @@ try {
     footer.includes(`Connecté : ${USER}`) && !(await banner()),
     `démarrage : utilisateur connecté dans le pied de page (« ${footer} »), aucun bandeau`,
   );
+  check(
+    footer.startsWith('Paramètres sur le serveur · Réservations propres à ce navigateur'),
+    'pied de page : paramètres sur le serveur, réservations dans le navigateur',
+  );
+
+  // Identité visuelle : nom enregistré sur le serveur, logo envoyé puis retiré.
+  await goto(base + '/settings/branding');
+  await setField('Nom de l’application', 'Gîte serveur');
+  const { root } = (await send('DOM.getDocument')).result;
+  const { nodeId } = (
+    await send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' })
+  ).result;
+  await send('DOM.setFileInputFiles', { nodeId, files: [logoFile] });
+  await sleep(800);
+  let version = (await serverSettings()).version;
+  await pageButton('Enregistrer');
+  let remote = await serverSettings();
+  check(
+    (await settingsStatus()) === 'Paramètres enregistrés.' &&
+      remote.settings.appName === 'Gîte serveur' &&
+      remote.settings.logoContentType === 'image/png' &&
+      remote.version === version + 2,
+    `identité visuelle : nom et logo enregistrés sur le serveur (deux requêtes, version ${version} → ${remote.version})`,
+  );
+  await goto(base + '/');
+  check(
+    (await evaluate(`document.querySelector('header b').innerText`)) === 'Gîte serveur' &&
+      (await evaluate(`document.querySelector('.brand-logo')?.src ?? ''`)).startsWith(
+        'data:image/png;base64,',
+      ),
+    'après rechargement : nom et logo lus sur le serveur',
+  );
+  await goto(base + '/settings/branding');
+  await pageButton('Rétablir le logo par défaut');
+  await pageButton('Enregistrer');
+  remote = await serverSettings();
+  check(remote.settings.logoContentType === null, 'logo retiré sur le serveur');
+
+  // Tarification : une seule requête (enregistrement atomique).
+  await goto(base + '/settings/pricing');
+  version = (await serverSettings()).version;
+  await evaluate(
+    `[...document.querySelectorAll('label')].find((l) => l.innerText.includes('Suivre les versements')).querySelector('input').click()`,
+  );
+  await pageButton('Enregistrer');
+  remote = await serverSettings();
+  check(
+    remote.settings.trackPayments === true && remote.version === version + 1,
+    `tarification : suivi des versements enregistré en une requête (version ${version} → ${remote.version})`,
+  );
+
+  // Plateformes : ajout puis suppression.
+  await goto(base + '/settings/platforms');
+  await pageButton('+ Ajouter une plateforme');
+  await pageButton('Enregistrer');
+  remote = await serverSettings();
+  const added = remote.platforms.find((p) => p.name === 'Nouvelle plateforme 4');
+  check(
+    remote.platforms.length === 4 && added?.commissionRateBp === null,
+    'plateformes : ajout enregistré sur le serveur (taux non renseignés)',
+  );
+  await pageButton('Supprimer Nouvelle plateforme 4');
+  await pageButton('Enregistrer');
+  remote = await serverSettings();
+  check(remote.platforms.length === 3, 'plateformes : suppression enregistrée sur le serveur');
+
+  // Options : ajout, désactivation.
+  await goto(base + '/settings/options');
+  await setField('Nom de la nouvelle option', 'Jardin');
+  await pageButton('Ajouter');
+  await pageButton('Enregistrer');
+  remote = await serverSettings();
+  check(
+    remote.options.length === 1 && remote.options[0].name === 'Jardin',
+    'options : ajout enregistré sur le serveur',
+  );
+
+  // Autre session sans saisie en cours : mise à jour automatique (D5).
+  await goto(base + '/settings/accommodation');
+  remote = await serverSettings();
+  // Champs de PUT /settings : paramètres généraux sans tarification ni logo.
+  const general = Object.fromEntries(
+    Object.entries(remote.settings).filter(
+      ([k]) => !['logoContentType', 'pricing', 'touristTaxRules', 'trackPayments'].includes(k),
+    ),
+  );
+  await api('PUT', '/settings', { ...general, minNights: 3 }, remote.version);
+  await recheck();
+  check(
+    (await fieldValue('Durée minimale d’un séjour (nuits)')) === '3' &&
+      (await toastText()).includes('Paramètres mis à jour par une autre session'),
+    'autre session, aucune saisie : paramètres mis à jour automatiquement, message affiché',
+  );
+
+  // Autre session pendant une saisie : bandeau, puis enregistrement refusé, saisie conservée.
+  await setField('Nombre maximal de véhicules', '4');
+  remote = await serverSettings();
+  await api('PUT', '/settings', { ...general, minNights: 4 }, remote.version);
+  await recheck();
+  const staleBanner = await banner();
+  await pageButton('Enregistrer');
+  check(
+    staleBanner.includes('modifiées ailleurs') &&
+      (await settingsStatus()).includes('modifiés ailleurs') &&
+      (await fieldValue('Nombre maximal de véhicules')) === '4' &&
+      (await serverSettings()).settings.vehicles === 5,
+    'autre session pendant une saisie : bandeau, enregistrement refusé (412), saisie conservée',
+  );
+
+  // Session expirée pendant l'enregistrement, puis rejeu par « Réessayer » (D6).
+  await goto(base + '/settings/branding');
+  await setField('Nom de l’hébergement', 'Après reconnexion');
+  simulate = 401;
+  await pageButton('Enregistrer');
+  const expired = await banner();
+  check(
+    (await settingsStatus()).includes('Session expirée') &&
+      expired.includes('Votre session a expiré') &&
+      (await fieldValue('Nom de l’hébergement')) === 'Après reconnexion',
+    'session expirée à l’enregistrement : message, bandeau, saisie conservée',
+  );
+  simulate = null;
+  await clickButton('Réessayer');
+  await sleep(600);
+  check(
+    (await serverSettings()).settings.propertyName === 'Après reconnexion' &&
+      (await toastText()).includes('Modifications enregistrées') &&
+      !(await banner()),
+    'après reconnexion : « Réessayer » rejoue l’enregistrement',
+  );
+
+  // Maintenance : enregistrement refusé, saisie conservée.
+  await setField('Nom de l’hébergement', 'Pendant la maintenance');
+  await setMaintenance(true);
+  await pageButton('Enregistrer');
+  check(
+    (await settingsStatus()).includes('maintenance') &&
+      (await fieldValue('Nom de l’hébergement')) === 'Pendant la maintenance',
+    'maintenance : enregistrement refusé, saisie conservée',
+  );
+  await setMaintenance(false);
+  await goto(base + '/');
+
+  // Sauvegarde : export conservé, restauration réservée aux sauvegardes du serveur (D7).
+  await goto(base + '/settings/backup');
+  check(
+    (await evaluate(`!document.querySelector('input[type=file]')`)) &&
+      (await evaluate(`document.querySelector('main').innerText`)).includes(
+        'la restauration sera disponible avec les sauvegardes du serveur',
+      ),
+    'rubrique Sauvegarde : restauration désactivée en mode serveur, export conservé',
+  );
+  const v0 = await axeViolations();
+  check(
+    !v0.length,
+    `accessibilité axe-core, rubrique Sauvegarde : ${v0.join(' ; ') || 'aucune violation'}`,
+  );
+  await goto(base + '/');
 
   // Maintenance posée dans le stockage (comme pendant une restauration).
   await setMaintenance(true);
@@ -229,6 +443,10 @@ try {
     await table(name)
       .deleteTable()
       .catch(() => undefined);
+  const blobs = BlobServiceClient.fromConnectionString('UseDevelopmentStorage=true');
+  for await (const c of blobs.listContainers({ prefix: prefix.toLowerCase() }))
+    await blobs.deleteContainer(c.name).catch(() => undefined);
+  rmSync(tmp, { recursive: true, force: true });
   await stopAzurite();
 }
 
