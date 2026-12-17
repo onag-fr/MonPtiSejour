@@ -70,7 +70,11 @@ function pickSettings(s: Settings): Settings {
   };
 }
 
-function pickBooking(r: Record<string, unknown>): Booking {
+/**
+ * Réservation réduite à ses champs connus (champs inconnus supprimés, AUD-01), tarification,
+ * règles de taxe et versements compris ; exporté pour le backend (V0.3.4.0).
+ */
+export function pickBooking(r: Record<string, unknown>): Booking {
   const b = Object.fromEntries(
     [
       'id',
