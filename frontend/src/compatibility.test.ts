@@ -156,3 +156,24 @@ describe('restauration des sauvegardes de chaque format (V0.2.9.7)', () => {
     });
   }
 });
+
+/**
+ * Fichiers des formats 1 à 7 importés par les tests navigateur en mode serveur (V0.4.5.0,
+ * décision D8), versionnés dans `frontend/scripts/fixtures/` : identiques au générateur ci-dessus,
+ * données fictives uniquement.
+ */
+const FIXTURES = import.meta.glob<string>('../scripts/fixtures/sauvegarde-format-*.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+describe('fichiers de sauvegarde des formats 1 à 7 (tests navigateur, V0.4.5.0)', () => {
+  it('un fichier par format, identique au générateur', () => {
+    expect(Object.keys(FIXTURES)).toHaveLength(SCHEMA_VERSION);
+    for (let format = 1; format <= SCHEMA_VERSION; format++)
+      expect(
+        JSON.parse(FIXTURES[`../scripts/fixtures/sauvegarde-format-${format}.json`]),
+        `format ${format}`,
+      ).toEqual(JSON.parse(backupAt(format)));
+  });
+});

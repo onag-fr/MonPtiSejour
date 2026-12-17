@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 2,
+  "settings": {
+    "appName": "MonPtiSéjour",
+    "options": [],
+    "propertyName": "Les Chambres des Secrets",
+    "logo": "",
+    "capacity": 8,
+    "adults": 7,
+    "children": 8,
+    "babies": 7,
+    "vehicles": 5,
+    "minNights": 2,
+    "arrival": "16:00",
+    "departure": "11:00",
+    "prep": 180,
+    "primary": "#52715f",
+    "nav": "#24332c",
+    "platforms": [
+      {
+        "id": "Airbnb",
+        "name": "Airbnb",
+        "color": "#ff5a5f",
+        "active": true
+      },
+      {
+        "id": "Booking",
+        "name": "Booking",
+        "color": "#003580",
+        "active": true
+      },
+      {
+        "id": "Direct",
+        "name": "Direct",
+        "color": "#52715f",
+        "active": true
+      }
+    ]
+  },
+  "bookings": [
+    {
+      "id": "reservation-airbnb",
+      "name": "Voyageur fictif",
+      "platform": "Airbnb",
+      "start": "2026-11-27",
+      "end": "2026-11-29",
+      "arrival": "16:00",
+      "departure": "11:00",
+      "adults": 2,
+      "children": 0,
+      "babies": 0,
+      "reference": "",
+      "welcome": "À définir",
+      "notes": "Note fictive",
+      "vehicleCount": null,
+      "optionIds": []
+    }
+  ]
+}

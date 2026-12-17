@@ -11,7 +11,10 @@
 // expirée puis rejeu, maintenance, 50 versements au plus, aucune donnée dans le navigateur.
 // Depuis V0.4.4.0 : revenus lus sur le serveur (réservations réelles anonymisées Airbnb et
 // Booking, filtres, onglets, encaissements, réservation sans tarification), échec puis
-// « Réessayer », réservation ajoutée par une autre session, Accueil.
+// « Réessayer », réservation ajoutée par une autre session, Accueil. Depuis V0.4.5.0 : sauvegardes
+// du serveur (liste, sauvegarde manuelle, téléchargement précédé de l'avertissement AB22,
+// restauration, import des formats 1 à 7, fichier refusé, avertissements avant confirmation,
+// maintenance).
 // Prérequis : `npm run test:browser:server` (construit le backend et le frontend).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -829,20 +832,174 @@ try {
   await setMaintenance(false);
   await goto(base + '/');
 
-  // Sauvegarde : export conservé, restauration réservée aux sauvegardes du serveur (D7).
+  // --- Sauvegardes du serveur (V0.4.5.0).
+  await send('Browser.setDownloadBehavior', { behavior: 'deny' });
+  const backupList = async () => (await api('GET', '/backups')).body.backups;
+  const mainText = async () => (await pageText()).replace(/\s+/g, ' ');
+  /** Bouton de la page d'après son texte ou son nom accessible ; confirmations notées. */
+  const clickAnswering = async (text, answer = true) => {
+    await evaluate(`(() => {
+      window.__confirms = window.__confirms ?? [];
+      window.confirm = (m) => { window.__confirms.push(m); return ${answer}; };
+      [...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === ${JSON.stringify(text)} || b.getAttribute('aria-label') === ${JSON.stringify(text)})?.click();
+    })()`);
+    await sleep(600);
+  };
+  const confirms = () => evaluate(`window.__confirms ?? []`);
+  const setBackupFile = async (path) => {
+    const { root } = (await send('DOM.getDocument')).result;
+    const { nodeId } = (
+      await send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' })
+    ).result;
+    await send('DOM.setFileInputFiles', { nodeId, files: [path] });
+  };
+  const waitText = async (needle, tries = 80) => {
+    for (let i = 0; i < tries && !(await mainText()).includes(needle); i++) await sleep(150);
+  };
+  const waitToast = async (needle, tries = 80) => {
+    for (let i = 0; i < tries && !(await toastText()).includes(needle); i++) await sleep(150);
+    return toastText();
+  };
+
   await goto(base + '/settings/backup');
+  await waitText('Prochaine sauvegarde automatique');
+  const before = (await backupList()).length;
+  await clickAnswering('Sauvegarder maintenant');
+  await waitText('enregistrée sur le serveur');
+  let backups = await backupList();
   check(
-    (await evaluate(`!document.querySelector('input[type=file]')`)) &&
-      (await evaluate(`document.querySelector('main').innerText`)).includes(
-        'la restauration sera disponible avec les sauvegardes du serveur',
-      ),
-    'rubrique Sauvegarde : restauration désactivée en mode serveur, export conservé',
+    backups.length === before + 1 &&
+      (await mainText()).includes('Manuelle') &&
+      (await mainText()).includes('Prochaine sauvegarde automatique'),
+    `sauvegardes : liste et état affichés, sauvegarde manuelle enregistrée (${before} → ${backups.length})`,
   );
   const v0 = await axeViolations();
   check(
     !v0.length,
-    `accessibilité axe-core, rubrique Sauvegarde : ${v0.join(' ; ') || 'aucune violation'}`,
+    `accessibilité axe-core, sauvegardes du serveur : ${v0.join(' ; ') || 'aucune violation'}`,
   );
+
+  // Téléchargement : avertissement AB22 ; refus sans effet, puis acceptation.
+  const rowLabel = (verb) =>
+    evaluate(
+      `[...document.querySelectorAll('main button')].map((b) => b.getAttribute('aria-label') ?? '').find((l) => l.startsWith(${JSON.stringify(verb)})) ?? ''`,
+    );
+  const downloadLabel = await rowLabel('Télécharger la sauvegarde du');
+  await clickAnswering(downloadLabel, false);
+  const refused = await mainText();
+  await clickAnswering(downloadLabel, true);
+  await waitText('Téléchargement de la sauvegarde lancé');
+  check(
+    (await confirms()).every((m) =>
+      m.startsWith(
+        'Ce fichier de sauvegarde peut contenir des données personnelles et financières. Il n’est pas chiffré.',
+      ),
+    ) &&
+      (await confirms()).length === 2 &&
+      !refused.includes('Téléchargement de la sauvegarde lancé') &&
+      (await mainText()).includes('Téléchargement de la sauvegarde lancé'),
+    'téléchargement : avertissement AB22 avant chaque téléchargement, refus sans effet',
+  );
+
+  // Restauration d'une sauvegarde du serveur : réservation supprimée depuis, puis rétablie.
+  // Cinq nuits : la durée minimale a été portée à 4 nuits plus haut (autre session).
+  const created = await api(
+    'POST',
+    '/reservations',
+    reservationBody('sauvee', 'Sauvée', 'Booking', '2027-02-01', '2027-02-06'),
+  );
+  if (created.status !== 201) throw Error(`Réservation de test refusée : ${created.status}`);
+  await goto(base + '/settings/backup');
+  await waitText('Prochaine sauvegarde automatique');
+  await clickAnswering('Sauvegarder maintenant');
+  await waitText('enregistrée sur le serveur');
+  const saved = await named('Sauvée');
+  await api('DELETE', '/reservations/sauvee', undefined, saved.version);
+  await clickAnswering(await rowLabel('Restaurer la sauvegarde du'));
+  await waitText('Confirmer la restauration');
+  const analysis = await mainText();
+  await clickAnswering('Confirmer la restauration');
+  const restoredToast = await waitToast('Données restaurées');
+  backups = await backupList();
+  check(
+    analysis.includes('Sauvegarde du serveur au format') &&
+      analysis.includes('1 réservation') &&
+      (await confirms()).some((m) => m.startsWith('Remplacer toutes les données du serveur')) &&
+      restoredToast.includes('Sauvegarde préalable') &&
+      (await named('Sauvée')) !== null &&
+      backups.some((b) => b.kind === 'pre-restore'),
+    `restauration d’une sauvegarde du serveur : résumé, confirmation, données rétablies, sauvegarde préalable (« ${restoredToast} »)`,
+  );
+
+  // Import des fichiers des formats 1 à 7 (fichiers fictifs, D8).
+  const imported = [];
+  for (let format = 1; format <= 7; format++) {
+    await goto(base + '/settings/backup');
+    await waitText('Prochaine sauvegarde automatique');
+    await setBackupFile(resolve(`scripts/fixtures/sauvegarde-format-${format}.json`));
+    await waitText('Confirmer l’import');
+    const shown = await mainText();
+    await clickAnswering('Confirmer l’import');
+    const toast = await waitToast('Données restaurées');
+    const list = await reservations();
+    if (
+      shown.includes(`Fichier de sauvegarde au format ${format}`) &&
+      toast.includes('Données restaurées') &&
+      list.length === 1 &&
+      list[0].reservation.name === 'Voyageur fictif'
+    )
+      imported.push(format);
+  }
+  check(
+    imported.length === 7,
+    `import des formats 1 à 7 par l’interface : formats importés ${imported.join(', ') || 'aucun'}`,
+  );
+
+  // Fichier refusé (illisible) et avertissements métier présentés avant confirmation.
+  const badFile = join(tmp, 'illisible.json');
+  writeFileSync(badFile, '{ pas du JSON');
+  await goto(base + '/settings/backup');
+  await waitText('Prochaine sauvegarde automatique');
+  await setBackupFile(badFile);
+  await waitText('refusé');
+  const refusedText = await mainText();
+  const format7 = JSON.parse(
+    readFileSync(resolve('scripts/fixtures/sauvegarde-format-7.json'), 'utf8'),
+  );
+  const overlap = join(tmp, 'chevauchement.json');
+  writeFileSync(
+    overlap,
+    JSON.stringify({
+      ...format7,
+      bookings: [...format7.bookings, { ...format7.bookings[0], id: 'double', name: 'Double' }],
+    }),
+  );
+  await setBackupFile(overlap);
+  await waitText('Avertissements');
+  const warned = await mainText();
+  await clickAnswering('Annuler');
+  check(
+    refusedText.includes('refusé') &&
+      !refusedText.includes('Confirmer l’import') &&
+      warned.includes('Avertissements') &&
+      warned.includes('Confirmer l’import') &&
+      (await reservations()).length === 1,
+    'fichier illisible refusé ; avertissements métier affichés avant confirmation, annulation sans effet',
+  );
+
+  // Maintenance (restauration en cours ailleurs) : opération refusée, bandeau.
+  await setMaintenance(true);
+  await recheck();
+  await clickAnswering('Sauvegarder maintenant');
+  await waitText('maintenance');
+  check(
+    (await mainText()).includes('opération impossible pour le moment') &&
+      (await banner()).includes('Maintenance en cours'),
+    'sauvegardes pendant une maintenance : opération refusée, bandeau affiché',
+  );
+  await setMaintenance(false);
+  for (const r of await reservations())
+    await api('DELETE', `/reservations/${r.reservation.id}`, undefined, r.version);
   await goto(base + '/');
 
   // Maintenance posée dans le stockage (comme pendant une restauration).
