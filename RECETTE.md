@@ -494,7 +494,7 @@ Contrôles automatiques préalables : `npm run quality` (590 tests), `npm run te
 
 ## V0.4.2.0 — Paramètres sur le serveur
 
-Contrôles automatiques préalables : `npm run quality` (613 tests), `npm run test:browser` et `npm run test:browser:api` (54/54 chacun), `npm run test:browser:server` (29/29 : rubriques enregistrées sur le serveur, logo, Tarification en une requête, plateformes et options, autre session, session expirée puis rejeu, maintenance, rubrique Sauvegarde, accessibilité), comparaison des styles en mode local (seul le numéro de version change sur 44 vues), `npm run package`.
+Contrôles automatiques préalables : `npm run quality` (614 tests), `npm run test:browser` et `npm run test:browser:api` (54/54 chacun), `npm run test:browser:server` (30/30 : rubriques enregistrées sur le serveur, logo de près de 2 Mo, Tarification en une requête, plateformes et options, autre session, session expirée puis rejeu, maintenance, rubrique Sauvegarde, accessibilité), comparaison des styles en mode local (seul le numéro de version change sur 44 vues), `npm run package`.
 
 **Arrêter tout serveur encore ouvert** (`npm run dev`, `azurite`, `dev:api`, `dev:full`) avant `npm ci`, puis lancer `npm ci` à la racine.
 

@@ -123,7 +123,7 @@ npm run dev:api            # backend en développement (port 3000, identité sim
 npm run check              # Vitest et couverture (backend compris), types, builds, puis démarrage réel du serveur compilé (smoke)
 npm run test:browser:api   # 54 contrôles navigateur sur le frontend servi par Express (politique de sécurité du contenu)
 npm run dev:full           # V0.4.1.0 : Azurite, backend et frontend en mode serveur (VITE_DATA_SOURCE=api), Ctrl+C arrête l'ensemble
-npm run test:browser:server # V0.4.1.0, étendu en V0.4.2.0 : 29 contrôles en mode serveur (Express et Azurite) : rubriques des paramètres sur le serveur, logo, autre session, rejeu après reconnexion, session, maintenance, accès refusé, serveur injoignable, axe-core
+npm run test:browser:server # V0.4.1.0, étendu en V0.4.2.0 : 30 contrôles en mode serveur (Express et Azurite) : rubriques des paramètres sur le serveur, logo de près de 2 Mo absent du stockage du navigateur, autre session, rejeu après reconnexion, session, maintenance, accès refusé, serveur injoignable, axe-core
 npm run openapi            # met à jour backend/openapi/openapi.json (vérifié par un test)
 npm run package            # paquet ZIP dans artifacts/, extrait et démarré pour vérification
 npm run azurite            # Azurite persistant sur 127.0.0.1 : tables 10002, Blob 10000 (V0.3.5.0), données dans .azurite/
