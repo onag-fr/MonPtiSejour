@@ -204,7 +204,9 @@ describe('parité avec shared/revenue.ts', () => {
     expect(got).toEqual({
       year: 2026,
       ...platformComparison(BOOKINGS, 2026, ['Airbnb', 'Booking', 'Direct', 'ancienne']),
+      incomplete: incompleteCount(BOOKINGS, 2026, null),
     });
+    expect(got.incomplete).toBe(1);
     expect(got.rows.map((r) => r.platform)).toContain('ancienne');
   });
 

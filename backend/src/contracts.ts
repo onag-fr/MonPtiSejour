@@ -342,6 +342,8 @@ export const RevenuePlatformsSchema = z.object({
   year: z.number().int(),
   rows: z.array(PlatformRowSchema),
   total: PlatformRowSchema,
+  /** Réservations de l'année sans tarification complète, toutes plateformes (V0.4.4.0). */
+  incomplete: z.number().int(),
 });
 export type RevenueQuery = z.infer<typeof RevenueQuerySchema>;
 export type RevenueSummary = z.infer<typeof RevenueSummarySchema>;

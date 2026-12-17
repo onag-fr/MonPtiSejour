@@ -16,6 +16,7 @@ export default defineConfig({
         'shared/src/money.ts',
         'shared/src/pricingForm.ts',
         'shared/src/revenue.ts',
+        'shared/src/revenueReports.ts',
         'frontend/src/revenueExport.ts',
         'shared/src/validation.ts',
         'shared/src/migrations.ts',
