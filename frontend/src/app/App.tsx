@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 // Version du produit à quatre segments (AB14) : source unique, manifeste à la racine du dépôt.
 import productManifest from '../../../version.json';
 import {
@@ -14,6 +14,7 @@ import { CalendarDays, ChartColumn, House, List, Settings as SettingsIcon } from
 import type { Data } from '../backup';
 import type { DataSource } from '../repositories/dataSource';
 import type { ApiClient } from '../api/client';
+import { apiRevenueSource } from '../api/revenueSource';
 import type { ServerProblem } from '../api/status';
 import { useServerStatus } from '../api/useServerStatus';
 import { ServerBanners } from '../components/ServerBanners';
@@ -81,6 +82,8 @@ export function App({
       platform: null,
       mode: 'activity',
     }));
+  // Revenus lus sur le serveur en mode `api` (V0.4.4.0, D2) ; calculés dans le navigateur sinon.
+  const revenueSource = useMemo(() => (server ? apiRevenueSource(server) : undefined), [server]);
   // Enregistrement refusé faute de session, rejoué par « Réessayer » après reconnexion (D6).
   const pendingRetry = useRef<(() => Promise<void>) | null>(null);
   const checkServer = useRef<(() => Promise<ServerProblem>) | null>(null);
@@ -294,6 +297,7 @@ export function App({
                   today={date}
                   filters={revenueFilters}
                   setFilters={setRevenueFilters}
+                  remote={revenueSource}
                 />
               }
             />

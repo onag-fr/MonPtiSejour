@@ -4,21 +4,9 @@ import { paths } from '../app/paths';
 import type { Booking } from '@monptisejour/shared/domain';
 import { formatEuros, formatPercent } from '@monptisejour/shared/money';
 import { platformColor, platformName } from '@monptisejour/shared/settings';
-import {
-  allTimeSummary,
-  annualEvolution,
-  incompleteCount,
-  monthlyActivity,
-  monthlyAverage,
-  monthlyCollections,
-  platformBreakdown,
-  platformComparison,
-  relativeChange,
-  revenueYears,
-  yearIndicators,
-  total,
-  type RevenueMode,
-} from '@monptisejour/shared/revenue';
+import { relativeChange, total, type RevenueMode } from '@monptisejour/shared/revenue';
+import type { ApiRevenueSource } from '../api/revenueSource';
+import { useRevenueReports } from '../hooks/useRevenueReports';
 import {
   allTimeData,
   annualData,
@@ -40,7 +28,7 @@ import { PlatformBadge } from '../components/PlatformBadge';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { StatCard } from '../components/StatCard';
 import { ColumnChart } from '../components/charts/ColumnChart';
-import { PlatformSelect, useFilterPlatforms } from '../components/FilterSelects';
+import { PlatformSelect } from '../components/FilterSelects';
 import { DonutChart } from '../components/charts/DonutChart';
 
 export type RevenueTab = 'summary' | 'details' | 'platforms';
@@ -78,13 +66,18 @@ function Delta({
 const pct = (part: number, whole: number) =>
   whole > 0 ? formatPercent(Math.round((part * 10000) / whole)) : '—';
 
-/** Menu Revenus (V0.2.9.4, R1 à R10, V1 à V7) : filtres, onglets et sections exportables. */
+/**
+ * Menu Revenus (V0.2.9.4, R1 à R10, V1 à V7) : filtres, onglets et sections exportables. Depuis
+ * V0.4.4.0, chiffres issus des réponses de `shared/revenueReports.ts` : calculées dans le
+ * navigateur en mode local, lues sur le serveur en mode `api` (`remote`).
+ */
 export function RevenuePage({
   tab,
   bookings,
   today,
   filters,
   setFilters,
+  remote,
 }: {
   tab: RevenueTab;
   bookings: Booking[];
@@ -92,43 +85,98 @@ export function RevenuePage({
   today: string;
   filters: RevenueFilters;
   setFilters: (f: RevenueFilters) => void;
+  /** Revenus lus sur le serveur (mode `api`, V0.4.4.0) ; absent : calculés dans le navigateur. */
+  remote?: ApiRevenueSource;
 }) {
   const settings = useSettings();
   const navigate = useNavigate();
-  const { year, platform } = filters;
   // Suivi des versements désactivé (E1) : activité seule, encaissements masqués.
   const track = settings.trackPayments;
-  const mode: RevenueMode = track ? filters.mode : 'activity';
-  const years = revenueYears(bookings, Number(today.slice(0, 4)));
-  const platformLabel =
-    platform === null ? 'Toutes les plateformes' : platformName(platform, settings);
-  const period = `Année ${year}`;
-  const activity = monthlyActivity(bookings, year, platform);
-  const collections = monthlyCollections(bookings, year, platform);
-  const values = mode === 'activity' ? activity.map((m) => m.netCents) : collections;
-  const yearTotal = total(values);
-  const net = total(activity.map((m) => m.netCents));
-  const gross = total(activity.map((m) => m.grossCents));
-  const commissions = total(activity.map((m) => m.commissionCents));
-  const received = total(collections);
-  const allTime = allTimeSummary(bookings, today, platform);
-  const incomplete = incompleteCount(bookings, year, platform);
-  // Indicateurs de l'année et de l'année précédente, années complètes (I2).
-  const ind = yearIndicators(bookings, year, platform, today);
-  const prev = yearIndicators(bookings, year - 1, platform, today);
-  const occupancyChange = prev.bookedNights ? ind.occupancy - prev.occupancy : null;
-  const money = (cents: number | null) => (cents === null ? '—' : formatEuros(cents));
-  const comparePlatforms = useFilterPlatforms(bookings).map((p) => p.id);
+  const reports = useRevenueReports({
+    remote,
+    tab,
+    request: {
+      year: filters.year,
+      platform: filters.platform,
+      mode: track ? filters.mode : 'activity',
+    },
+    bookings,
+    settings,
+    today,
+  });
   const set = (patch: Partial<RevenueFilters>) => setFilters({ ...filters, ...patch });
-  const description = (label: string, rows: { label: string; cents: number }[]) =>
-    `${label} : ` + rows.map((r) => `${r.label} ${formatEuros(r.cents)}`).join(' ; ');
-  return (
+  const head = (
     <>
       <h1>Revenus</h1>
       <p className="muted">
         Suivi des revenus, des commissions et des encaissements de l’hébergement. Il ne s’agit ni
         d’une comptabilité ni d’un bénéfice : les charges et impôts ne sont pas déduits.
       </p>
+    </>
+  );
+  const data = reports.data;
+  // Mode `api` : premier chargement ou échec (D5).
+  if (!data)
+    return (
+      <>
+        {head}
+        {reports.error ? (
+          <div className="notice" role="alert">
+            <p>{reports.error}</p>
+            <button type="button" onClick={reports.retry}>
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <p className="muted" role="status">
+            Chargement des revenus…
+          </p>
+        )}
+      </>
+    );
+  const { summary, monthly, details } = data;
+  // Filtres des chiffres affichés (ceux de la réponse : identiques aux filtres choisis, sauf
+  // pendant une nouvelle lecture en mode `api`).
+  const { year, platformId: platform } = summary;
+  const mode: RevenueMode = summary.mode;
+  const years = summary.years;
+  const platformLabel =
+    platform === null ? 'Toutes les plateformes' : platformName(platform, settings);
+  const period = `Année ${year}`;
+  const activity = monthly?.activity ?? [];
+  const collections = monthly?.collections ?? [];
+  const values = monthly?.values ?? [];
+  const yearTotal = monthly?.totalCents ?? 0;
+  const net = summary.totals.netCents;
+  const gross = summary.totals.grossCents;
+  const commissions = summary.totals.commissionCents;
+  const received = summary.totals.receivedCents ?? 0;
+  const remaining = summary.allTime?.remainingCents ?? 0;
+  const incomplete = summary.incomplete;
+  // Indicateurs de l'année et de l'année précédente, années complètes (I2).
+  const ind = summary.indicators.current;
+  const prev = summary.indicators.previous;
+  const occupancyChange = prev.bookedNights ? ind.occupancy - prev.occupancy : null;
+  const money = (cents: number | null) => (cents === null ? '—' : formatEuros(cents));
+  const description = (label: string, rows: { label: string; cents: number }[]) =>
+    `${label} : ` + rows.map((r) => `${r.label} ${formatEuros(r.cents)}`).join(' ; ');
+  // Onglet dont la réponse n'est pas encore lue (changement d'onglet en mode `api`).
+  const pending = (
+    <p className="muted" role="status">
+      Chargement des revenus…
+    </p>
+  );
+  return (
+    <>
+      {head}
+      {reports.error && (
+        <div className="notice" role="alert">
+          <p>{reports.error}</p>
+          <button type="button" onClick={reports.retry}>
+            Réessayer
+          </button>
+        </div>
+      )}
       <div className="select-filters">
         <label className="field">
           Année
@@ -182,7 +230,8 @@ export function RevenuePage({
           </button>
         ))}
       </div>
-      {tab === 'summary' && (
+      {tab === 'summary' && !monthly && pending}
+      {tab === 'summary' && monthly && (
         <>
           <SectionCard
             title={`Synthèse ${year}`}
@@ -281,12 +330,12 @@ export function RevenuePage({
                       {
                         label: 'Encaissé hors taxe (€)',
                         kind: 'cents',
-                        current: ind.receivedCents,
+                        current: ind.receivedCents ?? 0,
                       },
                       {
                         label: 'Restant à encaisser, toutes années (€)',
                         kind: 'cents',
-                        current: allTime.remainingCents,
+                        current: remaining,
                       },
                     ] as const)
                   : []),
@@ -323,10 +372,10 @@ export function RevenuePage({
               />
               {track && (
                 <StatCard
-                  value={formatEuros(ind.receivedCents)}
+                  value={formatEuros(ind.receivedCents ?? 0)}
                   label={`Encaissé ${year} (hors taxe)`}
                   icon="coins"
-                  detail={`Restant à encaisser : ${formatEuros(allTime.remainingCents)} (toutes années)`}
+                  detail={`Restant à encaisser : ${formatEuros(remaining)} (toutes années)`}
                 />
               )}
               <StatCard
@@ -387,7 +436,7 @@ export function RevenuePage({
               </span>
               <span>
                 Moyenne mensuelle (total annuel ÷ 12) :{' '}
-                <b>{formatEuros(monthlyAverage(yearTotal))}</b>
+                <b>{formatEuros(monthly?.monthlyAverageCents ?? 0)}</b>
               </span>
             </p>
             <ColumnChart
@@ -417,7 +466,7 @@ export function RevenuePage({
             </details>
           </SectionCard>
           {(() => {
-            const rows = platformBreakdown(bookings, year, mode).map((x) => ({
+            const rows = summary.breakdown.map((x) => ({
               key: x.platform,
               name: platformName(x.platform, settings),
               color: platformColor(x.platform, settings),
@@ -450,7 +499,8 @@ export function RevenuePage({
           })()}
         </>
       )}
-      {tab === 'details' && (
+      {tab === 'details' && !(monthly && details) && pending}
+      {tab === 'details' && monthly && details && (
         <>
           {(() => {
             const d = detailMonthlyData(
@@ -514,80 +564,90 @@ export function RevenuePage({
               </SectionCard>
             );
           })()}
-          <SectionCard
-            title="Total des revenus — toutes années"
-            data={allTimeData(
-              'Total des revenus — toutes années',
-              revenueContext('Toutes années', platformLabel),
-              allTime,
-              track,
-            )}
-          >
-            <div
-              className="table-scroll"
-              tabIndex={0}
-              role="region"
-              aria-label="Total des revenus, tableau défilant"
-            >
-              <table className="revenue-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Montant</th>
-                    <th scope="col">Réalisé</th>
-                    <th scope="col">Futur (prévision)</th>
-                    <th scope="col">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(
-                    [
-                      ['CA brut', 'grossCents'],
-                      ['Commissions TTC', 'commissionCents'],
-                      ['Autres frais', 'otherFeesCents'],
-                      ['Revenu net', 'netCents'],
-                    ] as const
-                  ).map(([label, k]) => (
-                    <tr key={k} className={k === 'netCents' ? 'pricing-total' : undefined}>
-                      <th scope="row">{label}</th>
-                      <td>{formatEuros(allTime.realized[k])}</td>
-                      <td>{formatEuros(allTime.future[k])}</td>
-                      <td>{formatEuros(allTime.realized[k] + allTime.future[k])}</td>
-                    </tr>
-                  ))}
-                  {track && (
-                    <tr>
-                      <th scope="row">Encaissé hors taxe</th>
-                      <td colSpan={2} />
-                      <td>{formatEuros(allTime.receivedCents)}</td>
-                    </tr>
-                  )}
-                  {track && (
-                    <tr>
-                      <th scope="row">Restant à encaisser</th>
-                      <td colSpan={2} />
-                      <td>{formatEuros(allTime.remainingCents)}</td>
-                    </tr>
-                  )}
-                  {track && allTime.overpaidCents > 0 && (
-                    <tr>
-                      <th scope="row">Trop-perçus</th>
-                      <td colSpan={2} />
-                      <td>{formatEuros(allTime.overpaidCents)}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <p className="muted">
-              Réalisé : nuits passées ; futur : nuits à venir. Les revenus futurs sont des
-              prévisions, pas des versements.
-              {track &&
-                ' Le restant à encaisser ne compte que les réservations dont le revenu attendu est connu.'}{' '}
-              La taxe de séjour n’est jamais comptée.
-            </p>
-          </SectionCard>
           {(() => {
-            const rows = annualEvolution(bookings, today, platform, mode);
+            const allTime = {
+              receivedCents: 0,
+              remainingCents: 0,
+              overpaidCents: 0,
+              ...details.allTime,
+            };
+            return (
+              <SectionCard
+                title="Total des revenus — toutes années"
+                data={allTimeData(
+                  'Total des revenus — toutes années',
+                  revenueContext('Toutes années', platformLabel),
+                  allTime,
+                  track,
+                )}
+              >
+                <div
+                  className="table-scroll"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Total des revenus, tableau défilant"
+                >
+                  <table className="revenue-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Montant</th>
+                        <th scope="col">Réalisé</th>
+                        <th scope="col">Futur (prévision)</th>
+                        <th scope="col">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(
+                        [
+                          ['CA brut', 'grossCents'],
+                          ['Commissions TTC', 'commissionCents'],
+                          ['Autres frais', 'otherFeesCents'],
+                          ['Revenu net', 'netCents'],
+                        ] as const
+                      ).map(([label, k]) => (
+                        <tr key={k} className={k === 'netCents' ? 'pricing-total' : undefined}>
+                          <th scope="row">{label}</th>
+                          <td>{formatEuros(allTime.realized[k])}</td>
+                          <td>{formatEuros(allTime.future[k])}</td>
+                          <td>{formatEuros(allTime.realized[k] + allTime.future[k])}</td>
+                        </tr>
+                      ))}
+                      {track && (
+                        <tr>
+                          <th scope="row">Encaissé hors taxe</th>
+                          <td colSpan={2} />
+                          <td>{formatEuros(allTime.receivedCents)}</td>
+                        </tr>
+                      )}
+                      {track && (
+                        <tr>
+                          <th scope="row">Restant à encaisser</th>
+                          <td colSpan={2} />
+                          <td>{formatEuros(allTime.remainingCents)}</td>
+                        </tr>
+                      )}
+                      {track && allTime.overpaidCents > 0 && (
+                        <tr>
+                          <th scope="row">Trop-perçus</th>
+                          <td colSpan={2} />
+                          <td>{formatEuros(allTime.overpaidCents)}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="muted">
+                  Réalisé : nuits passées ; futur : nuits à venir. Les revenus futurs sont des
+                  prévisions, pas des versements.
+                  {track &&
+                    ' Le restant à encaisser ne compte que les réservations dont le revenu attendu est connu.'}{' '}
+                  La taxe de séjour n’est jamais comptée.
+                </p>
+              </SectionCard>
+            );
+          })()}
+          {(() => {
+            const rows = details.evolution;
             const title = `Évolution annuelle — ${MODE_LABELS[mode].toLowerCase()}`;
             return (
               <SectionCard
@@ -618,9 +678,11 @@ export function RevenuePage({
           })()}
         </>
       )}
+      {tab === 'platforms' && !data.platforms && pending}
       {tab === 'platforms' &&
+        data.platforms &&
         (() => {
-          const { rows, total: sum } = platformComparison(bookings, year, comparePlatforms);
+          const { rows, total: sum, incomplete: unpriced } = data.platforms;
           const title = `Performance des plateformes ${year}`;
           const cells = (r: typeof sum) => [
             String(r.stays),
@@ -694,10 +756,10 @@ export function RevenuePage({
                 réservations tarifées ; commissions TTC. Le filtre de plateforme ne s’applique pas à
                 cette comparaison.
               </p>
-              {incompleteCount(bookings, year, null) > 0 && (
+              {unpriced > 0 && (
                 <p className="notice">
-                  {incompleteCount(bookings, year, null)} réservation(s) de {year} sans tarification
-                  complète : comptées dans les réservations et les nuits, pas dans les montants.
+                  {unpriced} réservation(s) de {year} sans tarification complète : comptées dans les
+                  réservations et les nuits, pas dans les montants.
                 </p>
               )}
             </SectionCard>

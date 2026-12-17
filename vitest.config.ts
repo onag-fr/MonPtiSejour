@@ -34,6 +34,7 @@ export default defineConfig({
         'frontend/src/api/status.ts',
         'frontend/src/api/settingsSync.ts',
         'frontend/src/api/bookingsSync.ts',
+        'frontend/src/api/revenueSource.ts',
         'shared/src/tableStorageModel.ts',
         'frontend/src/app/paths.ts',
         'backend/src/config.ts',
