@@ -1,8 +1,17 @@
 import { Download } from 'lucide-react';
-import { type Data, downloadBackup } from '../../backup';
+import { type Data, downloadBackup, EXPORT_WARNING } from '../../backup';
 import type { Settings } from '@monptisejour/shared/settings';
 import { InfoPanel } from '../../components/InfoPanel';
 import { BackupRestore } from '../../components/BackupRestore';
+import { ServerBackups } from '../../components/ServerBackups';
+import type { BackupApi } from '../../api/backups';
+
+/** Sauvegardes du serveur (mode `api`, V0.4.5.0). */
+export type ServerBackupsAccess = {
+  api: BackupApi;
+  /** Données restaurées : relecture complète, avec le message donné. */
+  onRestored: (message: string) => Promise<void>;
+};
 
 /** Rubrique « Sauvegarde et restauration » : enregistre immédiatement, sans brouillon. */
 export function BackupSettings({
@@ -10,7 +19,7 @@ export function BackupSettings({
   save,
   onRestored,
   setMsg,
-  serverMode = false,
+  server,
 }: {
   data: Data;
   save: (d: Data) => Promise<void>;
@@ -18,11 +27,12 @@ export function BackupSettings({
   onRestored: (s: Settings) => void;
   setMsg: (m: string) => void;
   /**
-   * Mode `api` (V0.4.2.0, décision D7) : restauration désactivée jusqu'aux sauvegardes du serveur
-   * (0.4.5), pour ne jamais remplacer les seules données du navigateur.
+   * Mode `api` (V0.4.5.0, décisions D2 et D3) : sauvegardes du serveur à la place de l'export et de
+   * la restauration depuis le navigateur.
    */
-  serverMode?: boolean;
+  server?: ServerBackupsAccess;
 }) {
+  if (server) return <ServerBackups api={server.api} onRestored={server.onRestored} />;
   return (
     <>
       <InfoPanel title="Sauvegarde des données" icon="info">
@@ -33,6 +43,8 @@ export function BackupSettings({
         <button
           className="primary"
           onClick={() => {
+            // Avertissement avant le téléchargement (AB22, ADR-069, V0.4.5.0).
+            if (!confirm(EXPORT_WARNING)) return;
             downloadBackup(data);
             setMsg('Téléchargement de la sauvegarde lancé.');
           }}
@@ -40,37 +52,27 @@ export function BackupSettings({
           <Download size={16} /> Sauvegarder
         </button>
       </InfoPanel>
-      {serverMode ? (
-        <InfoPanel title="Restauration des données" icon="info">
-          <p>
-            Avec le serveur, la restauration sera disponible avec les sauvegardes du serveur. La
-            sauvegarde ci-dessus contient les paramètres du serveur et les réservations de ce
-            navigateur.
-          </p>
-        </InfoPanel>
-      ) : (
-        <InfoPanel title="Restauration des données" icon="info">
-          <p>
-            Restaurer les données à partir d’un fichier JSON. Les données actuelles seront
-            remplacées après confirmation ; une sauvegarde de sécurité des données actuelles est
-            téléchargée au préalable.
-          </p>
-          <BackupRestore
-            onConfirm={async (restored) => {
-              downloadBackup(data);
-              try {
-                await save(restored);
-                onRestored(restored.settings);
-                setMsg(
-                  'Données restaurées. Une sauvegarde de sécurité des données précédentes a été téléchargée.',
-                );
-              } catch (e) {
-                setMsg('Restauration impossible. ' + (e as Error).message);
-              }
-            }}
-          />
-        </InfoPanel>
-      )}
+      <InfoPanel title="Restauration des données" icon="info">
+        <p>
+          Restaurer les données à partir d’un fichier JSON. Les données actuelles seront remplacées
+          après confirmation ; une sauvegarde de sécurité des données actuelles est téléchargée au
+          préalable.
+        </p>
+        <BackupRestore
+          onConfirm={async (restored) => {
+            downloadBackup(data);
+            try {
+              await save(restored);
+              onRestored(restored.settings);
+              setMsg(
+                'Données restaurées. Une sauvegarde de sécurité des données précédentes a été téléchargée.',
+              );
+            } catch (e) {
+              setMsg('Restauration impossible. ' + (e as Error).message);
+            }
+          }}
+        />
+      </InfoPanel>
     </>
   );
 }

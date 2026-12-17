@@ -15,6 +15,7 @@ import type { Data } from '../backup';
 import type { DataSource } from '../repositories/dataSource';
 import type { ApiClient } from '../api/client';
 import { apiRevenueSource } from '../api/revenueSource';
+import { backupApi } from '../api/backups';
 import type { ServerProblem } from '../api/status';
 import { useServerStatus } from '../api/useServerStatus';
 import { ServerBanners } from '../components/ServerBanners';
@@ -84,6 +85,8 @@ export function App({
     }));
   // Revenus lus sur le serveur en mode `api` (V0.4.4.0, D2) ; calculés dans le navigateur sinon.
   const revenueSource = useMemo(() => (server ? apiRevenueSource(server) : undefined), [server]);
+  // Sauvegardes du serveur en mode `api` (V0.4.5.0).
+  const backups = useMemo(() => (server ? backupApi(server) : undefined), [server]);
   // Enregistrement refusé faute de session, rejoué par « Réessayer » après reconnexion (D6).
   const pendingRetry = useRef<(() => Promise<void>) | null>(null);
   const checkServer = useRef<(() => Promise<ServerProblem>) | null>(null);
@@ -352,7 +355,17 @@ export function App({
                   data={{ settings: config, bookings: all }}
                   save={saveConfig}
                   onDirtyChange={setSettingsDirty}
-                  serverMode={!!server}
+                  server={
+                    backups && {
+                      api: backups,
+                      // Restauration ou import : état du serveur (fin de maintenance), puis
+                      // relecture complète des données (D6).
+                      onRestored: async (message) => {
+                        await checkServer.current?.();
+                        refresh(message);
+                      },
+                    }
+                  }
                 />
               }
             />

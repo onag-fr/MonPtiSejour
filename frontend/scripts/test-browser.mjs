@@ -879,6 +879,20 @@ try {
       (await textOf()).includes('Restauré'),
     text: 'restauration d’un fichier : résumé, confirmation, données remplacées',
   });
+  // Avertissement avant le téléchargement d'une sauvegarde (AB22, ADR-069, V0.4.5.0) : refusé,
+  // aucun téléchargement ni message.
+  await goto(base + '/settings/backup');
+  answer = false;
+  const before = dialogs.length;
+  await button('Sauvegarder');
+  answer = true;
+  results.push({
+    ok:
+      (dialogs[before] ?? '').startsWith(
+        'Ce fichier de sauvegarde peut contenir des données personnelles et financières. Il n’est pas chiffré.',
+      ) && !(await textOf()).includes('Téléchargement de la sauvegarde lancé'),
+    text: 'sauvegarde : avertissement (données personnelles, non chiffré) avant le téléchargement, refus sans effet',
+  });
   // Deux onglets (AUD-02) : mise à jour automatique puis refus d'un enregistrement obsolète.
   const tabB = await browser.openTab(base + '/');
   const dialogsB = [];

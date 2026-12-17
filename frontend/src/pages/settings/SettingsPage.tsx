@@ -12,7 +12,7 @@ import { AccommodationSettings } from './AccommodationSettings';
 import { ScheduleSettings } from './ScheduleSettings';
 import { PlatformsSettings } from './PlatformsSettings';
 import { AppearanceSettings } from './AppearanceSettings';
-import { BackupSettings } from './BackupSettings';
+import { BackupSettings, type ServerBackupsAccess } from './BackupSettings';
 import { PricingSettings } from './PricingSettings';
 
 type Rubric = {
@@ -102,7 +102,7 @@ export function SettingsPage({
   data,
   save,
   onDirtyChange,
-  serverMode = false,
+  server,
 }: {
   /** Rubrique affichée ; absente pour le menu. */
   rubric?: string;
@@ -114,8 +114,8 @@ export function SettingsPage({
   save: (d: Data) => Promise<void>;
   /** Signale les modifications non enregistrées (mise à jour depuis un autre onglet, AUD-02). */
   onDirtyChange?: (dirty: boolean) => void;
-  /** Mode `api` (V0.4.2.0) : restauration réservée aux sauvegardes du serveur (0.4.5, D7). */
-  serverMode?: boolean;
+  /** Mode `api` : sauvegardes du serveur (V0.4.5.0). */
+  server?: ServerBackupsAccess;
 }) {
   const [s, setS] = useState(structuredClone(data.settings)),
     [msg, setMsg] = useState('');
@@ -185,7 +185,7 @@ export function SettingsPage({
               save={save}
               onRestored={setS}
               setMsg={setMsg}
-              serverMode={serverMode}
+              server={server}
             />
           )}
           <p role="status">{msg}</p>

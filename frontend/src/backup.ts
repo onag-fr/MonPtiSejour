@@ -12,7 +12,15 @@ export function load(): Data {
   return r.data;
 }
 
-function download(content: string, filename: string, type: string) {
+/**
+ * Avertissement présenté avant tout téléchargement d'une sauvegarde (AB22, ADR-069, texte validé ;
+ * V0.4.5.0, décision D4).
+ */
+export const EXPORT_WARNING =
+  'Ce fichier de sauvegarde peut contenir des données personnelles et financières. Il n’est pas chiffré. Veillez à le conserver dans un emplacement sécurisé et à le supprimer lorsqu’il n’est plus nécessaire.';
+
+/** Enregistre un contenu sous le nom donné (téléchargement du navigateur). */
+export function download(content: BlobPart, filename: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement('a');
   a.href = url;
