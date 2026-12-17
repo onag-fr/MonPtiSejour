@@ -6,6 +6,9 @@
 // axe-core. Depuis V0.4.2.0 : rubriques des paramètres enregistrées sur le serveur (logo,
 // tarification en une requête, plateformes, options), modification par une autre session (mise à
 // jour ou conflit), enregistrement rejoué après reconnexion, maintenance, rubrique Sauvegarde.
+// Depuis V0.4.3.0 : réservations sur le serveur (création, modification, suppression, calendrier,
+// liste), modifiées ou supprimées par une autre session, chevauchement apparu entre-temps, session
+// expirée puis rejeu, maintenance, 50 versements au plus, aucune donnée dans le navigateur.
 // Prérequis : `npm run test:browser:server` (construit le backend et le frontend).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -190,15 +193,252 @@ try {
   });
   await goto(base + '/');
   await sleep(800);
-  const footer = await evaluate(`document.querySelector('footer').innerText`);
+  for (let i = 0; i < 40 && !(await evaluate(`!!document.querySelector('footer')`)); i++)
+    await sleep(150);
+  const footer = await evaluate(
+    `document.querySelector('footer')?.innerText ?? 'Page : ' + document.body.innerText`,
+  );
   check(
     footer.includes(`Connecté : ${USER}`) && !(await banner()),
     `démarrage : utilisateur connecté dans le pied de page (« ${footer} »), aucun bandeau`,
   );
   check(
-    footer.startsWith('Paramètres sur le serveur · Réservations propres à ce navigateur'),
-    'pied de page : paramètres sur le serveur, réservations dans le navigateur',
+    footer.startsWith('Données enregistrées sur le serveur'),
+    'pied de page : données enregistrées sur le serveur',
   );
+
+  // --- Réservations sur le serveur (V0.4.3.0).
+  const reservations = async () => (await api('GET', '/reservations')).body.reservations;
+  const named = async (name) =>
+    (await reservations()).find((r) => r.reservation.name === name) ?? null;
+  const alerts = () => evaluate(`window.__alerts ?? []`);
+  /** Attend qu'une expression soit vraie (chargement des données du serveur). */
+  const waitFor = async (expression) => {
+    for (let i = 0; i < 40 && !(await evaluate(`!!(${expression})`)); i++) await sleep(150);
+  };
+  const typeBooking = async (name) => {
+    await waitFor(`document.querySelector('.booking-form select')`);
+    await evaluate(`(() => {
+      window.__alerts = [];
+      window.alert = (m) => window.__alerts.push(m);
+      const input = [...document.querySelectorAll('label.field, .settings-field')].find((l) => l.textContent.trim().startsWith('Nom du voyageur')).querySelector('input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(name)});
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const platform = document.querySelector('.booking-form select');
+      if (!platform.value) {
+        platform.value = platform.options[1].value;
+        platform.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    })()`);
+  };
+  const pageText = () => evaluate(`document.querySelector('main').innerText`);
+  const fieldsOf = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'id'));
+  /** Réservation créée par une autre session (API), du `start` au `end`. */
+  const otherCreate = (id, name, start, end) =>
+    api('POST', '/reservations', {
+      id,
+      name,
+      platform: 'Booking',
+      start,
+      end,
+      arrival: '16:00',
+      departure: '11:00',
+      adults: 2,
+      children: 0,
+      babies: 0,
+      reference: '',
+      welcome: '',
+      notes: '',
+    });
+
+  // Création par le formulaire.
+  await goto(base + '/reservations/new?date=2027-05-03');
+  await typeBooking('Serveur A');
+  await pageButton('Enregistrer');
+  let a = await named('Serveur A');
+  check(
+    a?.version === 1 && (await toastText()).includes('Réservation créée'),
+    'réservation créée par le formulaire : enregistrée sur le serveur (révision 1)',
+  );
+  const idA = a?.reservation.id;
+  await goto(base + '/reservations');
+  check(
+    (await pageText()).includes('Serveur A'),
+    'après rechargement : réservation lue sur le serveur dans la liste',
+  );
+  await goto(base + '/calendar');
+  for (let i = 0; i < 5; i++)
+    await evaluate(`document.querySelector('[aria-label="Mois suivant"]').click()`);
+  await sleep(300);
+  check(
+    (
+      await evaluate(`[...document.querySelectorAll('.band-label')].map((b) => b.innerText).join()`)
+    ).includes('Séjour Serveur A'),
+    'calendrier : réservation du serveur affichée (mai 2027)',
+  );
+
+  // Modification par le formulaire.
+  await goto(base + `/reservations/${idA}/edit`);
+  await typeBooking('Serveur A modifiée');
+  await pageButton('Enregistrer');
+  a = await named('Serveur A modifiée');
+  check(
+    a?.version === 2 && (await toastText()).includes('Réservation modifiée'),
+    'réservation modifiée par le formulaire : révision 2 sur le serveur',
+  );
+  const vDetail = await axeViolations();
+  check(
+    !vDetail.length,
+    `accessibilité axe-core, détail d’une réservation du serveur : ${vDetail.join(' ; ') || 'aucune violation'}`,
+  );
+
+  // Autre session sans saisie en cours : réservation ajoutée affichée automatiquement (D3).
+  await goto(base + '/reservations');
+  await otherCreate('autre-session-1', 'Créée ailleurs', '2027-06-01', '2027-06-04');
+  await recheck();
+  check(
+    (await pageText()).includes('Créée ailleurs') &&
+      (await toastText()).includes('Données mises à jour par une autre session'),
+    'autre session, aucune saisie : réservation ajoutée affichée automatiquement, message',
+  );
+
+  // Autre session pendant la modification de la même réservation : bandeau, refus, saisie conservée.
+  await goto(base + `/reservations/${idA}/edit`);
+  await typeBooking('Ici');
+  const other = await named('Serveur A modifiée');
+  await api(
+    'PUT',
+    `/reservations/${idA}`,
+    { ...fieldsOf(other.reservation), notes: 'Ailleurs' },
+    other.version,
+  );
+  await recheck();
+  const staleA = await banner();
+  await pageButton('Enregistrer');
+  check(
+    staleA.includes('modifiées ailleurs') &&
+      (await alerts()).join().includes('modifiée ailleurs') &&
+      (await named('Ici')) === null &&
+      (await evaluate(`location.pathname`)).endsWith('/edit'),
+    'autre session pendant une modification : bandeau, refus (412), saisie conservée',
+  );
+
+  // Chevauchement apparu entre-temps (création ailleurs pendant une saisie) : refus du serveur.
+  await goto(base + '/reservations/new?date=2027-07-05');
+  await typeBooking('Chevauchement');
+  await otherCreate('autre-session-2', 'Juillet ailleurs', '2027-07-04', '2027-07-08');
+  await pageButton('Enregistrer');
+  check(
+    (await alerts())
+      .join()
+      .includes('Chevauchement avec une réservation enregistrée entre-temps') &&
+      (await named('Chevauchement')) === null,
+    'chevauchement apparu entre-temps : refusé par le serveur (409), saisie conservée',
+  );
+
+  // Session expirée à l'enregistrement, puis rejeu par « Réessayer ».
+  await goto(base + '/reservations/new?date=2027-08-02');
+  await typeBooking('Après reconnexion');
+  simulate = 401;
+  await pageButton('Enregistrer');
+  check(
+    (await alerts()).join().includes('Session expirée') &&
+      (await banner()).includes('Votre session a expiré'),
+    'réservation, session expirée : message et bandeau, saisie conservée',
+  );
+  simulate = null;
+  await clickButton('Réessayer');
+  await sleep(600);
+  check(
+    (await named('Après reconnexion')) !== null &&
+      (await toastText()).includes('Modifications enregistrées'),
+    'réservation, après reconnexion : « Réessayer » rejoue l’enregistrement',
+  );
+
+  // Maintenance : refus, saisie conservée.
+  await goto(base + '/reservations/new?date=2027-09-06');
+  await typeBooking('Pendant la maintenance');
+  await setMaintenance(true);
+  await pageButton('Enregistrer');
+  check(
+    (await alerts()).join().includes('maintenance') &&
+      (await named('Pendant la maintenance')) === null,
+    'réservation pendant une maintenance : refusée, saisie conservée',
+  );
+  await setMaintenance(false);
+
+  // Suppression confirmée, puis suppression déjà faite ailleurs (D6).
+  await goto(base + `/reservations/${idA}`);
+  await pageButton('Supprimer');
+  check(
+    !(await reservations()).some((r) => r.reservation.id === idA) &&
+      (await toastText()).includes('Réservation supprimée'),
+    'suppression confirmée : réservation supprimée sur le serveur',
+  );
+  await goto(base + '/reservations/autre-session-1');
+  await api('DELETE', '/reservations/autre-session-1', undefined, 1);
+  await pageButton('Supprimer');
+  check(
+    (await toastText()).includes('déjà supprimée par une autre session') &&
+      !(await pageText()).includes('Créée ailleurs'),
+    'suppression déjà faite ailleurs : traitée comme faite, message dédié',
+  );
+
+  // 50 versements au plus (D7) : bouton d'ajout présent à 49, absent à 50.
+  const boot = await serverSettings();
+  const pricingBody = (trackPayments) => ({
+    pricing: boot.settings.pricing,
+    touristTaxRules: boot.settings.touristTaxRules,
+    trackPayments,
+    platforms: boot.platforms.map((p) => ({
+      id: p.id,
+      commissionRateBp: p.commissionRateBp,
+      commissionVatBp: p.commissionVatBp,
+      taxCollector: p.taxCollector,
+    })),
+  });
+  await api('PUT', '/settings/pricing', pricingBody(true), boot.version);
+  const withPayments = async (n) => {
+    const current = await named('Juillet ailleurs');
+    const payments = Array.from({ length: n }, (_, i) => ({
+      id: `v${i}`,
+      date: '2027-07-08',
+      amountCents: 100,
+      taxCents: 0,
+      label: '',
+    }));
+    return api(
+      'PUT',
+      '/reservations/autre-session-2',
+      { ...fieldsOf(current.reservation), payments },
+      current.version,
+    );
+  };
+  const addButton = () =>
+    evaluate(
+      `[...document.querySelectorAll('main button')].some((b) => b.innerText.includes('Ajouter un versement'))`,
+    );
+  const put49 = await withPayments(49);
+  await goto(base + '/reservations/autre-session-2/pricing');
+  const at49 = await addButton();
+  const put50 = await withPayments(50);
+  await goto(base + '/reservations/autre-session-2/pricing');
+  check(
+    put49.status === 200 && put50.status === 200 && at49 && !(await addButton()),
+    `versements : ajout possible à 49 (${at49}), bouton absent à 50 (D7) ; réponses ${put49.status}, ${put50.status}`,
+  );
+  await api('PUT', '/settings/pricing', pricingBody(false), (await serverSettings()).version);
+
+  // Aucune donnée métier dans le navigateur.
+  check(
+    (await evaluate(
+      `Object.keys(localStorage).filter((k) => k.startsWith('lcds-host-manager')).length`,
+    )) === 0,
+    'aucune donnée métier dans le stockage du navigateur',
+  );
+  for (const r of await reservations())
+    await api('DELETE', `/reservations/${r.reservation.id}`, undefined, r.version);
+  await goto(base + '/');
 
   // Identité visuelle : nom enregistré sur le serveur, logo envoyé puis retiré.
   await goto(base + '/settings/branding');
@@ -219,10 +459,9 @@ try {
       remote.version === version + 2,
     `identité visuelle : nom et logo de ${LOGO_BYTES} octets enregistrés sur le serveur (deux requêtes, version ${version} → ${remote.version})`,
   );
-  const localCopy = await evaluate(`localStorage.getItem('lcds-host-manager-v1:serveur') ?? ''`);
   check(
-    localCopy.includes('Gîte serveur') && !localCopy.includes('data:image'),
-    `copie du navigateur sans le logo (${localCopy.length} caractères)`,
+    (await evaluate(`JSON.stringify(Object.entries(localStorage))`)).length < 1000,
+    'logo jamais copié dans le stockage du navigateur',
   );
   await goto(base + '/');
   check(
@@ -290,7 +529,7 @@ try {
   await recheck();
   check(
     (await fieldValue('Durée minimale d’un séjour (nuits)')) === '3' &&
-      (await toastText()).includes('Paramètres mis à jour par une autre session'),
+      (await toastText()).includes('Données mises à jour par une autre session'),
     'autre session, aucune saisie : paramètres mis à jour automatiquement, message affiché',
   );
 
