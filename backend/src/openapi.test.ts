@@ -20,6 +20,11 @@ describe('description OpenAPI (ADR-040)', () => {
       '/options/{id}',
       '/reservations',
       '/reservations/{id}',
+      '/revenues/summary',
+      '/revenues/monthly',
+      '/revenues/details',
+      '/revenues/platforms',
+      '/assets/logo',
     ]);
     expect(doc.paths['/health'].get.security).toEqual([]);
     expect(Object.keys(doc.components.schemas)).toEqual([
@@ -41,6 +46,11 @@ describe('description OpenAPI (ADR-040)', () => {
       'ReservationFields',
       'ReservationResponse',
       'ReservationList',
+      'RevenueSummary',
+      'RevenueMonthly',
+      'RevenueDetails',
+      'RevenuePlatforms',
+      'LogoResponse',
     ]);
     // Toute modification exige If-Match (ADR-039) ; seule la création d'une réservation en est
     // dispensée (identifiant fourni par le client, création rejouée refusée).

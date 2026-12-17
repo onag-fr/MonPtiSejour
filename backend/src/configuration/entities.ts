@@ -81,6 +81,7 @@ export function settingsToEntity(s: SettingsRecord): EntityProperties {
     touristTaxRulesJson: JSON.stringify(s.touristTaxRules),
     trackPayments: s.trackPayments,
     logoContentType: nn(s.logoContentType),
+    logoBlob: nn(s.logoBlob),
     createdAt: s.createdAt,
     updatedAt: s.updatedAt,
   };
@@ -116,6 +117,7 @@ export function settingsFromEntity(p: Props): SettingsRecord {
     touristTaxRules: rules,
     trackPayments: bool(k, p, 'trackPayments'),
     logoContentType: p.logoContentType === undefined ? null : str(k, p, 'logoContentType'),
+    logoBlob: p.logoBlob === undefined ? null : str(k, p, 'logoBlob'),
     createdAt: str(k, p, 'createdAt'),
     updatedAt: str(k, p, 'updatedAt'),
   };

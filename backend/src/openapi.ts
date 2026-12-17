@@ -18,11 +18,18 @@ import {
   PlatformUpdateSchema,
   PricingResponseSchema,
   PricingUpdateSchema,
+  LOGO_MAX_BYTES,
+  LOGO_TYPES,
+  LogoResponseSchema,
   ProblemSchema,
   ReservationCreateSchema,
   ReservationFieldsSchema,
   ReservationListSchema,
   ReservationResponseSchema,
+  RevenueDetailsSchema,
+  RevenueMonthlySchema,
+  RevenuePlatformsSchema,
+  RevenueSummarySchema,
   SettingsResponseSchema,
 } from './contracts';
 import { CLIENT_HEADER } from './security';
@@ -99,6 +106,32 @@ const query = (name: string, description: string, schema: object) => ({
   description,
   schema,
 });
+
+/** Revenus (V0.3.5.0, AB07) : filtres communs. */
+const revenueFilters = (withPlatform: boolean) => [
+  query('year', 'Année civile (par défaut : année en cours à l’heure de l’hébergement)', {
+    type: 'integer',
+    minimum: 2000,
+    maximum: 2100,
+  }),
+  ...(withPlatform ? [query('platformId', 'Plateforme', { type: 'string' })] : []),
+  query('mode', 'Activité ou encaissements (refusé si le suivi des versements est désactivé)', {
+    type: 'string',
+    enum: ['activity', 'collections'],
+  }),
+];
+const revenueResponses = (description: string, name: string) => ({
+  '200': json(description, name),
+  '400': problem('Filtre invalide (INVALID_QUERY)'),
+  ...authErrors,
+  '409': problem(
+    'Mode Encaissements avec le suivi des versements désactivé (PAYMENT_TRACKING_DISABLED)',
+  ),
+  ...unavailable,
+});
+const logoContent = Object.fromEntries(
+  LOGO_TYPES.map((t) => [t, { schema: { type: 'string', format: 'binary' } }]),
+);
 
 export function buildOpenApiDocument() {
   return {
@@ -319,6 +352,74 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      '/revenues/summary': {
+        get: {
+          summary:
+            'Synthèse : cartes, indicateurs (année et année précédente), répartition, années',
+          parameters: revenueFilters(true),
+          responses: revenueResponses('Synthèse des revenus', 'RevenueSummary'),
+        },
+      },
+      '/revenues/monthly': {
+        get: {
+          summary: 'Douze mois : activité, encaissements, total et moyenne mensuelle',
+          parameters: revenueFilters(true),
+          responses: revenueResponses('Revenus mensuels', 'RevenueMonthly'),
+        },
+      },
+      '/revenues/details': {
+        get: {
+          summary: 'Total toutes années (année ignorée) et évolution annuelle',
+          parameters: revenueFilters(true),
+          responses: revenueResponses('Détail des revenus', 'RevenueDetails'),
+        },
+      },
+      '/revenues/platforms': {
+        get: {
+          summary: 'Comparaison des plateformes de l’année (filtre de plateforme ignoré)',
+          parameters: revenueFilters(false),
+          responses: revenueResponses('Comparaison des plateformes', 'RevenuePlatforms'),
+        },
+      },
+      '/assets/logo': {
+        get: {
+          summary: 'Logo de l’hébergement (image binaire)',
+          responses: {
+            '200': { description: 'Logo', content: logoContent },
+            '404': problem('Aucun logo (NOT_FOUND)'),
+            ...authErrors,
+            ...unavailable,
+          },
+        },
+        put: {
+          summary: `Nouveau logo : PNG, JPEG ou WebP de ${LOGO_MAX_BYTES} octets au plus, format vérifié sur le contenu`,
+          parameters: [ifMatch],
+          requestBody: { required: true, content: logoContent },
+          responses: {
+            '200': versioned(
+              'Logo enregistré, nouvelle version de la configuration',
+              'LogoResponse',
+            ),
+            '400': problem(
+              'Image invalide ou type non pris en charge (INVALID_IMAGE), If-Match mal formé (INVALID_IF_MATCH)',
+            ),
+            ...authErrors,
+            '412': problem('Version périmée (PRECONDITION_FAILED)'),
+            '413': problem('Image trop volumineuse (PAYLOAD_TOO_LARGE)'),
+            '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
+            ...unavailable,
+          },
+        },
+        delete: {
+          summary: 'Suppression du logo',
+          parameters: [ifMatch],
+          responses: {
+            '200': versioned('Logo supprimé, nouvelle version de la configuration', 'LogoResponse'),
+            '404': problem('Aucun logo (NOT_FOUND)'),
+            ...writeErrors,
+          },
+        },
+      },
     },
     components: {
       securitySchemes: {
@@ -348,6 +449,11 @@ export function buildOpenApiDocument() {
         ReservationFields: schema(ReservationFieldsSchema),
         ReservationResponse: schema(ReservationResponseSchema),
         ReservationList: schema(ReservationListSchema),
+        RevenueSummary: schema(RevenueSummarySchema),
+        RevenueMonthly: schema(RevenueMonthlySchema),
+        RevenueDetails: schema(RevenueDetailsSchema),
+        RevenuePlatforms: schema(RevenuePlatformsSchema),
+        LogoResponse: schema(LogoResponseSchema),
       },
     },
     security: [{ easyAuth: [] }],

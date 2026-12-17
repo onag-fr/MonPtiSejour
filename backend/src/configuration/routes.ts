@@ -4,11 +4,13 @@
  * (décision D3) ; toute modification exige If-Match (428 sinon, 412 si périmée, pas de joker).
  * Les corps sont validés structurellement par Zod ; une erreur ne renvoie jamais les valeurs reçues.
  */
-import { type Request, type Response, Router } from 'express';
+import express, { type Request, type Response, Router } from 'express';
 import type { z } from 'zod';
 import {
   GeneralSettingsSchema,
   IdSchema,
+  LOGO_MAX_BYTES,
+  LOGO_TYPES,
   OptionCreateSchema,
   OptionUpdateSchema,
   PlatformCreateSchema,
@@ -53,7 +55,7 @@ const withVersion = (res: Response, status: number, body: { version: number }) =
 export function configurationRouter(service: ConfigurationService, persistence: Persistence) {
   const r = Router();
   // Stockage pas encore initialisé : indisponible, sans détail (AB12).
-  r.use(['/bootstrap', '/settings', '/platforms', '/options'], (_req, _res, next) => {
+  r.use(['/bootstrap', '/settings', '/platforms', '/options', '/assets'], (_req, _res, next) => {
     if (!persistence.isReady()) throw new HttpProblem(503, 'SERVICE_UNAVAILABLE');
     next();
   });
@@ -105,6 +107,28 @@ export function configurationRouter(service: ConfigurationService, persistence: 
     const v = expectedVersion(req);
     const { version } = await service.deleteOption(v, idParam(req));
     res.status(204).set('ETag', `"${version}"`).end();
+  });
+
+  // Logo (V0.3.5.0) : image binaire, version de configuration en If-Match pour la modifier.
+  r.get('/assets/logo', async (_req, res) => {
+    const logo = await service.logo();
+    res.type(logo.contentType).send(logo.data);
+  });
+  r.put(
+    '/assets/logo',
+    express.raw({ type: () => true, limit: LOGO_MAX_BYTES }),
+    async (req, res) => {
+      const v = expectedVersion(req);
+      const type = req.get('content-type')?.split(';')[0].trim().toLowerCase();
+      const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      if (!type || !(LOGO_TYPES as readonly string[]).includes(type))
+        throw new HttpProblem(400, 'INVALID_IMAGE', 'Image PNG, JPEG ou WebP attendue.');
+      withVersion(res, 200, await service.updateLogo(v, data, type));
+    },
+  );
+  r.delete('/assets/logo', async (req, res) => {
+    const v = expectedVersion(req);
+    withVersion(res, 200, await service.deleteLogo(v));
   });
   return r;
 }

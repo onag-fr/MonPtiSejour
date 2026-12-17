@@ -243,3 +243,108 @@ export type ReservationFields = z.infer<typeof ReservationFieldsSchema>;
 export type ReservationCreate = z.infer<typeof ReservationCreateSchema>;
 export type ReservationQuery = z.infer<typeof ReservationQuerySchema>;
 export type ReservationWarning = z.infer<typeof ReservationWarningSchema>;
+
+// --- Revenus (V0.3.5.0, AB07) : calculs de `shared/revenue.ts`, structure seule ici. Champs
+// d'encaissement absents lorsque le suivi des versements est désactivé (décision E1).
+
+export const RevenueQuerySchema = z.strictObject({
+  /** Année civile (par défaut : année en cours à l'heure de l'hébergement). */
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+  platformId: IdSchema.optional(),
+  mode: z.enum(['activity', 'collections']).optional(),
+});
+const amount = z.number().int();
+export const AmountsSchema = z.object({
+  grossCents: amount,
+  commissionCents: amount,
+  otherFeesCents: amount,
+  netCents: amount,
+});
+export const YearIndicatorsSchema = z.object({
+  year: z.number().int(),
+  availableNights: z.number().int(),
+  bookedNights: z.number().int(),
+  occupancy: z.number(),
+  grossCents: amount,
+  commissionCents: amount,
+  netCents: amount,
+  adrCents: amount.nullable(),
+  netPerStayCents: amount.nullable(),
+  revparCents: amount.nullable(),
+  receivedCents: amount.optional(),
+  futureNetCents: amount,
+  futureStays: z.number().int(),
+  incomplete: z.number().int(),
+});
+const filters = {
+  platformId: z.string().nullable(),
+  mode: z.enum(['activity', 'collections']),
+  trackPayments: z.boolean(),
+};
+export const RevenueSummarySchema = z.object({
+  year: z.number().int(),
+  ...filters,
+  years: z.array(z.number().int()),
+  totals: z.object({
+    netCents: amount,
+    grossCents: amount,
+    commissionCents: amount,
+    receivedCents: amount.optional(),
+  }),
+  indicators: z.object({ current: YearIndicatorsSchema, previous: YearIndicatorsSchema }),
+  breakdown: z.array(z.object({ platform: z.string(), cents: amount })),
+  incomplete: z.number().int(),
+  allTime: z
+    .object({ receivedCents: amount, remainingCents: amount, overpaidCents: cents })
+    .optional(),
+});
+export const RevenueMonthlySchema = z.object({
+  year: z.number().int(),
+  ...filters,
+  activity: z.array(AmountsSchema).length(12),
+  collections: z.array(amount).length(12).optional(),
+  values: z.array(amount).length(12),
+  totalCents: amount,
+  monthlyAverageCents: amount,
+});
+export const RevenueDetailsSchema = z.object({
+  ...filters,
+  allTime: z.object({
+    realized: AmountsSchema,
+    future: AmountsSchema,
+    receivedCents: amount.optional(),
+    remainingCents: amount.optional(),
+    overpaidCents: amount.optional(),
+  }),
+  evolution: z.array(
+    z.object({ year: z.number().int(), realizedCents: amount, futureCents: cents }),
+  ),
+});
+const PlatformRowSchema = z.object({
+  platform: z.string(),
+  stays: z.number().int(),
+  nights: z.number().int(),
+  grossCents: amount,
+  commissionCents: amount,
+  netCents: amount,
+  netPerStayCents: amount.nullable(),
+  netPerNightCents: amount.nullable(),
+});
+export const RevenuePlatformsSchema = z.object({
+  year: z.number().int(),
+  rows: z.array(PlatformRowSchema),
+  total: PlatformRowSchema,
+});
+export type RevenueQuery = z.infer<typeof RevenueQuerySchema>;
+export type RevenueSummary = z.infer<typeof RevenueSummarySchema>;
+export type RevenueMonthly = z.infer<typeof RevenueMonthlySchema>;
+export type RevenueDetails = z.infer<typeof RevenueDetailsSchema>;
+export type RevenuePlatforms = z.infer<typeof RevenuePlatformsSchema>;
+
+// --- Logo (V0.3.5.0) : PNG, JPEG ou WebP, 2 Mo au plus (règle actuelle de l'interface).
+export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export const LOGO_MAX_BYTES = 2_000_000;
+export const LogoResponseSchema = z.object({
+  version: z.number().int(),
+  logoContentType: z.enum(LOGO_TYPES).nullable(),
+});

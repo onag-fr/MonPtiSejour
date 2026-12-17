@@ -9,6 +9,12 @@ import { CONFIGURATION_PARTITION, CONFIGURATION_TABLE } from './configuration/en
 import { ConfigurationRepository } from './configuration/repository';
 import type { Logger } from './logger';
 import { PLANNING_PARTITION, PLANNING_TABLE, PlanningRepository } from './planning/repository';
+import {
+  AzureBlobStore,
+  type BlobStore,
+  createContainerClient,
+  MemoryBlobStore,
+} from './storage/blobStore';
 import { AzurePartition, createTableClient } from './storage/azurePartition';
 import { MemoryPartition } from './storage/memoryPartition';
 import type { PartitionStore } from './storage/partitionStore';
@@ -16,6 +22,8 @@ import type { PartitionStore } from './storage/partitionStore';
 export type Persistence = {
   configuration: ConfigurationRepository;
   planning: PlanningRepository;
+  /** Conteneur privé des fichiers (logo, V0.3.5.0). */
+  assets: BlobStore;
   /** Vrai une fois l'initialisation réussie. */
   isReady(): boolean;
   /** Initialise le stockage (idempotent) et marque la persistance prête. */
@@ -31,15 +39,21 @@ export function createPersistence(storage: StorageConfig): Persistence {
     partition(CONFIGURATION_TABLE, CONFIGURATION_PARTITION),
   );
   const planning = new PlanningRepository(partition(PLANNING_TABLE, PLANNING_PARTITION));
+  const assets: BlobStore =
+    storage.kind === 'memory'
+      ? new MemoryBlobStore()
+      : new AzureBlobStore(createContainerClient(storage));
   let ready = false;
   return {
     configuration,
     planning,
+    assets,
     isReady: () => ready,
     async initialize(now = () => new Date()) {
       const at = now().toISOString();
       await configuration.initialize(at);
       await planning.initialize(at);
+      await assets.ensureContainer();
       ready = true;
     },
   };

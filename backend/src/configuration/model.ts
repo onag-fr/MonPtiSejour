@@ -27,6 +27,11 @@ export type Timestamps = { createdAt: string; updatedAt: string };
 export type SettingsRecord = Omit<Settings, 'platforms' | 'options' | 'logo'> & {
   /** Type du logo stocké dans Blob Storage (V0.3.5.0) ; null : aucun logo. */
   logoContentType: string | null;
+  /**
+   * Nom du blob du logo en vigueur (V0.3.5.0, nom unique par envoi) : interne, jamais exposé au
+   * client ; absent des entités antérieures (aucune migration nécessaire).
+   */
+  logoBlob: string | null;
 } & Timestamps;
 
 export type PlatformRecord = Omit<PlatformConfig, 'active'> & {
@@ -86,9 +91,9 @@ export const toOption = (o: OptionRecord): AccommodationOption => ({
   active: o.state === 'active',
 });
 
-/** Paramètres publics, sans les horodatages techniques. */
+/** Paramètres publics, sans les horodatages techniques ni le nom interne du blob du logo. */
 export function publicSettings(s: SettingsRecord) {
-  const { createdAt: _c, updatedAt: _u, ...rest } = s;
+  const { createdAt: _c, updatedAt: _u, logoBlob: _b, ...rest } = s;
   return rest;
 }
 
@@ -120,7 +125,13 @@ export function initialConfiguration(now: string) {
     ...settings
   } = structuredClone(defaults) as Settings;
   return {
-    settings: { ...settings, logoContentType: null, createdAt: now, updatedAt: now },
+    settings: {
+      ...settings,
+      logoContentType: null,
+      logoBlob: null,
+      createdAt: now,
+      updatedAt: now,
+    },
     platforms: platforms.map(
       ({ active, ...p }, position): PlatformRecord => ({
         ...p,

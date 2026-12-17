@@ -14,6 +14,8 @@ import { authenticate, type User } from './identity';
 import { requestLogging, type Logger } from './logger';
 import type { Persistence } from './persistence';
 import { reservationsRouter } from './planning/routes';
+import { revenuesRouter } from './revenues/routes';
+import { RevenueService } from './revenues/service';
 import { ReservationService } from './planning/service';
 import { apiNotFound, errorHandler } from './problem';
 import { csrfProtection, noStore, securityHeaders } from './security';
@@ -58,6 +60,7 @@ export function createApp({ config, logger, persistence, routers = [] }: AppOpti
         new ConfigurationService({
           configuration: persistence.configuration,
           planning: persistence.planning,
+          assets: persistence.assets,
           productVersion: manifest.version,
         }),
         persistence,
@@ -72,6 +75,16 @@ export function createApp({ config, logger, persistence, routers = [] }: AppOpti
         }),
         persistence,
         logger,
+      ),
+    );
+  if (persistence)
+    api.use(
+      revenuesRouter(
+        new RevenueService({
+          planning: persistence.planning,
+          configuration: persistence.configuration,
+        }),
+        persistence,
       ),
     );
   routers.forEach((r) => api.use(r));

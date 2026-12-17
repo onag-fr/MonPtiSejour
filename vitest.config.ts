@@ -52,6 +52,10 @@ export default defineConfig({
         'backend/src/planning/model.ts',
         'backend/src/planning/service.ts',
         'backend/src/planning/routes.ts',
+        'backend/src/revenues/service.ts',
+        'backend/src/revenues/routes.ts',
+        'backend/src/assets/image.ts',
+        'backend/src/storage/blobStore.ts',
       ],
       reporter: ['text', 'html'],
       // Seuil appliqué à chaque fichier, pas seulement en moyenne.

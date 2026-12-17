@@ -7,6 +7,7 @@
  * planning est relu et l'élément repasse à l'état Désactivée si une réservation l'a référencé
  * entre-temps (première moitié du mécanisme complémentaire, la seconde en V0.3.4.0).
  */
+import { randomUUID } from 'node:crypto';
 import { PROPERTY_TIME_ZONE, wallClock } from '@monptisejour/shared/clock';
 import { LIMITS } from '@monptisejour/shared/limits';
 import { safeManagementUrl, validSettings } from '@monptisejour/shared/settings';
@@ -19,9 +20,12 @@ import type {
   PlatformUpdate,
   PricingUpdate,
 } from '../contracts';
+import { detectImageType } from '../assets/image';
+import { LOGO_MAX_BYTES } from '../contracts';
 import type { User } from '../identity';
 import type { PlanningRepository } from '../planning/repository';
 import { HttpProblem } from '../problem';
+import type { BlobStore } from '../storage/blobStore';
 import { Mutex } from '../storage/mutex';
 import {
   type ConfigurationSnapshot,
@@ -49,6 +53,8 @@ export type ConfigurationServiceOptions = {
   configuration: ConfigurationRepository;
   planning: PlanningRepository;
   productVersion: string;
+  /** Conteneur du logo (V0.3.5.0) ; absent : opérations sur le logo indisponibles. */
+  assets?: BlobStore;
   now?: () => Date;
 };
 
@@ -302,5 +308,64 @@ export class ConfigurationService {
       }
       throw new HttpProblem(409, 'IN_USE', 'Élément utilisé par une réservation : désactivé');
     });
+  }
+
+  private assets(): BlobStore {
+    if (!this.o.assets) throw new HttpProblem(503, 'SERVICE_UNAVAILABLE');
+    return this.o.assets;
+  }
+
+  /** Logo en vigueur (V0.3.5.0) ; 404 s'il n'y en a pas. */
+  async logo() {
+    const s = await this.read();
+    const found = s.settings.logoBlob ? await this.assets().get(s.settings.logoBlob) : null;
+    if (!found) throw new HttpProblem(404, 'NOT_FOUND');
+    return found;
+  }
+
+  /**
+   * Nouveau logo (décision 4 de V0.3.5.0) : image vérifiée sur son contenu, enregistrée sous un nom
+   * unique, puis paramètres mis à jour dans la transaction de la configuration ; l'ancien blob
+   * n'est supprimé qu'ensuite. Si la configuration n'est pas enregistrée (version périmée,
+   * maintenance), le nouveau blob est retiré : le logo en vigueur ne change pas et ne pointe
+   * jamais vers une image absente. Issue incertaine (panne) : le nouveau blob est conservé.
+   */
+  async updateLogo(expectedVersion: number, data: Buffer, declaredType: string | undefined) {
+    if (data.length > LOGO_MAX_BYTES) throw new HttpProblem(413, 'PAYLOAD_TOO_LARGE');
+    const type = detectImageType(data);
+    if (!type || type !== declaredType)
+      throw new HttpProblem(400, 'INVALID_IMAGE', 'Image PNG, JPEG ou WebP attendue.');
+    const assets = this.assets();
+    const name = `logo-${randomUUID()}`;
+    let previous: string | null = null;
+    let uploaded = false;
+    try {
+      const { version } = await this.write(expectedVersion, async (s, at) => {
+        previous = s.settings.logoBlob;
+        await assets.put(name, data, type);
+        uploaded = true;
+        const settings = { ...s.settings, logoBlob: name, logoContentType: type, updatedAt: at };
+        return { change: { settings }, result: null };
+      });
+      if (previous) await assets.delete(previous).catch(() => undefined);
+      return { version, logoContentType: type };
+    } catch (err) {
+      if (uploaded && err instanceof HttpProblem) await assets.delete(name).catch(() => undefined);
+      throw err;
+    }
+  }
+
+  /** Suppression du logo : paramètres d'abord, blob ensuite ; 404 s'il n'y en a pas. */
+  async deleteLogo(expectedVersion: number) {
+    const assets = this.assets();
+    let previous: string | null = null;
+    const { version } = await this.write(expectedVersion, async (s, at) => {
+      previous = s.settings.logoBlob;
+      if (!previous) throw new HttpProblem(404, 'NOT_FOUND');
+      const settings = { ...s.settings, logoBlob: null, logoContentType: null, updatedAt: at };
+      return { change: { settings }, result: null };
+    });
+    if (previous) await assets.delete(previous).catch(() => undefined);
+    return { version, logoContentType: null };
   }
 }
