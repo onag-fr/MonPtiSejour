@@ -63,6 +63,16 @@ export function saveFailure(err: unknown): Omit<Extract<SaveResult, { ok: false 
 }
 
 /**
+ * Copie conservée dans le navigateur : sans le logo, qui reste sur le serveur. Le logo, encodé en
+ * texte (2 Mo → près de 2,8 millions de caractères), dépasserait le quota du stockage du
+ * navigateur ; la copie ne sert qu'à valider les réservations, le logo n'y est jamais relu.
+ */
+const localCopy = (d: Data): Data => ({
+  settings: { ...d.settings, logo: '' },
+  bookings: d.bookings,
+});
+
+/**
  * Source du mode `api` (V0.4.2.0, décisions D2 à D4) : paramètres lus et enregistrés sur le
  * serveur, réservations conservées dans le navigateur (dépôt sous une clé distincte) jusqu'en
  * 0.4.3. Le dépôt garde aussi une copie des paramètres du serveur, pour valider les réservations
@@ -153,12 +163,12 @@ export function apiDataSource(client: ApiClient, repository: DataRepository): Ap
             const failure = saveFailure(err);
             if (!applied) return failure;
             const current = { settings: known.settings, bookings: data.bookings };
-            repository.save(current);
+            repository.save(localCopy(current));
             return { ...failure, message: failure.message + PARTIAL_SAVE, current };
           }
         }
         known = { version: known.version, settings: data.settings };
-        return repository.save(data);
+        return repository.save(localCopy(data));
       } finally {
         saving = false;
       }

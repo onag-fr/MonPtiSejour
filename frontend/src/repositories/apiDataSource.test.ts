@@ -173,7 +173,11 @@ describe('source de données du mode api', () => {
       'PUT /assets/logo',
     ]);
     expect(source.version()).toBe(5);
-    expect(repository.load()).toMatchObject({ ok: true, data: { settings } });
+    // Copie du navigateur sans le logo, resté sur le serveur.
+    expect(repository.load()).toMatchObject({
+      ok: true,
+      data: { settings: { ...settings, logo: '' } },
+    });
     const again = await apiDataSource(client, memory().repository).load();
     expect(again.ok && again.data.settings).toEqual(settings);
     // Réservation seule : aucune requête, enregistrée dans le navigateur.
@@ -187,6 +191,36 @@ describe('source de données du mode api', () => {
     });
     expect(state.calls.at(-1)).toBe('DELETE /assets/logo');
     expect(state.logo).toBeNull();
+  });
+
+  it('logo de 2 Mo : enregistré sur le serveur, jamais copié dans le stockage du navigateur', async () => {
+    // Régression (recette V0.4.2.0) : la copie locale contenait le logo encodé en texte et
+    // dépassait le quota du navigateur (« Stockage du navigateur inaccessible ou plein. »).
+    const { state, client } = fakeServer();
+    const store = new Map<string, string>();
+    const QUOTA = 100_000;
+    const storage = (): StorageLike => ({
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => {
+        if (v.length > QUOTA) throw new DOMException('quota', 'QuotaExceededError');
+        store.set(k, v);
+      },
+      removeItem: (k) => void store.delete(k),
+    });
+    const repository = createLocalStorageRepository(storage, () => new EventTarget() as never, {
+      key: 'k',
+    });
+    const source = apiDataSource(client, repository);
+    const first = await source.load();
+    if (!first.ok) throw Error(first.message);
+    const logo = 'data:image/png;base64,' + 'A'.repeat(Math.ceil((2 * 1024 * 1024) / 3) * 4);
+    const settings: Settings = { ...first.data.settings, logo };
+    expect(await source.save({ settings, bookings: [booking()] })).toEqual({ ok: true });
+    expect(state.logo?.length).toBe(Math.ceil((2 * 1024 * 1024) / 3) * 3);
+    expect(store.get('k')!.length).toBeLessThan(QUOTA);
+    const again = await apiDataSource(client, repository).load();
+    expect(again.ok && again.data.settings.logo).toBe(logo);
+    expect(again.ok && again.data.bookings).toEqual([booking()]);
   });
 
   it('échec en cours de route : ce qui est enregistré est rendu, le reste renvoyé ensuite', async () => {

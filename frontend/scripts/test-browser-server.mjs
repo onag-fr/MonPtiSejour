@@ -98,16 +98,16 @@ const api = async (method, path, body, version) => {
   return { status: res.status, body: res.status === 204 ? null : await res.json() };
 };
 const serverSettings = async () => (await api('GET', '/bootstrap')).body;
-// Logo PNG 1 × 1 valide.
+// Logo PNG 1 × 1 valide, complété jusqu'à près de 2 Mo (limite de l'interface et du serveur) :
+// régression de la recette V0.4.2.0 (logo copié dans le stockage du navigateur, quota dépassé).
 const tmp = mkdtempSync(join(tmpdir(), 'monptisejour-logo-'));
 const logoFile = join(tmp, 'logo.png');
-writeFileSync(
-  logoFile,
-  Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-    'base64',
-  ),
+const LOGO_BYTES = 1_990_000;
+const tinyPng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
 );
+writeFileSync(logoFile, Buffer.concat([tinyPng, Buffer.alloc(LOGO_BYTES - tinyPng.length)]));
 
 const browser = await launchBrowser({ port: 9334 });
 const errors = [];
@@ -217,7 +217,12 @@ try {
       remote.settings.appName === 'Gîte serveur' &&
       remote.settings.logoContentType === 'image/png' &&
       remote.version === version + 2,
-    `identité visuelle : nom et logo enregistrés sur le serveur (deux requêtes, version ${version} → ${remote.version})`,
+    `identité visuelle : nom et logo de ${LOGO_BYTES} octets enregistrés sur le serveur (deux requêtes, version ${version} → ${remote.version})`,
+  );
+  const localCopy = await evaluate(`localStorage.getItem('lcds-host-manager-v1:serveur') ?? ''`);
+  check(
+    localCopy.includes('Gîte serveur') && !localCopy.includes('data:image'),
+    `copie du navigateur sans le logo (${localCopy.length} caractères)`,
   );
   await goto(base + '/');
   check(
