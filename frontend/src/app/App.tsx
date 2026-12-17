@@ -109,14 +109,14 @@ export function App({
     },
   });
   // Mode `api` : session, maintenance et accessibilité du serveur (D4 à D6), paramètres modifiés
-  // par une autre session (D5, V0.4.2.0). Les réservations restent dans le navigateur jusqu'en 0.4.3.
+  // ou réservations modifiés par une autre session (D5 de V0.4.2.0, D3 de V0.4.3.0).
   const status = useServerStatus({
     client: server ?? NO_SERVER,
     enabled: !!server,
     unsaved: formDirty || settingsDirty,
-    knownVersion: source.version ? () => source.version?.() ?? null : undefined,
+    knownVersions: source.versions ? () => source.versions?.() ?? null : undefined,
     onRemoteChange: (change) =>
-      change === 'refresh' ? refresh('Paramètres mis à jour par une autre session.') : markStale(),
+      change === 'refresh' ? refresh('Données mises à jour par une autre session.') : markStale(),
   });
   checkServer.current = status.check;
   /** « Réessayer » : contrôle du serveur, puis rejeu de l'enregistrement en attente (D6). */
@@ -167,9 +167,10 @@ export function App({
       return false;
     }
     const r = { ...draft, id: draft.id || newId() };
-    if (!(await setAll([...all.filter((x) => x.id !== r.id), r]))) return false;
-    setToast(draft.id ? 'Réservation modifiée.' : 'Réservation créée.');
-    return true;
+    return setAll(
+      [...all.filter((x) => x.id !== r.id), r],
+      draft.id ? 'Réservation modifiée.' : 'Réservation créée.',
+    );
   };
   return (
     <SettingsContext.Provider value={config}>
@@ -328,11 +329,12 @@ export function App({
               <DetailRoute
                 all={all}
                 now={now}
-                remove={async (r) => {
-                  if (!(await setAll(all.filter((x) => x.id !== r.id)))) return false;
-                  setToast('Réservation supprimée.');
-                  return true;
-                }}
+                remove={(r) =>
+                  setAll(
+                    all.filter((x) => x.id !== r.id),
+                    'Réservation supprimée.',
+                  )
+                }
               />
             }
           />
@@ -356,7 +358,7 @@ export function App({
       </main>
       <footer>
         {server
-          ? 'Paramètres sur le serveur · Réservations propres à ce navigateur'
+          ? 'Données enregistrées sur le serveur'
           : 'Stockage local · Données propres à ce navigateur'}
         {server && status.user ? ` · Connecté : ${status.user.name}` : ''}
       </footer>

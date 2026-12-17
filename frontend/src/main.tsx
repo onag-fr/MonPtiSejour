@@ -9,24 +9,20 @@ import { apiDataSource } from './repositories/apiDataSource';
 import { createApiClient } from './api/client';
 import { SettingsContext } from './app/SettingsContext';
 import { App } from './app/App';
-import { DATA_SOURCE, DEMO_MODE, DEMO_STORAGE_KEY, SERVER_STORAGE_KEY, demoData } from './app/mode';
+import { DATA_SOURCE, DEMO_MODE, DEMO_STORAGE_KEY, demoData } from './app/mode';
 import { RecoveryScreen } from './components/RecoveryScreen';
 
 const root = createRoot(document.getElementById('root')!);
 // Démonstration : données fictives et stockage distinct ; sinon installation vide (AUD-05).
-// Mode `api` : réservations sous une clé distincte jusqu'en 0.4.3 (V0.4.2.0, D2).
 const repository = createLocalStorageRepository(
   undefined,
   undefined,
-  DEMO_MODE
-    ? { key: DEMO_STORAGE_KEY, initial: demoData }
-    : DATA_SOURCE === 'api'
-      ? { key: SERVER_STORAGE_KEY }
-      : {},
+  DEMO_MODE ? { key: DEMO_STORAGE_KEY, initial: demoData } : {},
 );
-// Mode `api` (V0.4.1.0, D3) : surveillance du serveur ; paramètres sur le serveur (V0.4.2.0).
+// Mode `api` (V0.4.1.0, D3) : surveillance du serveur ; paramètres (V0.4.2.0) et réservations
+// (V0.4.3.0) sur le serveur, aucune donnée métier dans le navigateur.
 const server = DATA_SOURCE === 'api' ? createApiClient() : undefined;
-const source: DataSource = server ? apiDataSource(server, repository) : localDataSource(repository);
+const source: DataSource = server ? apiDataSource(server) : localDataSource(repository);
 
 // Chargement (asynchrone depuis V0.4.1.0) : aussitôt remplacé en mode local.
 root.render(
@@ -49,7 +45,8 @@ async function start() {
     ]);
     root.render(<RouterProvider router={router} />);
   } else if (loaded.server) {
-    // Serveur injoignable ou session refusée : rien n'est écrit, nouvel essai par rechargement.
+    // Mode `api` : serveur injoignable, session refusée ou données illisibles ; rien n'est écrit,
+    // nouvel essai par rechargement.
     root.render(
       <main>
         <div className="notice" role="alert">

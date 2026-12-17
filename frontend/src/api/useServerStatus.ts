@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Versions } from '../repositories/dataSource';
 import type { ApiClient } from './client';
 import {
   INITIAL_STATE,
@@ -12,6 +13,7 @@ import {
 
 type Bootstrap = {
   version: number;
+  planningVersion: number;
   user: { objectId: string; name: string };
   maintenance: boolean;
   maintenanceReason: string | null;
@@ -21,27 +23,28 @@ type Bootstrap = {
  * Surveillance du serveur en mode `api` (V0.4.1.0) : contrôle de `/bootstrap` au démarrage, au
  * retour sur l'onglet et périodiquement (60 s, 30 s tant qu'un problème est affiché) ; session
  * expirée, accès refusé, maintenance et serveur injoignable signalés sans rien bloquer.
- * `onRemoteChange` reçoit la réaction à une configuration modifiée ailleurs (D5), par comparaison
- * avec la version connue de la source de données (`knownVersion`, V0.4.2.0) : les
- * enregistrements de cette page ne sont pas pris pour des modifications faites ailleurs.
+ * `onRemoteChange` reçoit la réaction à une configuration ou à un planning modifié ailleurs (D5),
+ * par comparaison avec les versions connues de la source de données (`knownVersions`, V0.4.2.0 et
+ * V0.4.3.0) : les enregistrements de cette page ne sont pas pris pour des modifications faites
+ * ailleurs.
  */
 export function useServerStatus({
   client,
   enabled,
   unsaved,
   onRemoteChange,
-  knownVersion,
+  knownVersions,
 }: {
   client: ApiClient;
   enabled: boolean;
   unsaved: boolean;
   onRemoteChange?: (change: RemoteChange) => void;
-  /** Version de la configuration affichée ; null : pas de comparaison (enregistrement en cours). */
-  knownVersion?: () => number | null;
+  /** Versions des données affichées ; null : pas de comparaison (enregistrement en cours). */
+  knownVersions?: () => Versions | null;
 }) {
   const [state, setState] = useState<ServerState>(INITIAL_STATE);
-  const latest = useRef({ state, unsaved, onRemoteChange, knownVersion });
-  latest.current = { state, unsaved, onRemoteChange, knownVersion };
+  const latest = useRef({ state, unsaved, onRemoteChange, knownVersions });
+  latest.current = { state, unsaved, onRemoteChange, knownVersions };
 
   /** Contrôle du serveur ; retourne le problème constaté (null : aucun). */
   const check = useCallback(async (): Promise<ServerProblem> => {
@@ -51,15 +54,16 @@ export function useServerStatus({
         state: prev,
         unsaved: dirty,
         onRemoteChange: notify,
-        knownVersion: known,
+        knownVersions: known,
       } = latest.current;
-      const change = remoteChange(known ? known() : prev.configVersion, data.version, dirty);
+      const versions = { config: data.version, planning: data.planningVersion };
+      const change = remoteChange(known ? known() : prev.versions, versions, dirty);
       if (change !== 'none') notify?.(change);
       setState({
         user: data.user,
         problem: data.maintenance ? 'maintenance' : null,
         maintenanceReason: data.maintenance ? data.maintenanceReason : null,
-        configVersion: data.version,
+        versions,
       });
       return data.maintenance ? 'maintenance' : null;
     } catch (err) {

@@ -2,6 +2,7 @@
  * État de la connexion au serveur (V0.4.1.0, décisions D4 à D6) : fonctions pures de décision,
  * testées sans navigateur ; le crochet `useServerStatus` les applique.
  */
+import type { Versions } from '../repositories/dataSource';
 import { ApiError } from './client';
 
 export type ServerProblem = 'session' | 'forbidden' | 'maintenance' | 'unreachable' | null;
@@ -12,15 +13,15 @@ export type ServerState = {
   problem: ServerProblem;
   /** Motif de la maintenance (`restore`), si active. */
   maintenanceReason: string | null;
-  /** Version de la configuration lue au dernier contrôle. */
-  configVersion: number | null;
+  /** Versions de la configuration et du planning lues au dernier contrôle (V0.4.3.0). */
+  versions: Versions | null;
 };
 
 export const INITIAL_STATE: ServerState = {
   user: null,
   problem: null,
   maintenanceReason: null,
-  configVersion: null,
+  versions: null,
 };
 
 /** Intervalles de vérification (D5, D6). */
@@ -45,12 +46,18 @@ export type RemoteChange = 'none' | 'refresh' | 'stale';
 /**
  * Réaction à un changement fait ailleurs (autre propriétaire, autre onglet, D5) : aucune au
  * premier contrôle ou sans changement ; mise à jour sans saisie en cours ; bandeau sinon.
+ * Configuration ou planning (V0.4.3.0, D3).
  */
 export function remoteChange(
-  previous: number | null,
-  next: number | null,
+  previous: Versions | null,
+  next: Versions | null,
   unsaved: boolean,
 ): RemoteChange {
-  if (previous === null || next === null || previous === next) return 'none';
+  if (
+    previous === null ||
+    next === null ||
+    (previous.config === next.config && previous.planning === next.planning)
+  )
+    return 'none';
   return unsaved ? 'stale' : 'refresh';
 }

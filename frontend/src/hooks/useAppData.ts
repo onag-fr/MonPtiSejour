@@ -38,10 +38,27 @@ export function useAppData({
     // Incrémenté à chaque mise à jour venue d'un autre onglet (réinitialise les paramètres affichés).
     [externalVersion, setExternalVersion] = useState(0);
 
-  const saveBookings = async (next: Booking[]) => {
+  /**
+   * Enregistre la liste des réservations ; `done` : message affiché en cas de réussite (remplacé
+   * par celui de la source s'il y en a un, D6 de V0.4.3.0). Retourne false si refusé : la saisie
+   * reste dans le formulaire.
+   */
+  const saveBookings = async (next: Booking[], done: string) => {
     const saved = await source.save({ settings: config, bookings: next });
     if (!saved.ok) {
       if (saved.conflict) setStale(true);
+      // Enregistrement partiel : affichage de ce qui a réellement été enregistré.
+      if (saved.current) {
+        setConfig(saved.current.settings);
+        setBookings(saved.current.bookings);
+      }
+      // Session expirée (mode `api`) : rejeu par « Réessayer » après reconnexion (D6 de V0.4.2.0).
+      if (saved.retryAfterLogin)
+        onRetryable?.(async () => {
+          const again = await source.save({ settings: config, bookings: next });
+          if (!again.ok) throw Error(again.message);
+          setBookings(next);
+        });
       alert(
         saved.conflict
           ? 'Enregistrement refusé. ' +
@@ -52,6 +69,7 @@ export function useAppData({
       return false;
     }
     setBookings(next);
+    notify(saved.notice ?? done);
     return true;
   };
 

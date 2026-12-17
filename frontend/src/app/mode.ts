@@ -20,8 +20,9 @@ export const DATA_SOURCE: 'local' | 'api' =
   !DEMO_MODE && import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'local';
 export const DEMO_STORAGE_KEY = `${STORAGE_KEY}:demonstration`;
 /**
- * Réservations du mode `api` (V0.4.2.0, décision D2) : stockage distinct de celui du mode local,
- * jusqu'à leur passage sur le serveur (0.4.3) ; les données du mode local ne sont jamais mêlées.
+ * Réservations du mode `api` en V0.4.2.0 (décision D2), stockées à part de celles du mode local.
+ * Depuis V0.4.3.0, ni lues ni écrites (décision D2 du lot) : laissées intactes jusqu'à la purge
+ * des données locales (0.4.6.0, CONFIDENTIALITE.md).
  */
 export const SERVER_STORAGE_KEY = `${STORAGE_KEY}:serveur`;
 /** Date et heure simulées de la démonstration, cohérentes avec les réservations fictives. */

@@ -20,7 +20,11 @@ export type LoadFailure = {
 export type LoadResult = LoadSuccess | LoadFailure;
 
 export type SaveResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** Message à afficher à la place du message habituel (mode `api`, V0.4.3.0, D6). */
+      notice?: string;
+    }
   | {
       ok: false;
       /** true si les données ont été modifiées ailleurs depuis la dernière lecture (AUD-02). */

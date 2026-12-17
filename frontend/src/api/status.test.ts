@@ -24,11 +24,15 @@ describe('état du serveur', () => {
     expect([NORMAL_DELAY_MS, PROBLEM_DELAY_MS]).toEqual([60_000, 30_000]);
   });
 
-  it('changement fait ailleurs : rien, mise à jour ou bandeau', () => {
-    expect(remoteChange(null, 4, false)).toBe('none');
-    expect(remoteChange(4, 4, true)).toBe('none');
-    expect(remoteChange(4, null, false)).toBe('none');
-    expect(remoteChange(4, 5, false)).toBe('refresh');
-    expect(remoteChange(4, 5, true)).toBe('stale');
+  it('changement fait ailleurs (configuration ou planning) : rien, mise à jour ou bandeau', () => {
+    const v = (config: number, planning: number) => ({ config, planning });
+    expect(remoteChange(null, v(4, 1), false)).toBe('none');
+    expect(remoteChange(v(4, 1), v(4, 1), true)).toBe('none');
+    expect(remoteChange(v(4, 1), null, false)).toBe('none');
+    expect(remoteChange(v(4, 1), v(5, 1), false)).toBe('refresh');
+    expect(remoteChange(v(4, 1), v(5, 1), true)).toBe('stale');
+    // Réservation créée, modifiée ou supprimée par une autre session (V0.4.3.0, D3).
+    expect(remoteChange(v(4, 1), v(4, 2), false)).toBe('refresh');
+    expect(remoteChange(v(4, 1), v(4, 2), true)).toBe('stale');
   });
 });
