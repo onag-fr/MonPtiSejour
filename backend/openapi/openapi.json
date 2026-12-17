@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MonPtiSéjour API",
-    "version": "0.4.2.0",
+    "version": "0.4.3.0",
     "description": "API privée de MonPtiSéjour, même origine que l'interface. Écritures : en-têtes Origin autorisé et x-monptisejour-request: 1 obligatoires (sinon 403 CSRF_REJECTED). Erreurs au format RFC 9457. Aucune réponse mise en cache."
   },
   "servers": [
