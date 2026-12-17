@@ -72,8 +72,13 @@ export type RequestOptions = {
   ifMatch?: number;
   /** Corps binaire et son type (logo, V0.4.2.0), à la place d'un corps JSON. */
   raw?: { data: Uint8Array; type: string };
-  /** Réponse binaire attendue (logo, V0.4.2.0). */
+  /** Réponse binaire attendue (logo, V0.4.2.0 ; téléchargement d'une sauvegarde, V0.4.5.0). */
   binary?: boolean;
+  /**
+   * En-têtes propres à un point d'accès (V0.4.5.0 : confirmation d'un import, `X-Backup-Sha256`
+   * et `X-Accept-Warnings`) ; sans effet sur les en-têtes du client (anti-CSRF, If-Match).
+   */
+  headers?: Record<string, string>;
 };
 
 export type ApiResponse<T> = { data: T; version: number | null; status: number };
@@ -105,7 +110,11 @@ export type ApiClient = {
 
 export function createApiClient(fetchImpl: Fetch = (i, init) => fetch(i, init)): ApiClient {
   const send = async (method: string, path: string, o: RequestOptions) => {
-    const headers: Record<string, string> = { Accept: 'application/json', [CLIENT_HEADER]: '1' };
+    const headers: Record<string, string> = {
+      ...o.headers,
+      Accept: 'application/json',
+      [CLIENT_HEADER]: '1',
+    };
     if (o.body !== undefined) headers['Content-Type'] = 'application/json';
     if (o.raw) headers['Content-Type'] = o.raw.type;
     if (o.ifMatch !== undefined) headers['If-Match'] = `"${o.ifMatch}"`;

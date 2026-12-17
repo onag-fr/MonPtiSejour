@@ -3,7 +3,14 @@
  * réseau coupé. `fetch` simulé : aucun appel réseau.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, createApiClient, errorKind, etagVersion, loginUrl } from './client';
+import {
+  ApiError,
+  CLIENT_HEADER,
+  createApiClient,
+  errorKind,
+  etagVersion,
+  loginUrl,
+} from './client';
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -57,6 +64,20 @@ describe('client de l’API', () => {
     expect(init.headers).toMatchObject({ 'Content-Type': 'image/png', 'If-Match': '"3"' });
     expect(init.body).toBeInstanceOf(Blob);
     expect(new Uint8Array(await (init.body as Blob).arrayBuffer())).toEqual(new Uint8Array([1, 2]));
+  });
+
+  it('en-têtes propres (import d’une sauvegarde, V0.4.5.0), sans remplacer ceux du client', async () => {
+    const fetch = vi.fn(async (_i: string, _init?: RequestInit) => new Response('{}'));
+    await createApiClient(fetch).request('POST', '/backups/import', {
+      raw: { data: new Uint8Array([123, 125]), type: 'application/json' },
+      headers: { 'X-Backup-Sha256': 'abc', 'X-Accept-Warnings': 'true', [CLIENT_HEADER]: '0' },
+    });
+    expect(fetch.mock.calls[0][1]!.headers).toMatchObject({
+      'X-Backup-Sha256': 'abc',
+      'X-Accept-Warnings': 'true',
+      'Content-Type': 'application/json',
+      [CLIENT_HEADER]: '1',
+    });
   });
 
   it('erreur RFC 9457 : catégorie, code, détail, chevauchements, motifs', async () => {
