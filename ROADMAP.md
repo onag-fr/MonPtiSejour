@@ -36,7 +36,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.4.3.0 | Intégration des réservations et du calendrier | 06 | Validée le 2026-12-17 |
 | 0.4.4.0 | Intégration du tableau de bord et des revenus | 06 | Validée le 2026-12-17 |
 | 0.4.5.0 | Intégration des sauvegardes | 06 | Validée le 2026-12-17 |
-| 0.4.6.0 | Tests et suppression du LocalStorage métier | 06 | Planifiée |
+| 0.4.6.0 | Tests et suppression du LocalStorage métier | 06 | Réalisée le 2026-12-17, recette en attente |
 | 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
@@ -257,6 +257,18 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.4.6.0 — Tests et suppression du LocalStorage métier
+- [x] Plan et décisions validés par le propriétaire le 2026-12-17 (« Je valide ») : D1 version 0.4.6.0 ; D2 un seul mode de données, le serveur (`npm run dev` lance l'ensemble, `dev:full` alias) ; D3 démonstration servie par le serveur (tables Azurite `demo`, sauvegarde fictive importée, heure simulée du serveur `SIMULATED_NOW`, horloge de l'interface fixe, réglage retiré) ; D4 retrait de l'écriture dans le stockage du navigateur, de la source locale, de l'écran de récupération, des copies avant migration, de la restauration et de l'export locaux et du calcul local des revenus, lecture seule des anciennes données conservée ; D5 purge des anciennes données du navigateur (panneau de la rubrique Sauvegarde : télécharger, importer sur le serveur, supprimer avec double confirmation ; bandeau tant qu'elles existent) ; D6 une seule suite de tests navigateur contre Express et Azurite ; D7 capture des styles sur la démonstration servie par le serveur ; D8 mesures de performance contre le serveur ; D9 une seule limite de 50 versements.
+- [x] Préalable : cache des modules de Vitest désactivé (bf0a8b2, décision du propriétaire). **Constat** : la vraie cause des échecs « reading 'config' » est la casse du répertoire courant (`c:\` minuscule) : dans Git Bash, `cd /c/...` vers le dossier courant ne corrige pas la casse, `cd /C/...` la corrige (QUALITE.md) ; la désactivation du cache, sans effet sur cette cause, est conservée (sans inconvénient mesurable).
+- [x] 14d36cd — version 0.4.6.0.
+- [x] c18e214 — heure simulée du serveur (`SIMULATED_NOW`, interdite en production), transmise à tous les services.
+- [x] c33763b — `npm run dev` et `npm run dev:demo` servis par le serveur ; sauvegarde fictive de démonstration (`frontend/scripts/fixtures/demonstration.json`, vérifiée par un test).
+- [x] 2cec74f — interface uniquement sur le serveur, stockage métier retiré (D2 à D4) ; une seule limite de 50 versements, contrôles redondants du serveur retirés (D9).
+- [x] Purge des anciennes données du navigateur (D5) et tests navigateur réunis contre le serveur (D6), capture des styles (D7) et mesures (D8) : voir les commits de documentation et de tests du lot.
+- [x] Contrôles : `npm run quality` (tests unitaires, couverture ≥ 90 % par fichier, aucun module en double), `npm run test:browser` (52/52 sur la démonstration et le mode normal, 63/63 en mode serveur, axe-core sans violation), comparaison des styles sur la démonstration servie par le serveur : différences attendues seulement (numéro de version, pied de page « Données enregistrées sur le serveur », horloge de démonstration affichée au lieu du réglage, rubrique Sauvegarde du serveur), `npm run perf` contre le serveur : chargement initial 127 ms, 455 ms et 2,5 s (100, 1 000, 5 000 réservations), page Revenus 67 ms, 339 ms et 1,1 s ; dans la fourchette des mesures locales de V0.2.9.7 sur ce poste, Revenus plus lents (calcul par le serveur à chaque lecture), `npm run package` vérifié.
+- [x] Écart : la recette sur mobile suppose l'accès au serveur de développement depuis le téléphone (HTTP local, `npm run dev` écoute sur le poste) ; à faire par le propriétaire.
+- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.4.6.0).
 
 ## Lot terminé : V0.4.5.0 — Intégration des sauvegardes
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 : D1 version 0.4.5.0 ; D2 rubrique Sauvegarde en mode `api` (sauvegardes du serveur : état, sauvegarde manuelle, liste, téléchargement, restauration ; import d'un fichier) ; D3 export construit dans le navigateur remplacé, en mode `api`, par « Sauvegarder maintenant » et le téléchargement des sauvegardes du serveur ; D4 avertissement d'ADR-069 avec confirmation avant tout téléchargement, dans les deux modes ; D5 résumé, erreurs bloquantes et avertissements avant confirmation ; D6 opération signalée, données relues ensuite, échecs expliqués ; D7 mode local et démonstration inchangés (hors D4) ; D8 fichiers fictifs des formats 1 à 7 versionnés pour les tests navigateur.
@@ -668,5 +680,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Contrôle des builds | Garde-fou contre les modules compilés en double accepté par le propriétaire et ajouté (`npm run bundles`, inclus dans `check` et `package`) |
 | 2026-12-17 | Réalisation 0.4.5.0 | Plan et décisions D1 à D8 validés ; quatre commits, version 0.4.5.0. Sauvegardes du serveur dans l'interface (liste, sauvegarde manuelle, téléchargement, restauration, import des formats 1 à 7), avertissement AB22 avant tout téléchargement ; 642 tests, 55 + 55 + 59 contrôles navigateur, styles identiques en mode local. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.5.0 | Recette conforme selon le propriétaire (« tout semble correct »). V0.4.6.0 (tests et suppression du LocalStorage métier) : plan soumis avant implémentation |
+| 2026-12-17 | Réalisation 0.4.6.0 | Plan et décisions D1 à D9 validés ; version 0.4.6.0. Un seul mode de données (le serveur), démonstration servie par le serveur avec heure simulée, stockage métier du navigateur retiré, purge des anciennes données, une seule suite de tests navigateur contre le serveur, limite unique de 50 versements ; 52 + 63 contrôles navigateur. Cause réelle des échecs intermittents de Vitest établie (casse du lecteur). Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

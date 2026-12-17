@@ -95,7 +95,7 @@ Plan de clôture d'AUD-06 (14 décembre 2026, lot V0.3.0.0, arbitrages de `docs/
 - Stockage : Azure Storage en France Central, chiffré au repos, sans clé partagée, accès réseau restreint (POC, puis V0.9.x).
 - Sauvegardes : automatiques en France South, restauration testée (V0.3.6.0, V0.9.x) ; export manuel non chiffré conservé avec avertissement, risque accepté (AB22, ADR-069).
 - Journalisation : traçabilité technique sans donnée personnelle (V0.3.2.0 et V0.3.6.0).
-- Conservation et droits des personnes : anonymisation à 24 mois (V0.3.6.0, règles à valider) ; purge du stockage local (V0.4.6.0).
+- Conservation et droits des personnes : anonymisation à 24 mois (V0.3.6.0, règles validées) ; purge du stockage local (V0.4.6.0, réalisée : plus aucune donnée métier écrite dans le navigateur, anciennes données téléchargeables, importables ou supprimables sur action explicite).
 - Sous-traitance, registre et information des voyageurs : actions des propriétaires avant V1.0.0.0.
 Preuves de clôture à réunir en V0.9.x. Les identifiants AUD sont inchangés ; les risques propres au backend sont suivis dans les ADR et dans ROADMAP.md.
 

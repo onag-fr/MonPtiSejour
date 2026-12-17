@@ -25,6 +25,7 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 | Stockage du navigateur (LocalStorage, clé `lcds-host-manager-v1`) | Toutes les données | Aucune : en clair, lisible par toute personne ayant accès à la session du navigateur |
 | Copie avant migration (`…:avant-migration-format-N`) | Données au format précédent | Idem ; conservée sans limite de durée |
 | Stockage de démonstration (`…:demonstration`) | Données fictives uniquement | Sans objet |
+| Depuis V0.4.6.0 | Aucune donnée métier écrite dans le navigateur ; les anciennes données ci-dessous ne sont plus lues que pour être téléchargées, importées sur le serveur ou supprimées (rubrique Sauvegarde, bandeau tant qu'elles existent) | Purge sur action explicite de l'utilisateur, double confirmation |
 | Stockage du mode serveur (`…:serveur`, V0.4.2.0) | Réservations saisies en mode serveur et copie des paramètres du serveur en 0.4.2 ; depuis V0.4.3.0, ni lu ni écrit (aucune donnée métier dans le navigateur en mode serveur), laissé intact | Idem stockage du navigateur ; mode de développement, sans donnée réelle ; purge en 0.4.6 |
 | Sauvegardes JSON téléchargées | Toutes les données | Fichier non chiffré, là où l'utilisateur l'enregistre (y compris dossiers synchronisés OneDrive, Google Drive…) ; depuis V0.4.5.0, avertissement d'ADR-069 confirmé avant chaque téléchargement (deux modes) ; en mode serveur, fichiers produits par le serveur |
 | Export des données brutes (écran de récupération) | Contenu brut du stockage | Fichier non chiffré |

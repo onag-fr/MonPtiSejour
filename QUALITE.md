@@ -13,7 +13,7 @@ npm audit
 npm audit --omit=dev
 ```
 
-Sous Windows, lancer les commandes depuis un répertoire courant dont la lettre de lecteur est en majuscule (`C:\...`). Avec `c:\...` en minuscule (cas du terminal intégré de VS Code ou d'un `cd /d c:\...`), Vitest et Vite chargent certains modules en double : tous les tests échouent avec « Cannot read properties of undefined (reading 'config') » et l'application construite peut planter (« SettingsContext absent », react-router en double dans le bundle). Constaté et reproduit le 17 décembre 2026 (V0.4.3.0) ; contrôle : `node -e "console.log(process.cwd())"`, puis `cd C:\Users\...` dans PowerShell, qui rétablit la majuscule.
+Sous Windows, lancer les commandes depuis un répertoire courant dont la lettre de lecteur est en majuscule (`C:\...`). Dans Git Bash, `cd /c/...` vers le dossier déjà courant ne corrige pas une casse minuscule héritée ; `cd /C/...` la corrige (cause réelle des échecs intermittents de V0.4.3 à V0.4.6, établie le 17 décembre 2026). Avec `c:\...` en minuscule (cas du terminal intégré de VS Code ou d'un `cd /d c:\...`), Vitest et Vite chargent certains modules en double : tous les tests échouent avec « Cannot read properties of undefined (reading 'config') » et l'application construite peut planter (« SettingsContext absent », react-router en double dans le bundle). Constaté et reproduit le 17 décembre 2026 (V0.4.3.0) ; contrôle : `node -e "console.log(process.cwd())"`, puis `cd C:\Users\...` dans PowerShell, qui rétablit la majuscule.
 
 Sous Windows, arrêter `npm run dev` (et tout `vite preview`) avant `npm ci` : un serveur en cours verrouille `esbuild.exe` et l'installation s'interrompt avec EPERM, laissant `node_modules` incomplet (relancer `npm ci` une fois le serveur arrêté).
 
@@ -23,13 +23,13 @@ Sous Windows, arrêter `npm run dev` (et tout `vite preview`) avant `npm ci` : u
 
 Sans dépendance supplémentaire : Chrome ou Edge installé sur le poste, piloté en mode headless par le protocole DevTools (variable `CHROME_PATH` si le navigateur n'est pas trouvé). Profil temporaire vide : uniquement les données de démonstration.
 
-Mode démonstration (depuis V0.2.8.5) : `npm run dev:demo` lance l'application avec les données fictives et l'horloge simulée, dans un stockage distinct des données réelles. `npm run dev` et `npm run build` produisent toujours l'application normale (installation vide, horloge réelle de l'hébergement). Les tests navigateur utilisent le build de démonstration (`dist-demo/`) et vérifient aussi le mode normal.
+Mode démonstration (depuis V0.2.8.5 ; servi par le serveur depuis V0.4.6.0) : `npm run dev:demo` lance l'émulateur, le serveur (tables `demo`, heure simulée `SIMULATED_NOW`) et l'application ; les données fictives (`frontend/scripts/fixtures/demonstration.json`) sont importées au premier lancement (`-- --reset` pour les rétablir). `npm run dev` lance l'environnement normal (installation vide, horloge réelle de l'hébergement). Les tests navigateur, la capture des styles et les mesures utilisent le backend Express compilé sur Azurite (`frontend/scripts/browser/cdp.mjs`, `startServer`).
 
 ```powershell
-npm run test:browser                                    # builds normal et démonstration + test de fumée (navigation, historique, protection, enregistrement, modes)
+npm run test:browser                                    # builds + suite unique contre Express et Azurite (V0.4.6.0) : test-browser.mjs (démonstration et mode normal, 52 contrôles) puis test-browser-server.mjs (mode serveur, 63 contrôles)
 npm run styles:capture -- <fichier.json>                # build + capture du rendu réel de 38 vues (bureau, mobile, impression)
 npm run styles:compare -- <avant.json> <après.json>     # liste chaque différence de style, position ou texte
-npm run perf                                            # builds + temps de chargement et de changement de page (100, 1 000, 5 000 réservations) et taille du bundle
+npm run perf                                            # builds + temps de chargement et de changement de page contre le serveur (100, 1 000, 5 000 réservations importées) et taille du bundle
 npm run test:coverage                                   # couverture des modules métier (seuil 90 % par fichier ; inclus dans npm run check)
 ```
 
@@ -121,11 +121,9 @@ Applicable au backend à partir de V0.3.2.0 (`docs/architecture/APPLICATION_ARCH
 En place depuis V0.3.2.0 :
 
 ```powershell
-npm run dev:api            # backend en développement (port 3000, identité simulée) ; npm run dev redirige /api
+npm run dev:api            # backend seul en développement (port 3000, identité simulée)
 npm run check              # Vitest et couverture (backend compris), types, builds, puis démarrage réel du serveur compilé (smoke)
-npm run test:browser:api   # 55 contrôles navigateur sur le frontend servi par Express (politique de sécurité du contenu)
-npm run dev:full           # V0.4.1.0 : Azurite, backend et frontend en mode serveur (VITE_DATA_SOURCE=api), Ctrl+C arrête l'ensemble
-npm run test:browser:server # V0.4.1.0, étendu en V0.4.2.0, V0.4.3.0, V0.4.4.0 et V0.4.5.0 (sauvegardes du serveur, import des formats 1 à 7 depuis frontend/scripts/fixtures) : 59 contrôles en mode serveur (Express et Azurite) : rubriques des paramètres et réservations sur le serveur (création, modification, liste, calendrier, suppression, 50 versements au plus), logo de près de 2 Mo, aucune donnée dans le navigateur, autre session, chevauchement apparu entre-temps, rejeu après reconnexion, session, maintenance, accès refusé, serveur injoignable, axe-core
+npm run dev                # V0.4.6.0 (anciennement dev:full, alias conservé) : Azurite, backend et frontend, Ctrl+C arrête l'ensemble ; dev:demo : démonstration
 npm run openapi            # met à jour backend/openapi/openapi.json (vérifié par un test)
 npm run package            # paquet ZIP dans artifacts/, extrait et démarré pour vérification ; build refusé si un module y est compilé en double
 npm run bundles            # contrôle des builds présents : témoins (classes d'erreur du backend, contexte des paramètres et react-router du frontend) présents une seule fois ; inclus dans check et dans package
@@ -170,3 +168,14 @@ Même méthode (script temporaire, Azurite local, suivi des versements activé, 
 
 ## Incidents d'environnement : modules en double (V0.4.3.0 et V0.4.4.0)
 Outre la casse de la lettre de lecteur (section Installation), Vitest échoue parfois sur tous les fichiers (« Cannot read properties of undefined (reading 'config') ») depuis `C:\` majuscule, juste après une modification de fichiers ; le passage suivant réussit le plus souvent. Si l'échec persiste, supprimer `node_modules/.vitest-cache` (cache des modules transformés de Vitest 5, recréé automatiquement) : trois passages ont alors réussi de suite le 17 décembre 2026 ; réécrire `vitest.config.ts` à l'identique l'avait aussi levé deux fois. Cause non établie (corruption de ce cache, sans chemin en minuscule ; une fois, l'écarter n'avait pas suffi). Le mode d'exécution `vmThreads` n'est pas touché, les modes `forks` et `threads` le sont. Depuis le 17 décembre 2026 (décision du propriétaire), ce cache est désactivé dans `vitest.config.ts` (`fsModuleCache: false`) ; `npm run quality` reste d'une dizaine de secondes pour les tests. Un build du backend produit pendant V0.4.4.0 contenait des modules en double (blocs `persistence` et `repository` dans `backend/dist/chunks`) : les erreurs métier y devenaient des 500 (412 attendu), sans que le test de démarrage le détecte ; reconstruit sain. En cas de comportement inexpliqué du serveur compilé, vérifier `backend/dist/chunks` (un seul bloc `persistence`) et reconstruire. Depuis le 17 décembre 2026 (décision du propriétaire), `npm run bundles` (inclus dans `npm run check` et `npm run package`) refuse un build dont un témoin apparaît plus d'une fois ; détection vérifiée sur un build dupliqué artificiellement.
+
+## Mesures contre le serveur (V0.4.6.0, 17 décembre 2026)
+`npm run perf` (backend Express compilé sur Azurite local, réservations importées par l'API, suivi des versements activé, médiane de cinq essais ; chargement initial = premier rendu, données du serveur comprises ; Revenus et onglets : jusqu'à l'affichage des chiffres lus sur le serveur) :
+
+| Réservations | Chargement initial | Calendrier | Réservations | Accueil | Revenus | Détail des revenus | Comparaison |
+|---|---|---|---|---|---|---|---|
+| 100 | 127 ms | 47 ms | 81 ms | 82 ms | 67 ms | 31 ms | 30 ms |
+| 1000 | 455 ms | 37 ms | 555 ms | 857 ms | 339 ms | 31 ms | 31 ms |
+| 5000 | 2481 ms | 68 ms | 3941 ms | 2592 ms | 1082 ms | 30 ms | 31 ms |
+
+Latence d'Azure non comprise (0.9.x).

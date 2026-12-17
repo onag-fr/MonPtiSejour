@@ -548,3 +548,16 @@ Contrôles automatiques préalables : `npm run quality` (642 tests), `npm run te
 5. **Import** : « Choisir un fichier… » avec une sauvegarde téléchargée (ou un fichier de `frontend/scripts/fixtures/`, données fictives) : résumé, avertissements éventuels, puis « Confirmer l'import ». Un fichier qui n'est pas une sauvegarde est refusé sans rien modifier.
 6. **Autre session** (facultatif) : pendant une restauration, un second navigateur affiche le bandeau de maintenance, puis les données à jour.
 7. Arrêter `npm run dev:full` (Ctrl+C).
+
+## V0.4.6.0 — Tout sur le serveur
+
+Contrôles automatiques préalables : `npm run quality`, `npm run test:browser` (52/52 sur la démonstration et le mode normal, 63/63 en mode serveur, dont la purge des anciennes données), comparaison des styles sur la démonstration servie par le serveur (différences attendues seulement), `npm run perf` contre le serveur, `npm run package`.
+
+**Arrêter tout serveur encore ouvert** avant `npm ci`, puis lancer `npm ci` à la racine depuis un terminal en `C:\` (QUALITE.md).
+
+1. **Développement** : `npm run dev` (lance l'émulateur, le serveur et l'application ; patienter jusqu'à l'adresse http://localhost:5173). En-tête « V0.4.6.0 », pied de page « Données enregistrées sur le serveur · Connecté : Utilisateur local ». Les données saisies lors des recettes précédentes en mode serveur sont toujours là.
+2. **Anciennes données du navigateur** : si vous aviez utilisé ce navigateur avec le mode habituel avant cette version, un bandeau « Des données d’une ancienne version… » s'affiche. « Gérer ces données » ouvre la rubrique Sauvegarde : chaque élément est listé avec son nombre de réservations. Essayer « Télécharger » (avertissement, puis fichier), éventuellement « Importer sur le serveur… » (remplace les données du serveur, après confirmation), puis « Supprimer de ce navigateur » (deux confirmations) : le bandeau disparaît.
+3. **Parcours habituels** : créer, modifier, supprimer une réservation ; Calendrier, Revenus, Paramètres : comportement inchangé.
+4. **Démonstration** : arrêter (Ctrl+C), puis `npm run dev:demo` : bandeau de démonstration, Accueil « Date et heure de démonstration : 03/12/2026 à 18:30 », réservations fictives. Les données de démonstration sont séparées de celles de développement. `npm run dev:demo -- --reset` rétablit les données fictives.
+5. **Mobile** (si possible) : ouvrir l'application depuis le téléphone sur le réseau local (adresse du poste, port 5173) et parcourir les pages principales.
+6. Arrêter (Ctrl+C).

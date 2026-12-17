@@ -1,6 +1,6 @@
-# MonPtiSéjour — V0.4.5.0
+# MonPtiSéjour — V0.4.6.0
 
-Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
+Anciennement LCDS Host Manager. Application React / TypeScript / Vite et serveur Express (Azure Table Storage, Azurite en local) ; depuis V0.4.6.0, toutes les données sont sur le serveur, aucune dans le navigateur. Installation vide ; données fictives réservées au mode démonstration (`npm run dev:demo`). Architecture dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
 ## Installation locale (Node.js 24.9.0, npm 11.6.0)
 
@@ -11,7 +11,8 @@ npm ci
 npm audit
 npm audit --omit=dev
 npm run quality
-npm run dev
+npm run dev        # Azurite, serveur (port 3000) et interface (http://localhost:5173)
+npm run dev:demo   # démonstration : données fictives, heure simulée
 ```
 
 Détails de l'outillage et résultats des contrôles : [QUALITE.md](QUALITE.md). Aucun pipeline CI/CD : déploiement manuel prévu, voir DEPLOYMENT.md.
@@ -333,3 +334,11 @@ Recette : RECETTE.md, section V0.4.4.0.
 - En mode serveur (`npm run dev:full`), la rubrique Sauvegarde gère les sauvegardes du serveur : dernière et prochaine sauvegarde automatique, « Sauvegarder maintenant », liste avec téléchargement (précédé du même avertissement) et restauration, import d'un fichier (formats 1 à 7). Le contenu est analysé avant toute modification ; avertissements et résumé sont présentés avant confirmation ; une sauvegarde préalable est faite automatiquement.
 
 Recette : RECETTE.md, section V0.4.5.0.
+
+## V0.4.6.0 — Tout sur le serveur
+- `npm run dev` lance désormais l'ensemble : émulateur de stockage, serveur et application. Il n'existe plus de mode sans serveur ; plus aucune donnée n'est enregistrée dans le navigateur.
+- `npm run dev:demo` lance la démonstration sur le serveur : données fictives (importées au premier lancement ; `npm run dev:demo -- --reset` les rétablit), heure simulée du 3 décembre 2026 à 18 h 30, affichée sur l'Accueil (le réglage de l'heure disparaît).
+- Si un navigateur contient encore des données d'une version précédente, un bandeau le signale : la rubrique Sauvegarde permet de les télécharger, de les importer sur le serveur ou de les supprimer de ce navigateur.
+- 50 versements au plus par réservation, partout.
+
+Recette : RECETTE.md, section V0.4.6.0.
