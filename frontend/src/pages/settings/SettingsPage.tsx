@@ -109,7 +109,8 @@ export function SettingsPage({
   /** Retour au menu. */
   onBack: () => void;
   data: Data;
-  save: (d: Data) => void;
+  /** Enregistre les données ; rejette avec le motif en cas d'échec. */
+  save: (d: Data) => Promise<void>;
   /** Signale les modifications non enregistrées (mise à jour depuis un autre onglet, AUD-02). */
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -129,9 +130,9 @@ export function SettingsPage({
         ? { adults: Math.min(x.adults, v), children: Math.min(x.children, v) }
         : {}),
     }));
-  const commit = (d: Data) => {
+  const commit = async (d: Data) => {
     try {
-      save(d);
+      await save(d);
       setMsg('Paramètres enregistrés.');
     } catch (e) {
       setMsg('Enregistrement impossible. ' + (e as Error).message);
@@ -164,7 +165,7 @@ export function SettingsPage({
               <rubric.Editor s={s} setS={setS} change={change} data={data} />
               <SettingsActions
                 disabled={!validSettings(s)}
-                save={() => commit({ ...data, settings: s })}
+                save={() => void commit({ ...data, settings: s })}
               />
               {!validSettings(s) && (
                 <p role="alert">

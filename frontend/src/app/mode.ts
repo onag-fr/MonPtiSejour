@@ -10,6 +10,14 @@ import { STORAGE_KEY } from '../repositories/localStorageRepository';
  * distinct des données réelles.
  */
 export const DEMO_MODE = import.meta.env.MODE === 'demo';
+/**
+ * Source des données (V0.4.1.0, décision D3) : `local` par défaut (stockage du navigateur,
+ * démonstration, tests actuels) ; `api` si le build est fait avec VITE_DATA_SOURCE=api
+ * (`npm run dev:full`, paquet) : surveillance du serveur, puis données sur le serveur à partir de
+ * 0.4.2. La démonstration reste locale jusqu'en 0.4.6.
+ */
+export const DATA_SOURCE: 'local' | 'api' =
+  !DEMO_MODE && import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'local';
 export const DEMO_STORAGE_KEY = `${STORAGE_KEY}:demonstration`;
 /** Date et heure simulées de la démonstration, cohérentes avec les réservations fictives. */
 export const DEMO_CLOCK = { date: '2026-12-03', time: '18:30' };

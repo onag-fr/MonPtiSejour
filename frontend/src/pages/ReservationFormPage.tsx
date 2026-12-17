@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSettings } from '../app/SettingsContext';
 import { dateParam, paths } from '../app/paths';
@@ -12,7 +12,8 @@ type Props = {
   /** Date d'arrivée par défaut d'une création (date du jour de l'hébergement). */
   defaultDate: string;
   /** Enregistre la réservation ; false si l'enregistrement a été refusé. */
-  save: (draft: Booking) => boolean;
+  /** Enregistre la réservation ; false si refusée (la saisie reste dans le formulaire). */
+  save: (draft: Booking) => Promise<boolean>;
   onDirtyChange: (dirty: boolean) => void;
 };
 
@@ -72,13 +73,21 @@ function Editor({
     'Des modifications ne sont pas enregistrées. Quitter le formulaire ?',
   );
   const back = useBack(fallback);
+  const saving = useRef(false);
   return (
     <BookingForm
       r={draft}
       set={setDraft}
       all={all}
-      save={() => {
-        if (!save(draft)) return;
+      save={async () => {
+        // Un seul enregistrement à la fois (double envoi ignoré, V0.4.1.0).
+        if (saving.current) return;
+        saving.current = true;
+        try {
+          if (!(await save(draft))) return;
+        } finally {
+          saving.current = false;
+        }
         guard.allowNavigation();
         back();
       }}

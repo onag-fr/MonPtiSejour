@@ -3,21 +3,22 @@ import { allowPageUnload } from './useUnsavedChangesGuard';
 import type { Data } from '../backup';
 import type { Booking } from '@monptisejour/shared/domain';
 import type { Settings } from '@monptisejour/shared/settings';
-import type { DataRepository } from '../repositories/dataRepository';
+import type { DataSource } from '../repositories/dataSource';
 
 /**
- * Données de l'application, enregistrement via le dépôt et synchronisation entre onglets
- * (AUD-02, AUD-10).
+ * Données de l'application, enregistrement via la source et synchronisation entre onglets
+ * (AUD-02, AUD-10). Enregistrements asynchrones depuis V0.4.1.0 : l'état affiché n'est mis à
+ * jour qu'après un enregistrement réussi ; en cas d'échec, la saisie reste dans le formulaire.
  */
 export function useAppData({
   initial,
-  repository,
+  source,
   unsaved,
   onPlatformsReset,
   notify,
 }: {
   initial: Data;
-  repository: DataRepository;
+  source: DataSource;
   /** Saisies non enregistrées dans cet onglet (formulaire ou paramètres). */
   unsaved: boolean;
   /** Réinitialise les filtres de plateformes après un changement de paramètres. */
@@ -31,8 +32,8 @@ export function useAppData({
     // Incrémenté à chaque mise à jour venue d'un autre onglet (réinitialise les paramètres affichés).
     [externalVersion, setExternalVersion] = useState(0);
 
-  const saveBookings = (next: Booking[]) => {
-    const saved = repository.save({ settings: config, bookings: next });
+  const saveBookings = async (next: Booking[]) => {
+    const saved = await source.save({ settings: config, bookings: next });
     if (!saved.ok) {
       if (saved.conflict) setStale(true);
       alert(
@@ -48,9 +49,9 @@ export function useAppData({
     return true;
   };
 
-  /** Enregistre paramètres et réservations ; lève une erreur avec le motif en cas d'échec. */
-  const saveData = (d: Data) => {
-    const saved = repository.save(d);
+  /** Enregistre paramètres et réservations ; rejette avec le motif en cas d'échec. */
+  const saveData = async (d: Data) => {
+    const saved = await source.save(d);
     if (!saved.ok) {
       if (saved.conflict) setStale(true);
       throw Error(saved.message);
@@ -62,11 +63,11 @@ export function useAppData({
 
   // Modification faite dans un autre onglet : mise à jour immédiate sans saisie en cours,
   // sinon bandeau ; l'enregistrement sera de toute façon refusé tant que l'onglet n'est pas rechargé.
-  const onExternalChange = useRef(() => {});
+  const onExternalChange = useRef(async () => {});
   useEffect(() => {
-    onExternalChange.current = () => {
+    onExternalChange.current = async () => {
       if (unsaved) return setStale(true);
-      const loaded = repository.load();
+      const loaded = await source.load();
       if (!loaded.ok) return setStale(true);
       const d = loaded.data;
       if (JSON.stringify(d.settings.platforms) !== JSON.stringify(config.platforms))
@@ -78,8 +79,8 @@ export function useAppData({
     };
   });
   useEffect(() => {
-    return repository.subscribe(() => onExternalChange.current());
-  }, [repository]);
+    return source.subscribe(() => void onExternalChange.current());
+  }, [source]);
 
   const reloadPage = () => {
     if (

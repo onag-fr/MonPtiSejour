@@ -12,7 +12,10 @@ import {
 } from 'react-router-dom';
 import { CalendarDays, ChartColumn, House, List, Settings as SettingsIcon } from 'lucide-react';
 import type { Data } from '../backup';
-import type { DataRepository } from '../repositories/dataRepository';
+import type { DataSource } from '../repositories/dataSource';
+import type { ApiClient } from '../api/client';
+import { useServerStatus } from '../api/useServerStatus';
+import { ServerBanners } from '../components/ServerBanners';
 import { type Booking, canSave, startOf } from '@monptisejour/shared/domain';
 import { newId } from '@monptisejour/shared/ids';
 import { SettingsContext } from './SettingsContext';
@@ -30,6 +33,12 @@ import { ReservationPricingPage } from '../pages/ReservationPricingPage';
 import { RevenuePage, revenueTabs, type RevenueFilters } from '../pages/RevenuePage';
 import { SettingsPage, rubricSlugs } from '../pages/settings/SettingsPage';
 
+/** Client inactif du mode local (jamais appelé : surveillance désactivée). */
+const NO_SERVER: ApiClient = {
+  request: () => Promise.reject(Error('Aucun serveur en mode local')),
+  get: () => Promise.reject(Error('Aucun serveur en mode local')),
+};
+
 const menu: { p: Section; I: typeof House }[] = [
   { p: 'Accueil', I: House },
   { p: 'Calendrier', I: CalendarDays },
@@ -42,7 +51,16 @@ const menu: { p: Section; I: typeof House }[] = [
  * Coque de l'application : en-tête, navigation et routes (AUD-08, AUD-11). L'état d'interface
  * conservé entre les pages (filtres, mois, horloge) reste ici.
  */
-export function App({ initial, repository }: { initial: Data; repository: DataRepository }) {
+export function App({
+  initial,
+  source,
+  server,
+}: {
+  initial: Data;
+  source: DataSource;
+  /** Client de l'API en mode `api` (V0.4.1.0) ; absent : mode local, sans serveur. */
+  server?: ApiClient;
+}) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // Horloge réelle de l'hébergement ; simulée et réglable en démonstration (AUD-04).
@@ -72,13 +90,20 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
     reloadPage,
   } = useAppData({
     initial,
-    repository,
+    source,
     unsaved: formDirty || settingsDirty,
     onPlatformsReset: () => {
       setCf(null);
       setLf(null);
     },
     notify: setToast,
+  });
+  // Mode `api` : session, maintenance et accessibilité du serveur (D4 à D6). Les données métier
+  // restent dans le navigateur jusqu'en 0.4.2 (D2).
+  const status = useServerStatus({
+    client: server ?? NO_SERVER,
+    enabled: !!server,
+    unsaved: formDirty || settingsDirty,
   });
   useEffect(() => {
     document.title = config.appName;
@@ -108,14 +133,14 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
     section = sectionOf(pathname);
   const open = (r: Booking) => navigate(paths.reservation(r.id));
   /** Enregistre une réservation du formulaire ; false si refusée. */
-  const saveReservation = (draft: Booking) => {
+  const saveReservation = async (draft: Booking) => {
     if (!canSave(draft, all, config)) return false;
     if (draft.id && !all.some((x) => x.id === draft.id)) {
       alert('Enregistrement impossible : cette réservation a été supprimée entre-temps.');
       return false;
     }
     const r = { ...draft, id: draft.id || newId() };
-    if (!setAll([...all.filter((x) => x.id !== r.id), r])) return false;
+    if (!(await setAll([...all.filter((x) => x.id !== r.id), r]))) return false;
     setToast(draft.id ? 'Réservation modifiée.' : 'Réservation créée.');
     return true;
   };
@@ -157,6 +182,13 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
             Mode démonstration : données fictives et horloge simulée, enregistrées séparément des
             données réelles.
           </p>
+        )}
+        {server && (
+          <ServerBanners
+            problem={status.problem}
+            onRetry={() => void status.check()}
+            returnPath={pathname}
+          />
         )}
         {stale && (
           <div className="notice" role="alert">
@@ -261,8 +293,8 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
               <DetailRoute
                 all={all}
                 now={now}
-                remove={(r) => {
-                  if (!setAll(all.filter((x) => x.id !== r.id))) return false;
+                remove={async (r) => {
+                  if (!(await setAll(all.filter((x) => x.id !== r.id)))) return false;
                   setToast('Réservation supprimée.');
                   return true;
                 }}
@@ -286,7 +318,10 @@ export function App({ initial, repository }: { initial: Data; repository: DataRe
           <Route path="*" element={<Navigate to={paths.home} replace />} />
         </Routes>
       </main>
-      <footer>Stockage local · Données propres à ce navigateur</footer>
+      <footer>
+        Stockage local · Données propres à ce navigateur
+        {server && status.user ? ` · Connecté : ${status.user.name}` : ''}
+      </footer>
       {toast && (
         <div className="toast" role="status">
           {toast}
@@ -311,7 +346,7 @@ function DetailRoute({
 }: {
   all: Booking[];
   now: string;
-  remove: (r: Booking) => boolean;
+  remove: (r: Booking) => Promise<boolean>;
 }) {
   const navigate = useNavigate();
   const { id = '' } = useParams();
@@ -324,7 +359,9 @@ function DetailRoute({
       onEditPricing={(r) => navigate(paths.reservationPricing(r.id))}
       onBack={back}
       onDelete={(r) => {
-        if (remove(r)) back();
+        void remove(r).then((removed) => {
+          if (removed) back();
+        });
       }}
     />
   );

@@ -12,7 +12,7 @@ export function BackupSettings({
   setMsg,
 }: {
   data: Data;
-  save: (d: Data) => void;
+  save: (d: Data) => Promise<void>;
   /** Aligne le brouillon des paramètres sur les données restaurées. */
   onRestored: (s: Settings) => void;
   setMsg: (m: string) => void;
@@ -41,10 +41,10 @@ export function BackupSettings({
           préalable.
         </p>
         <BackupRestore
-          onConfirm={(restored) => {
+          onConfirm={async (restored) => {
             downloadBackup(data);
             try {
-              save(restored);
+              await save(restored);
               onRestored(restored.settings);
               setMsg(
                 'Données restaurées. Une sauvegarde de sécurité des données précédentes a été téléchargée.',

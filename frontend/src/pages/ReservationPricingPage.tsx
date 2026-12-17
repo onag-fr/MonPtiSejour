@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useSettings } from '../app/SettingsContext';
 import { paths } from '../app/paths';
@@ -15,7 +15,8 @@ type Props = {
   /** Date du jour de l'hébergement. */
   today: string;
   /** Enregistre la réservation ; false si l'enregistrement a été refusé. */
-  save: (draft: Booking) => boolean;
+  /** Enregistre la réservation ; false si refusée (la saisie reste sur la page). */
+  save: (draft: Booking) => Promise<boolean>;
   onDirtyChange: (dirty: boolean) => void;
 };
 
@@ -41,6 +42,7 @@ function Editor({ initial, today, save, onDirtyChange }: Props & { initial: Book
     'Des modifications ne sont pas enregistrées. Quitter la page ?',
   );
   const back = useBack(paths.reservation(initial.id));
+  const saving = useRef(false);
   const payments = draft.payments ?? [];
   const summary = paymentSummary(draft, draft.pricing, payments);
   const errors = [
@@ -58,9 +60,16 @@ function Editor({ initial, today, save, onDirtyChange }: Props & { initial: Book
       </p>
       <form
         className="booking-form"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (invalid || !save(draft)) return;
+          // Un seul enregistrement à la fois (double envoi ignoré, V0.4.1.0).
+          if (invalid || saving.current) return;
+          saving.current = true;
+          try {
+            if (!(await save(draft))) return;
+          } finally {
+            saving.current = false;
+          }
           guard.allowNavigation();
           back();
         }}
