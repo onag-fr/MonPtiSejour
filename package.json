@@ -30,12 +30,10 @@
     "lint": "eslint shared/src backend/src backend/scripts scripts backend/vite.config.ts frontend/src frontend/scripts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "quality": "npm run format:check && npm run lint && npm run check",
-    "test:browser": "npm run test:browser --workspace=frontend",
-    "test:browser:api": "npm run build --workspace=backend && npm run test:browser:api --workspace=frontend",
-    "test:browser:server": "npm run build --workspace=backend && npm run test:browser:server --workspace=frontend",
-    "styles:capture": "npm run styles:capture --workspace=frontend --",
+    "test:browser": "npm run build --workspace=backend && npm run test:browser --workspace=frontend",
+    "styles:capture": "npm run build --workspace=backend && npm run styles:capture --workspace=frontend --",
     "styles:compare": "npm run styles:compare --workspace=frontend --",
-    "perf": "npm run perf --workspace=frontend"
+    "perf": "npm run build --workspace=backend && npm run perf --workspace=frontend"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

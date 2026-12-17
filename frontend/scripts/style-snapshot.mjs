@@ -6,7 +6,7 @@
 // Option de capture : --remove <sélecteur> retire des éléments avant la mesure (par exemple un
 // bandeau ajouté), pour vérifier que le reste de la page est inchangé.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { launchBrowser, sleep, startPreview } from './browser/cdp.mjs';
+import { launchBrowser, sleep, startServer } from './browser/cdp.mjs';
 
 const PROPS = [
   'display',
@@ -144,8 +144,9 @@ const collect = (props) => `(() => {
 })()`;
 
 async function capture(file, remove) {
-  // Démonstration : données fictives et horloge simulée, donc rendu reproductible.
-  const preview = await startPreview(4800, 'dist-demo');
+  // Démonstration : données fictives et horloge simulée, donc rendu reproductible. Depuis
+  // V0.4.6.0 (décision D7), servie par le backend Express et Azurite.
+  const preview = await startServer(4800, { outDir: 'dist-demo', demo: true });
   const browser = await launchBrowser({ port: 9335 });
   const snapshot = { props: PROPS, views: {} };
   try {
@@ -161,6 +162,12 @@ async function capture(file, remove) {
         for (const v of VIEWS) {
           if (media === 'print' && !PRINT_VIEWS.includes(v.name)) continue;
           await browser.goto(preview.base + v.path);
+          // Données lues sur le serveur : attente du rendu de l'application (pied de page).
+          for (let i = 0; i < 40; i++) {
+            if (await browser.evaluate(`!!document.querySelector('footer')`)) break;
+            await sleep(150);
+          }
+          await sleep(300);
           if (v.click) {
             await browser.evaluate(`(${v.click})?.click()`);
             await sleep(400);
@@ -181,7 +188,7 @@ async function capture(file, remove) {
     }
   } finally {
     await browser.close();
-    preview.stop();
+    await preview.stop();
   }
   writeFileSync(file, JSON.stringify(snapshot));
   const n = Object.values(snapshot.views).reduce((a, v) => a + v.length, 0);

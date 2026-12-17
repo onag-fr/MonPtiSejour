@@ -1,11 +1,11 @@
-// Mesures de performance (AUD-25) sur le build de démonstration, dans Chrome/Edge headless :
+// Mesures de performance (AUD-25), dans Chrome/Edge headless, contre le serveur (V0.4.6.0) :
 // chargement et changement de page avec 100, 1 000 et 5 000 réservations, taille du bundle.
-// Prérequis : build de démonstration (fait par `npm run perf`). Données générées, fictives.
+// Prérequis : builds du backend et du frontend (faits par `npm run perf`). Données générées, fictives.
 import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { launchBrowser, sleep, startPreview } from './browser/cdp.mjs';
+import { createHash } from 'node:crypto';
+import { launchBrowser, sleep, startServer } from './browser/cdp.mjs';
 
-const KEY = 'lcds-host-manager-v1:demonstration';
 const SIZES = [100, 1000, 5000];
 const REPEAT = 5;
 
@@ -83,36 +83,52 @@ function bookings(n, platforms) {
 
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
-const preview = await startPreview(4803, 'dist-demo');
+// Depuis V0.4.6.0 (décision D8) : build servi par le backend Express sur Azurite ; réservations
+// importées par l'API (comme une restauration), suivi des versements activé.
+const preview = await startServer(4803, { outDir: 'dist' });
 const browser = await launchBrowser({ port: 9338 });
 const rows = [];
+/** Remplace toutes les données du serveur par celles données (import confirmé par l'API). */
+async function importData(data) {
+  const file = Buffer.from(JSON.stringify(data));
+  const res = await fetch(preview.base + '/api/v1/backups/import', {
+    method: 'POST',
+    headers: {
+      Origin: preview.base,
+      'x-monptisejour-request': '1',
+      'Content-Type': 'application/json',
+      'X-Backup-Sha256': createHash('sha256').update(file).digest('hex'),
+      'X-Accept-Warnings': 'true',
+    },
+    body: file,
+  });
+  if (!res.ok) throw Error(`Import refusé (${res.status}) : ${await res.text()}`);
+}
 try {
   // Instant du premier rendu de l'application (apparition du titre de page), noté dans la page.
   await browser.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `new MutationObserver((_, o) => { if (document.querySelector('h1')) { window.__firstRender = performance.now(); o.disconnect(); } }).observe(document, { childList: true, subtree: true });`,
   });
-  // Enregistre une première fois pour obtenir des paramètres valides dans le stockage.
-  await browser.goto(preview.base + '/settings/branding');
-  await browser.evaluate(
-    `[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Enregistrer').click()`,
+  // Paramètres initiaux du serveur, au format des sauvegardes.
+  const boot = await preview.api('/bootstrap');
+  const general = Object.fromEntries(
+    Object.entries(boot.settings).filter(([k]) => k !== 'logoContentType'),
   );
-  await sleep(300);
-  const stored = JSON.parse(await browser.evaluate(`localStorage.getItem('${KEY}')`));
-  const platforms = stored.settings.platforms.map((p) => p.id);
+  const settings = { ...general, platforms: boot.platforms, options: boot.options, logo: '' };
+  const platforms = boot.platforms.map((p) => p.id);
   for (const n of SIZES) {
-    const data = {
+    await importData({
       schemaVersion: 7,
-      revision: 0,
-      settings: { ...stored.settings, trackPayments: true },
+      settings: { ...settings, trackPayments: true },
       bookings: bookings(n, platforms),
-    };
-    await browser.evaluate(
-      `localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(data))})`,
-    );
+    });
     const loads = [];
     for (let k = 0; k < REPEAT; k++) {
       await browser.goto(preview.base + '/');
-      // Du début de la navigation au premier rendu de l'application (noté dans la page).
+      // Du début de la navigation au premier rendu de l'application (noté dans la page), données
+      // du serveur comprises.
+      for (let w = 0; w < 200 && !(await browser.evaluate('window.__firstRender')); w++)
+        await sleep(50);
       loads.push(await browser.evaluate('window.__firstRender'));
     }
     const switches = {};
@@ -134,8 +150,9 @@ try {
           await browser.evaluate(`(async () => {
             const t = performance.now();
             [...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === '${section}').click();
-            // Navigation en transition : attendre le titre de la nouvelle page, puis l'affichage.
-            while (document.querySelector('h1')?.innerText !== '${title}') await new Promise((r) => setTimeout(r, 1));
+            // Navigation en transition : attendre le titre de la nouvelle page (et, pour les Revenus,
+            // les chiffres lus sur le serveur, V0.4.6.0), puis l'affichage.
+            while (document.querySelector('h1')?.innerText !== '${title}' || ('${section}' === 'Revenus' && !document.querySelector('.revenue-tabs'))) await new Promise((r) => setTimeout(r, 1));
             await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
             return performance.now() - t;
           })()`),
@@ -150,7 +167,7 @@ try {
         const t = await browser.evaluate(`(async () => {
           const t = performance.now();
           [...document.querySelectorAll('.revenue-tabs button')].find((b) => b.innerText.trim() === '${title}').click();
-          while (document.querySelector('.revenue-tabs [aria-current=page]')?.innerText.trim() !== '${title}') await new Promise((r) => setTimeout(r, 1));
+          while (document.querySelector('.revenue-tabs [aria-current=page]')?.innerText.trim() !== '${title}' || document.querySelector('main [role=status]')) await new Promise((r) => setTimeout(r, 1));
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           return performance.now() - t;
         })()`);
@@ -162,7 +179,7 @@ try {
   }
 } finally {
   await browser.close();
-  preview.stop();
+  await preview.stop();
 }
 
 const fmt = (ms) => `${Math.round(ms)} ms`;

@@ -9,12 +9,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test:browser": "vite build && vite build --mode demo --outDir dist-demo && node scripts/test-browser.mjs",
-    "test:browser:api": "vite build && vite build --mode demo --outDir dist-demo && node scripts/test-browser.mjs --server=api",
-    "test:browser:server": "vite build --mode server --outDir dist-server && node scripts/test-browser-server.mjs",
+    "test:browser": "vite build && vite build --mode demo --outDir dist-demo && node scripts/test-browser.mjs && node scripts/test-browser-server.mjs",
     "styles:capture": "vite build --mode demo --outDir dist-demo && node scripts/style-snapshot.mjs capture",
     "styles:compare": "node scripts/style-snapshot.mjs compare",
-    "perf": "vite build && vite build --mode demo --outDir dist-demo && node scripts/perf.mjs"
+    "perf": "vite build && node scripts/perf.mjs"
   },
   "dependencies": {
     "@monptisejour/shared": "*",

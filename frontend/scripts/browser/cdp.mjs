@@ -1,8 +1,10 @@
 // Outillage de test navigateur sans dépendance : Chrome/Edge headless piloté par le protocole
-// DevTools (WebSocket natif de Node) et prévisualisation Vite du build (dist/).
-// Les tests utilisent un profil temporaire vide : uniquement les données de démonstration.
+// DevTools (WebSocket natif de Node) et, depuis V0.4.6.0, build servi par le backend Express sur
+// Azurite. Profil temporaire vide ; données fictives uniquement.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -25,44 +27,30 @@ export function findChrome() {
   return found;
 }
 
-// Vite est installé à la racine de l'espace de travail npm (V0.3.1.0) : chemin résolu par Node.
-const viteBin = join(
-  dirname(createRequire(import.meta.url).resolve('vite/package.json')),
-  'bin/vite.js',
-);
-
-/** Démarre `vite preview` sur un build existant (dist/ ou dist-demo/) et attend qu'il réponde. */
-export async function startPreview(port, outDir = 'dist') {
-  const proc = spawn(
-    process.execPath,
-    [viteBin, 'preview', '--port', String(port), '--strictPort', '--outDir', outDir],
-    { stdio: 'ignore' },
-  );
-  const base = `http://localhost:${port}`;
-  for (let i = 0; i < 60; i++) {
-    try {
-      if ((await fetch(base)).ok) return { base, stop: () => proc.kill() };
-    } catch {
-      // pas encore prêt
-    }
-    await sleep(250);
-  }
-  proc.kill();
-  throw Error('vite preview ne répond pas (lancer `npm run build` au préalable).');
-}
+const require = createRequire(import.meta.url);
+const backendDir = dirname(require.resolve('@monptisejour/backend/package.json'));
+const DEMO_FILE = fileURLToPath(new URL('../fixtures/demonstration.json', import.meta.url));
 
 /**
- * Sert un build pour les tests : `vite preview` par défaut, ou, avec l'option `--server=api`,
- * le backend Express compilé (V0.3.2.0), comme en production : en-têtes de sécurité et politique
- * de sécurité du contenu compris. Identité simulée (mode local), aucune donnée réelle.
+ * Sert un build pour les tests (V0.4.6.0, décision D6), comme en production : backend Express
+ * compilé (en-têtes de sécurité et politique de sécurité du contenu), identité simulée, stockage
+ * Azurite (tables et conteneurs préfixés, supprimés à l'arrêt). `demo` : heure simulée du serveur
+ * (3 décembre 2026, 18 h 30 à Paris) et import de la sauvegarde fictive de démonstration, comme
+ * `npm run dev:demo`. Aucune donnée réelle.
  */
-export async function startServer(port, outDir = 'dist') {
-  if (!process.argv.includes('--server=api')) return startPreview(port, outDir);
-  const server = join(
-    dirname(createRequire(import.meta.url).resolve('@monptisejour/backend/package.json')),
-    'dist/server.js',
-  );
+export async function startServer(port, { outDir = 'dist', demo = false } = {}) {
+  const server = join(backendDir, 'dist/server.js');
   if (!existsSync(server)) throw Error(`Backend compilé introuvable : ${server}`);
+  if (!existsSync(resolve(outDir, 'index.html')))
+    throw Error(`Frontend compilé introuvable : ${resolve(outDir)}`);
+  const backendRequire = createRequire(join(backendDir, 'package.json'));
+  const load = (p) => import(pathToFileURL(p).href);
+  const { ensureAzurite } = await load(join(backendDir, 'scripts/azurite-process.mjs'));
+  const { TableClient } = await load(backendRequire.resolve('@azure/data-tables'));
+  const { BlobServiceClient } = await load(backendRequire.resolve('@azure/storage-blob'));
+  const prefix = `t${port}${Date.now().toString(36)}`;
+  const stopAzurite = await ensureAzurite();
+  const base = `http://localhost:${port}`;
   const proc = spawn(process.execPath, [server], {
     stdio: 'ignore',
     env: {
@@ -70,22 +58,67 @@ export async function startServer(port, outDir = 'dist') {
       NODE_ENV: 'development',
       AUTH_MODE: 'local',
       PORT: String(port),
-      PUBLIC_ORIGIN: `http://localhost:${port}`,
+      PUBLIC_ORIGIN: base,
       FRONTEND_DIST: resolve(outDir),
+      STORAGE_BACKEND: 'azurite',
+      TABLE_PREFIX: prefix,
       LOG_LEVEL: 'warn',
+      ...(demo ? { SIMULATED_NOW: '2026-12-03T17:30:00.000Z' } : {}),
     },
   });
-  const base = `http://localhost:${port}`;
-  for (let i = 0; i < 60; i++) {
+  const stop = async () => {
+    proc.kill();
+    // Nettoyage sans effet si Azurite est déjà arrêté (autre serveur de test arrêté avant).
     try {
-      if ((await fetch(base + '/api/v1/health')).ok) return { base, stop: () => proc.kill() };
+      for (const name of ['Configuration', 'Planning'])
+        await TableClient.fromConnectionString('UseDevelopmentStorage=true', prefix + name, {
+          allowInsecureConnection: true,
+        })
+          .deleteTable()
+          .catch(() => undefined);
+      const blobs = BlobServiceClient.fromConnectionString('UseDevelopmentStorage=true');
+      for await (const c of blobs.listContainers({ prefix }))
+        await blobs.deleteContainer(c.name).catch(() => undefined);
+    } catch {
+      // stockage déjà arrêté : rien à nettoyer
+    }
+    await stopAzurite();
+  };
+  let ready = false;
+  for (let i = 0; i < 80 && !ready; i++) {
+    try {
+      ready = (await fetch(base + '/api/v1/health')).ok;
     } catch {
       // pas encore prêt
     }
-    await sleep(250);
+    if (!ready) await sleep(250);
   }
-  proc.kill();
-  throw Error('Le backend ne répond pas (lancer `npm run build --workspace=backend`).');
+  if (!ready) {
+    await stop();
+    throw Error('Le backend ne répond pas (lancer `npm run build --workspace=backend`).');
+  }
+  if (demo) {
+    const file = readFileSync(DEMO_FILE);
+    const res = await fetch(base + '/api/v1/backups/import', {
+      method: 'POST',
+      headers: {
+        Origin: base,
+        'x-monptisejour-request': '1',
+        'Content-Type': 'application/json',
+        'X-Backup-Sha256': createHash('sha256').update(file).digest('hex'),
+        'X-Accept-Warnings': 'true',
+      },
+      body: file,
+    });
+    if (!res.ok) {
+      await stop();
+      throw Error(`Import de la démonstration refusé (${res.status}).`);
+    }
+  }
+  /** Requête vers l'API, comme l'interface (lecture des données enregistrées). */
+  const api = async (path) =>
+    (await fetch(base + '/api/v1' + path, { headers: { 'x-monptisejour-request': '1' } })).json();
+  return { base, stop, api };
 }
 
 /** Lance un navigateur headless et ouvre une session DevTools sur son premier onglet. */

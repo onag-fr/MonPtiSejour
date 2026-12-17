@@ -1,5 +1,5 @@
-// Tests navigateur en mode serveur (V0.4.1.0, décisions D2 à D6) : frontend construit en mode
-// `server` (dist-server/), servi par le backend Express compilé, stockage Azurite (tables et
+// Tests navigateur en mode serveur (V0.4.1.0, décisions D2 à D6) : frontend construit (dist/, données
+// sur le serveur, seul mode depuis V0.4.6.0), servi par le backend Express compilé, stockage Azurite (tables et
 // conteneurs préfixés, données fictives, supprimés à la fin), identité simulée. Scénarios :
 // utilisateur connecté, maintenance posée dans Azurite, session expirée et accès refusé (réponses
 // simulées par le protocole DevTools), serveur injoignable puis arrêté ; saisie conservée ;
@@ -14,7 +14,8 @@
 // « Réessayer », réservation ajoutée par une autre session, Accueil. Depuis V0.4.5.0 : sauvegardes
 // du serveur (liste, sauvegarde manuelle, téléchargement précédé de l'avertissement AB22,
 // restauration, import des formats 1 à 7, fichier refusé, avertissements avant confirmation,
-// maintenance).
+// maintenance). Depuis V0.4.6.0 : anciennes données du navigateur (bandeau, téléchargement, import,
+// suppression).
 // Prérequis : `npm run test:browser:server` (construit le backend et le frontend).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -43,8 +44,8 @@ const prefix = `br${Date.now().toString(36)}`;
 const USER = 'Utilisateur de test';
 const server = join(backendDir, 'dist/server.js');
 if (!existsSync(server)) throw Error(`Backend compilé introuvable : ${server}`);
-if (!existsSync(resolve('dist-server/index.html')))
-  throw Error('Frontend en mode serveur introuvable (vite build --mode server).');
+if (!existsSync(resolve('dist/index.html')))
+  throw Error('Frontend compilé introuvable (vite build).');
 
 const stopAzurite = await ensureAzurite();
 const proc = spawn(process.execPath, [server], {
@@ -56,7 +57,7 @@ const proc = spawn(process.execPath, [server], {
     LOCAL_USER_NAME: USER,
     PORT: String(PORT),
     PUBLIC_ORIGIN: base,
-    FRONTEND_DIST: resolve('dist-server'),
+    FRONTEND_DIST: resolve('dist'),
     STORAGE_BACKEND: 'azurite',
     TABLE_PREFIX: prefix,
     LOG_LEVEL: 'warn',
@@ -998,6 +999,68 @@ try {
     'sauvegardes pendant une maintenance : opération refusée, bandeau affiché',
   );
   await setMaintenance(false);
+  for (const r of await reservations())
+    await api('DELETE', `/reservations/${r.reservation.id}`, undefined, r.version);
+  await goto(base + '/');
+
+  // --- Anciennes données du navigateur (V0.4.6.0, décision D5) : bandeau, panneau, téléchargement
+  // précédé de l'avertissement, import sur le serveur, suppression avec double confirmation.
+  await evaluate(`(() => {
+    localStorage.setItem('lcds-host-manager-v1', ${JSON.stringify(JSON.stringify(format7))});
+    localStorage.setItem('lcds-host-manager-v1:avant-migration-format-6', '{illisible');
+  })()`);
+  await goto(base + '/');
+  await waitFor(`document.querySelector('footer')`);
+  const legacyBanner = await banner();
+  await clickButton('Gérer ces données');
+  await waitText('Données d’une ancienne version dans ce navigateur');
+  const legacyPanel = await mainText();
+  check(
+    legacyBanner.includes('Des données d’une ancienne version sont encore présentes') &&
+      (await evaluate('location.pathname')) === '/settings/backup' &&
+      legacyPanel.includes('Données de l’application — 1 réservation') &&
+      legacyPanel.includes('Copie avant migration (format 6) — contenu illisible'),
+    'anciennes données du navigateur : bandeau, panneau avec chaque élément et son contenu',
+  );
+  await evaluate(`window.__confirms = []`);
+  await clickAnswering('Télécharger : Données de l’application');
+  await waitText('Téléchargement des anciennes données lancé');
+  check(
+    (await confirms())[0]?.startsWith(
+      'Ce fichier de sauvegarde peut contenir des données personnelles',
+    ) && (await mainText()).includes('Téléchargement des anciennes données lancé'),
+    'anciennes données : téléchargement précédé de l’avertissement AB22',
+  );
+  await clickAnswering('Importer sur le serveur : Données de l’application');
+  await waitText('Confirmer l’import');
+  await clickAnswering('Confirmer l’import');
+  const legacyImport = await waitToast('Données restaurées');
+  const afterImport = await reservations();
+  check(
+    legacyImport.includes('Données restaurées') &&
+      afterImport.length === 1 &&
+      afterImport[0].reservation.name === 'Voyageur fictif',
+    'anciennes données : importées sur le serveur après analyse et confirmation',
+  );
+  await goto(base + '/settings/backup');
+  await waitText('Données d’une ancienne version dans ce navigateur');
+  await evaluate(`window.__confirms = []`);
+  await clickAnswering('Supprimer de ce navigateur : Données de l’application');
+  await clickAnswering('Supprimer de ce navigateur : Copie avant migration (format 6)');
+  const deleteConfirms = await confirms();
+  const remaining = await evaluate(
+    `Object.keys(localStorage).filter((k) => k.startsWith('lcds-host-manager'))`,
+  );
+  await goto(base + '/');
+  await waitFor(`document.querySelector('footer')`);
+  check(
+    deleteConfirms.length === 4 &&
+      deleteConfirms[1] === 'Confirmer la suppression ? Cette action est définitive.' &&
+      remaining.length === 0 &&
+      !(await banner()).includes('ancienne version') &&
+      (await reservations()).length === 1,
+    `anciennes données : supprimées du navigateur après double confirmation, bandeau retiré, serveur intact (${remaining.length} restante(s))`,
+  );
   for (const r of await reservations())
     await api('DELETE', `/reservations/${r.reservation.id}`, undefined, r.version);
   await goto(base + '/');

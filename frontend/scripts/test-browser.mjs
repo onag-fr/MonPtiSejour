@@ -1,16 +1,19 @@
 // Test de fumée navigateur (Chrome/Edge headless) : navigation, historique, liens directs,
-// protection des modifications et enregistrement. Prérequis : `npm run build` (fait par
-// `npm run test:browser`). Données de démonstration uniquement (profil temporaire vide).
-import { readFileSync, writeFileSync } from 'node:fs';
+// protection des modifications et enregistrement. Depuis V0.4.6.0 (décision D6), sur le build de
+// démonstration servi par le backend Express et Azurite (données fictives importées, heure
+// simulée du serveur), puis sur un serveur vide (mode normal). Prérequis : `npm run test:browser`
+// (construit le backend et le frontend). Données fictives uniquement (profil temporaire vide).
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { launchBrowser, sleep, startServer } from './browser/cdp.mjs';
 
 // Suite principale sur le build de démonstration (données fictives, horloge simulée), servi par
-// `vite preview` ou, avec --server=api, par le backend Express (V0.3.2.0).
-const viaApi = process.argv.includes('--server=api');
-const preview = await startServer(4799, 'dist-demo');
+// le backend Express (en-têtes de sécurité et politique de sécurité du contenu).
+const preview = await startServer(4799, { outDir: 'dist-demo', demo: true });
+/** Données enregistrées sur le serveur (anciennement lues dans le stockage du navigateur). */
+const serverData = async () => ({
+  bookings: (await preview.api('/reservations')).reservations.map((r) => r.reservation),
+});
 let normal;
 const browser = await launchBrowser({ port: 9333 });
 const { base } = preview;
@@ -22,7 +25,7 @@ browser.on((m) => {
     errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error')
     errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
-  // Politique de sécurité du contenu (Helmet, --server=api) : toute violation est une erreur.
+  // Politique de sécurité du contenu (Helmet) : toute violation est une erreur.
   if (m.method === 'Log.entryAdded' && /Content Security Policy/i.test(m.params.entry.text))
     errors.push('Politique de sécurité du contenu : ' + m.params.entry.text);
   if (m.method === 'Page.javascriptDialogOpening') {
@@ -368,9 +371,7 @@ try {
     await pick('Plateforme', 'Airbnb');
     await sleep(300);
     const airbnbCount = await count();
-    const expected = JSON.parse(
-      await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
-    ).bookings.filter((b) => b.platform === 'Airbnb').length;
+    const expected = (await serverData()).bookings.filter((b) => b.platform === 'Airbnb').length;
     await pick('Statut', 'future');
     await sleep(300);
     const futureAirbnb = await count();
@@ -482,9 +483,7 @@ try {
   );
   await setInput('Prestations complémentaires (€)', '');
   await button('Enregistrer');
-  const stored = JSON.parse(
-    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
-  ).bookings.find((b) => b.name === 'Tarif')?.pricing;
+  const stored = (await serverData()).bookings.find((b) => b.name === 'Tarif')?.pricing;
   results.push({
     ok:
       invalidState.disabled &&
@@ -499,9 +498,7 @@ try {
     text: 'tarification du formulaire : saisie invalide bloquante, instantané enregistré avec la réservation',
   });
   // Détail (V0.2.9.2) : tarification et versements en lecture seule, statut financier.
-  const tarifId = JSON.parse(
-    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
-  ).bookings.find((b) => b.name === 'Tarif')?.id;
+  const tarifId = (await serverData()).bookings.find((b) => b.name === 'Tarif')?.id;
   const flat = async () => (await textOf()).replace(/\s+/g, ' ');
   const axeViolations = async () => {
     await evaluate(axe);
@@ -599,9 +596,7 @@ try {
     text: `versements : TVA réelle, montant proposé (${prefilled}, ${prefilled2}), statuts partiel puis encaissé, remboursement avec motif obligatoire, axe-core : ${pricingAxe.join(', ') || 'aucune violation'}`,
   });
   await button('Enregistrer');
-  const savedPayments = JSON.parse(
-    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
-  ).bookings.find((b) => b.id === tarifId)?.payments;
+  const savedPayments = (await serverData()).bookings.find((b) => b.id === tarifId)?.payments;
   const detailPaid = await flat();
   const detailAxe = await axeViolations();
   results.push({
@@ -636,9 +631,9 @@ try {
     evaluate(
       `(() => { const s = [...document.querySelectorAll('.select-filters label.field')].find((l) => l.innerText.trim().startsWith(${JSON.stringify(label)})).querySelector('select'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
     );
-  const marchNet = await evaluate(
-    `JSON.parse(localStorage.getItem('lcds-host-manager-v1:demonstration')).bookings.filter((b) => b.start.startsWith('2027-03')).length`,
-  );
+  const marchNet = (await serverData()).bookings.filter((b) =>
+    b.start.startsWith('2027-03'),
+  ).length;
   await nav('Revenus');
   await choose('Année', '2027');
   await sleep(300);
@@ -845,94 +840,12 @@ try {
     ok: !(await textOf()).includes('Dupont') && (await state()).path === '/reservations',
     text: 'suppression d’une réservation : retour à la liste, réservation absente',
   });
-  // Restauration d'un fichier de sauvegarde.
-  const backupFile = join(tmpdir(), 'monptisejour-test-restauration.json');
-  const current = JSON.parse(
-    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
-  );
-  writeFileSync(
-    backupFile,
-    JSON.stringify({
-      schemaVersion: 2,
-      settings: current.settings,
-      bookings: [{ ...current.bookings[0], id: 'restaure-1', name: 'Restauré' }],
-    }),
-  );
-  await browser.send('Page.setDownloadBehavior', { behavior: 'deny' });
-  await goto(base + '/settings/backup');
-  const { root } = (await browser.send('DOM.getDocument')).result;
-  const { nodeId } = (
-    await browser.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' })
-  ).result;
-  await browser.send('DOM.setFileInputFiles', { nodeId, files: [backupFile] });
-  await sleep(600);
-  const summary = await textOf();
-  await button('Confirmer la restauration');
-  await sleep(400);
-  const restored = await textOf();
-  await goto(base + '/reservations');
-  await showAll();
-  results.push({
-    ok:
-      summary.includes('1 réservation(s)') &&
-      restored.includes('Données restaurées') &&
-      (await textOf()).includes('Restauré'),
-    text: 'restauration d’un fichier : résumé, confirmation, données remplacées',
-  });
-  // Avertissement avant le téléchargement d'une sauvegarde (AB22, ADR-069, V0.4.5.0) : refusé,
-  // aucun téléchargement ni message.
-  await goto(base + '/settings/backup');
-  answer = false;
-  const before = dialogs.length;
-  await button('Sauvegarder');
-  answer = true;
-  results.push({
-    ok:
-      (dialogs[before] ?? '').startsWith(
-        'Ce fichier de sauvegarde peut contenir des données personnelles et financières. Il n’est pas chiffré.',
-      ) && !(await textOf()).includes('Téléchargement de la sauvegarde lancé'),
-    text: 'sauvegarde : avertissement (données personnelles, non chiffré) avant le téléchargement, refus sans effet',
-  });
-  // Deux onglets (AUD-02) : mise à jour automatique puis refus d'un enregistrement obsolète.
-  const tabB = await browser.openTab(base + '/');
-  const dialogsB = [];
-  tabB.on((m) => {
-    if (m.method === 'Page.javascriptDialogOpening') {
-      dialogsB.push(m.params.message);
-      tabB.send('Page.handleJavaScriptDialog', { accept: true });
-    }
-  });
-  await goto(base + '/reservations/new?date=2026-12-14');
-  await fill(browser, 'Nom du voyageur', 'Onglet A');
-  await button('Enregistrer');
-  await sleep(800);
-  const bSeesA = (await textOf(tabB)).includes('Onglet A');
-  await tabB.goto(base + '/reservations/new?date=2026-12-29');
-  await fill(tabB, 'Nom du voyageur', 'Onglet B');
-  await goto(base + '/reservations/new?date=2026-12-30');
-  await fill(browser, 'Nom du voyageur', 'Onglet A2');
-  await button('Enregistrer');
-  await sleep(800);
-  const banner = (await textOf(tabB)).includes('modifiées dans un autre onglet');
-  await tabB.evaluate(
-    `[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Enregistrer').click()`,
-  );
-  await sleep(500);
-  const saved = JSON.parse(
-    await evaluate(`localStorage.getItem('lcds-host-manager-v1:demonstration')`),
-  ).bookings.map((r) => r.name);
-  results.push({
-    ok:
-      bSeesA &&
-      banner &&
-      dialogsB.some((d) => d.includes('Enregistrement refusé')) &&
-      saved.includes('Onglet A2') &&
-      !saved.includes('Onglet B'),
-    text: `deux onglets : mise à jour automatique (${bSeesA}), bandeau (${banner}), enregistrement obsolète refusé sans écraser l’autre onglet`,
-  });
+  // Restauration locale, export local et conflit entre deux onglets par le stockage du navigateur :
+  // retirés en V0.4.6.0 (décision D6), couverts par test-browser-server.mjs (sauvegardes du
+  // serveur, autre session).
 
   // Mode normal (AUD-04, AUD-05) : installation vide, horloge réelle de l'hébergement.
-  normal = await startServer(4798, 'dist');
+  normal = await startServer(4798, { outDir: 'dist' });
   const paris = (options) =>
     new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', ...options }).format(new Date());
   await goto(normal.base + '/');
@@ -966,8 +879,9 @@ try {
   });
 } finally {
   await browser.close();
-  preview.stop();
-  normal?.stop();
+  // Ordre inverse du démarrage : le premier serveur a lancé Azurite.
+  await normal?.stop();
+  await preview.stop();
 }
 
 for (const r of results) console.log(`${r.ok ? 'OK    ' : 'ÉCHEC '} ${r.text}`);
@@ -976,7 +890,6 @@ console.log(
 );
 const failed = results.filter((r) => !r.ok).length + errors.length;
 console.log(
-  `${results.length - results.filter((r) => !r.ok).length}/${results.length} contrôles navigateur réussis` +
-    (viaApi ? ' (frontend servi par le backend Express)' : ''),
+  `${results.length - results.filter((r) => !r.ok).length}/${results.length} contrôles navigateur réussis (démonstration et mode normal, serveur Express et Azurite)`,
 );
 process.exit(failed ? 1 : 0);
