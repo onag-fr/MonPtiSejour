@@ -144,31 +144,49 @@ export const seed: Booking[] = [
   adults: Number(a[6]),
   children: Number(a[7]),
 }));
-export const canSave = (r: Booking, all: Booking[], s: Settings) => {
+/** Motif de refus d'enregistrement d'une réservation (V0.3.4.0, explication côté serveur). */
+export type SaveIssue = 'options' | 'vehicles' | 'dates' | 'guests' | 'name' | 'platform';
+/**
+ * Motifs pour lesquels une réservation ne peut pas être enregistrée, selon les paramètres et les
+ * réservations existantes (AUD-14 compris) ; aucun motif : enregistrement possible (`canSave`).
+ */
+export function saveIssues(r: Booking, all: Booking[], s: Settings): SaveIssue[] {
   const settings = s; // paramètres explicites (AUD-09)
   const c = checks(r, all, settings);
-  return (
-    validOptionIds(r.optionIds, settings.options) &&
-    (r.optionIds ?? []).every((id) =>
+  const issues: SaveIssue[] = [];
+  if (
+    !validOptionIds(r.optionIds, settings.options) ||
+    !(r.optionIds ?? []).every((id) =>
       settings.options.some(
         (o) =>
           o.id === id && (o.active || all.some((b) => b.id === r.id && b.optionIds?.includes(id))),
       ),
-    ) &&
-    (r.vehicleCount == null ||
+    )
+  )
+    issues.push('options');
+  if (
+    !(
+      r.vehicleCount == null ||
       (Number.isInteger(r.vehicleCount) &&
         r.vehicleCount >= 0 &&
-        (r.vehicleCount <= settings.vehicles ||
-          r.vehicleCount === stored(r, all)?.vehicleCount))) &&
-    !c.dateError &&
-    !c.guestError &&
-    !!r.name.trim() &&
-    settings.platforms.some(
+        (r.vehicleCount <= settings.vehicles || r.vehicleCount === stored(r, all)?.vehicleCount))
+    )
+  )
+    issues.push('vehicles');
+  if (c.dateError) issues.push('dates');
+  if (c.guestError) issues.push('guests');
+  if (!r.name.trim()) issues.push('name');
+  if (
+    !settings.platforms.some(
       (p) =>
         p.id === r.platform && (p.active || all.some((x) => x.id === r.id && x.platform === p.id)),
     )
-  );
-};
+  )
+    issues.push('platform');
+  return issues;
+}
+export const canSave = (r: Booking, all: Booking[], s: Settings) =>
+  saveIssues(r, all, s).length === 0;
 export const relativeDate = (d: string, today: string) => {
   const delta = (Date.parse(d) - Date.parse(today)) / 86400000;
   return delta === 0

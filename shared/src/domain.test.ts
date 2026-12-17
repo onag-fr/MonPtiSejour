@@ -9,6 +9,7 @@ import {
   people,
   staySituation,
   relativeDate,
+  saveIssues,
   seed,
   selectableDate,
   upcomingEvents,
@@ -231,5 +232,34 @@ describe('situation actuelle optimisée (AUD-24)', () => {
     expect(performance.now() - t).toBeLessThan(100);
     expect(x.turn?.r.id).toBe('r2499');
     expect(x.remainingMinutes).toBe(180);
+  });
+});
+
+describe('motifs de refus (saveIssues, V0.3.4.0)', () => {
+  const base = { ...blank('2027-03-01', defaults), id: 'n', name: 'Test', platform: 'Airbnb' };
+  it('aucun motif pour une réservation valide ; canSave équivalent', () => {
+    const r = { ...base, end: '2027-03-04' };
+    expect(saveIssues(r, [], defaults)).toEqual([]);
+    expect(canSave(r, [], defaults)).toBe(true);
+  });
+  it('chaque motif est nommé', () => {
+    const r = {
+      ...base,
+      name: ' ',
+      platform: 'inconnue',
+      end: '2027-03-02',
+      adults: 0,
+      vehicleCount: 99,
+      optionIds: ['absente'],
+    };
+    expect(saveIssues(r, [], defaults)).toEqual([
+      'options',
+      'vehicles',
+      'dates',
+      'guests',
+      'name',
+      'platform',
+    ]);
+    expect(canSave(r, [], defaults)).toBe(false);
   });
 });

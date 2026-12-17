@@ -243,7 +243,11 @@ export function paymentErrors(list: unknown): string[] {
   return e;
 }
 
-function bookingErrors(r: Record<string, unknown>, s: Settings): string[] {
+/**
+ * Invariants techniques d'une réservation (structure, formats, références connues, tarification et
+ * versements) ; exporté pour le backend (V0.3.4.0), sans changement de règle.
+ */
+export function bookingErrors(r: Record<string, unknown>, s: Settings): string[] {
   const e: string[] = [];
   if (r.pricing !== undefined) e.push(...pricingErrors(r.pricing));
   if (r.payments !== undefined) e.push(...paymentErrors(r.payments));
