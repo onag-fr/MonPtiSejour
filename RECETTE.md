@@ -561,3 +561,14 @@ Contrôles automatiques préalables : `npm run quality`, `npm run test:browser` 
 4. **Démonstration** : arrêter (Ctrl+C), puis `npm run dev:demo` : bandeau de démonstration, Accueil « Date et heure de démonstration : 03/12/2026 à 18:30 », réservations fictives. Les données de démonstration sont séparées de celles de développement. `npm run dev:demo -- --reset` rétablit les données fictives.
 5. **Mobile** (si possible) : ouvrir l'application depuis le téléphone sur le réseau local (adresse du poste, port 5173) et parcourir les pages principales.
 6. Arrêter (Ctrl+C).
+
+## V0.4.6.1 — Heure de démonstration réglable
+
+Contrôles automatiques préalables : `npm run quality` (632 tests), `npm run test:browser` (53/53 sur la démonstration et le mode normal, dont l'heure de démonstration ; 63/63 en mode serveur), comparaison des styles (Accueil de démonstration identique à V0.4.5.0, hors version et pied de page).
+
+1. `npm run dev:demo`, ouvrir http://localhost:5173 (en-tête « V0.4.6.1 »). L'Accueil affiche « Date et heure de démonstration » avec une date et une heure modifiables (3 décembre 2026, 18 h 30).
+2. Choisir une date pendant un séjour fictif (par exemple au milieu d'une réservation du calendrier) : la situation de l'hébergement devient « Occupé » ; choisir une date lointaine : « Aucune réservation à venir. » Le message « Heure de démonstration modifiée. » s'affiche.
+3. Revenus : l'année en cours et les revenus futurs suivent la date choisie.
+4. Dans un second onglet de démonstration, revenir sur l'onglet (cliquer dans la page) : il affiche la même heure.
+5. « Réinitialiser » revient au 3 décembre 2026 à 18 h 30. Arrêter (Ctrl+C) : au prochain `npm run dev:demo`, l'heure repart du 3 décembre.
+6. `npm run dev` (hors démonstration) : aucun réglage d'heure sur l'Accueil.

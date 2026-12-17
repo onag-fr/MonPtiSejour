@@ -37,6 +37,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.4.4.0 | Intégration du tableau de bord et des revenus | 06 | Validée le 2026-12-17 |
 | 0.4.5.0 | Intégration des sauvegardes | 06 | Validée le 2026-12-17 |
 | 0.4.6.0 | Tests et suppression du LocalStorage métier | 06 | Validée le 2026-12-17 |
+| 0.4.6.1 | Heure de démonstration réglable | — | Réalisée le 2026-12-17, recette en attente |
 | 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
@@ -257,6 +258,14 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.4.6.1 — Heure de démonstration réglable
+- [x] Demande du propriétaire après la recette de V0.4.6.0 : choisir une date et une heure précises en démonstration ; option (b) retenue (réglage sur l'Accueil, heure du serveur déplacée). Plan et décisions validés le 2026-12-17 (« Je valide ») : D1 version 0.4.6.1 (manifeste ; paquets npm en 0.4.6, SemVer à trois segments) ; D2 `PUT /api/v1/demo/clock`, présent seulement si le serveur a démarré avec une heure simulée ; D3 heure de l'interface = heure du serveur en démonstration ; D4 « Réinitialiser » au 3 décembre 2026, 18 h 30 ; D5 réglage non conservé au redémarrage.
+- [x] 00b2817 — version 0.4.6.1.
+- [x] 782b922 — horloge du serveur déplaçable en démonstration (`createClock`, partagée par l'application et les tâches planifiées), point d'accès `/demo/clock` (404 hors heure simulée, authentification, anti-CSRF, traçabilité, changements d'heure), OpenAPI.
+- [x] 63c4870 — réglage sur l'Accueil, heure de l'interface relevée sur le serveur ; test navigateur.
+- [x] Contrôles : `npm run quality` (632 tests), `npm run test:browser` 53/53 (démonstration et mode normal) et 63/63 (mode serveur), axe-core sans violation ; comparaison des styles : l'Accueil de démonstration retrouve son rendu de V0.4.5.0 (seuls le numéro de version et le pied de page diffèrent).
+- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.4.6.1).
 
 ## Lot terminé : V0.4.6.0 — Tests et suppression du LocalStorage métier
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 (« Je valide ») : D1 version 0.4.6.0 ; D2 un seul mode de données, le serveur (`npm run dev` lance l'ensemble, `dev:full` alias) ; D3 démonstration servie par le serveur (tables Azurite `demo`, sauvegarde fictive importée, heure simulée du serveur `SIMULATED_NOW`, horloge de l'interface fixe, réglage retiré) ; D4 retrait de l'écriture dans le stockage du navigateur, de la source locale, de l'écran de récupération, des copies avant migration, de la restauration et de l'export locaux et du calcul local des revenus, lecture seule des anciennes données conservée ; D5 purge des anciennes données du navigateur (panneau de la rubrique Sauvegarde : télécharger, importer sur le serveur, supprimer avec double confirmation ; bandeau tant qu'elles existent) ; D6 une seule suite de tests navigateur contre Express et Azurite ; D7 capture des styles sur la démonstration servie par le serveur ; D8 mesures de performance contre le serveur ; D9 une seule limite de 50 versements.
@@ -682,5 +691,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.5.0 | Recette conforme selon le propriétaire (« tout semble correct »). V0.4.6.0 (tests et suppression du LocalStorage métier) : plan soumis avant implémentation |
 | 2026-12-17 | Réalisation 0.4.6.0 | Plan et décisions D1 à D9 validés ; version 0.4.6.0. Un seul mode de données (le serveur), démonstration servie par le serveur avec heure simulée, stockage métier du navigateur retiré, purge des anciennes données, une seule suite de tests navigateur contre le serveur, limite unique de 50 versements ; 52 + 63 contrôles navigateur. Cause réelle des échecs intermittents de Vitest établie (casse du lecteur). Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
+| 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

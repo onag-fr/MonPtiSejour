@@ -16,6 +16,7 @@ Mise à jour : 15 décembre 2026 (V0.3.3.0 : points d'accès de la configuration
 |---|---|---|
 | GET | `/health` | Public, exclu d'Easy Auth ; renvoie uniquement `{ "status": "ok" }`, ou 503 `{ "status": "unavailable" }` tant que le stockage n'est pas initialisé, sans détail (AB12) |
 | GET | `/me` | Utilisateur courant (nom affiché, identifiant d'objet) |
+| PUT | `/demo/clock` | Démonstration uniquement (V0.4.6.1) : `{ date, time }` (heure de l'hébergement) déplace l'heure simulée du serveur ; présent seulement si le serveur a démarré avec `SIMULATED_NOW` (refusée en production), 404 sinon ; sans version, opération tracée |
 | GET | `/bootstrap` | Démarrage du frontend : configuration complète sans réservations, version de la configuration, utilisateur, version du produit, date et heure de l'hébergement (ADR-041) ; depuis V0.4.3.0, compteur du planning `planningVersion` |
 | GET, PUT | `/settings` | Entité `SETTINGS` (AB03). GET : tous les paramètres ; PUT : paramètres généraux seulement (nom du produit et de l'hébergement, capacités, durée minimale, horaires, temps de préparation, couleurs), les champs de tarification passant par `/settings/pricing` |
 | PUT | `/settings/pricing` | Rubrique Tarification : tarifs par défaut, règles de taxe, suivi des versements et taux des plateformes en une transaction (plateformes citées seulement ; inconnue ou supprimée : 404) |

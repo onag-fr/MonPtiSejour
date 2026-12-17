@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.4.6.0
+# MonPtiSéjour — V0.4.6.1
 
 Anciennement LCDS Host Manager. Application React / TypeScript / Vite et serveur Express (Azure Table Storage, Azurite en local) ; depuis V0.4.6.0, toutes les données sont sur le serveur, aucune dans le navigateur. Installation vide ; données fictives réservées au mode démonstration (`npm run dev:demo`). Architecture dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -342,3 +342,8 @@ Recette : RECETTE.md, section V0.4.5.0.
 - 50 versements au plus par réservation, partout.
 
 Recette : RECETTE.md, section V0.4.6.0.
+
+## V0.4.6.1 — Heure de démonstration réglable
+- En démonstration (`npm run dev:demo`), la date et l'heure se règlent de nouveau sur l'Accueil ; tout suit (situation de l'hébergement, réservations à venir, statuts, Revenus). « Réinitialiser » revient au 3 décembre 2026 à 18 h 30 ; un redémarrage aussi.
+
+Recette : RECETTE.md, section V0.4.6.1.
