@@ -34,7 +34,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.4.1.0 | Client API et gestion des conflits | 06 | Validée le 2026-12-17 |
 | 0.4.2.0 | Intégration des paramètres | 06 | Validée le 2026-12-17 |
 | 0.4.3.0 | Intégration des réservations et du calendrier | 06 | Validée le 2026-12-17 |
-| 0.4.4.0 | Intégration du tableau de bord et des revenus | 06 | Réalisée le 2026-12-17, recette en attente |
+| 0.4.4.0 | Intégration du tableau de bord et des revenus | 06 | Validée le 2026-12-17 |
 | 0.4.5.0 et 0.4.6.0 | Intégration des sauvegardes et suppression du LocalStorage métier | 06 | Planifiée |
 | 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
 | 1.0.0.0 | General Availability | — | Planifiée |
@@ -257,7 +257,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : V0.4.4.0 — Intégration du tableau de bord et des revenus
+## Lot terminé : V0.4.4.0 — Intégration du tableau de bord et des revenus
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 (« je valide ») : D1 version 0.4.4.0 ; D2 option (a), revenus lus sur le serveur en mode `api` (le serveur fait autorité) ; D3 réponses des revenus construites dans `shared` (mêmes chiffres par construction) ; D4 `incomplete` ajouté à `/revenues/platforms` ; D5 « Chargement des revenus… », chiffres précédents conservés pendant une nouvelle lecture, échec avec « Réessayer » ; D6 réponses gardées tant que les données affichées ne changent pas, relues après un enregistrement ou une modification faite ailleurs ; D7 Accueil inchangé.
 - [x] Écart signalé (D7) : l'Accueil n'affiche aucun revenu ; il se construit à partir des réservations, lues sur le serveur depuis V0.4.3.0. Aucun point d'accès supplémentaire ; vérifié par un test navigateur.
 - [x] 5ef6a92 — version 0.4.4.0.
@@ -266,7 +266,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] e1507c1 — tests navigateur des revenus en mode serveur (54 contrôles) ; robustesse du banc (attente explicite des messages, boîtes de dialogue consignées puis fermées).
 - [x] Contrôles : `npm run quality` (636 tests, couverture ≥ 90 % par fichier), `npm run test:browser` et `test:browser:api` 54/54, `npm run test:browser:server` 54/54 (axe-core sans violation), comparaison des styles en mode local : seul le numéro de version change sur 44 vues, `npm run package` vérifié. Revenus en mode serveur (Azurite local, suivi des versements activé) : synthèse calculée en 64 ms (1 000 réservations) et 273 ms (5 000) ; page Revenus affichée 215 ms et 745 ms après l'ouverture, chargement de l'application compris (QUALITE.md).
 - [x] Constat d'environnement : un build du backend produit pendant le lot contenait des modules en double (blocs `persistence` et `repository`), ce qui transformait un 412 en 500 ; reconstruit sain ; même famille d'incidents que celui de Vitest (QUALITE.md). Risque : un paquet construit dans cet état passerait le test de démarrage ; garde-fou proposé au propriétaire (contrôle des modules en double au paquet).
-- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.4.4.0).
+- [x] Recette réussie selon le propriétaire (« tout semble correct ») ; lot validé le 2026-12-17. Garde-fou contre les modules en double au paquet : proposé, en attente de décision. V0.4.5.0 (intégration des sauvegardes) : plan soumis avant implémentation.
 
 ## Lot terminé : V0.4.3.0 — Intégration des réservations et du calendrier
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 (« je valide ») : D1 version 0.4.3.0 ; D2 réservations saisies dans le navigateur en mode serveur (0.4.2) ni lues ni envoyées, laissées jusqu'à la purge de 0.4.6 (AB05) ; D3 compteur du planning ajouté à `/bootstrap` (lecture seule) pour repérer les modifications faites ailleurs ; D4 refus du serveur signalés, saisie conservée (chevauchement apparu entre-temps, réservation modifiée ou supprimée ailleurs, valeurs refusées, maintenance, session expirée puis rejeu) ; D5 création rejouée réussie si le serveur détient la même réservation ; D6 suppression déjà faite ailleurs traitée comme faite ; D7 50 versements au plus à la saisie dans les deux modes, borne de lecture de 100 conservée jusqu'en 0.4.6 ; D8 pied de page « Données enregistrées sur le serveur ».
@@ -651,5 +651,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Réalisation 0.4.3.0 | Plan et décisions D1 à D8 validés ; cinq commits, version 0.4.3.0. Réservations et calendrier sur le serveur en mode `api`, aucune donnée métier dans le navigateur, modifications faites ailleurs repérées par le compteur du planning, 50 versements au plus à la saisie ; 628 tests, 54 + 54 + 45 contrôles navigateur, styles identiques en mode local. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.3.0 | Recette conforme selon le propriétaire (« tout semble correct »). V0.4.4.0 (intégration du tableau de bord et des revenus) : plan soumis avant implémentation |
 | 2026-12-17 | Réalisation 0.4.4.0 | Plan et décisions D1 à D7 validés ; quatre commits, version 0.4.4.0. Revenus lus sur le serveur en mode `api`, réponses construites dans `shared` (mêmes chiffres par construction), Accueil inchangé (écart signalé) ; 636 tests, 54 + 54 + 54 contrôles navigateur, styles identiques en mode local. Recette et validation propriétaire en attente |
+| 2026-12-17 | Validation 0.4.4.0 | Recette conforme selon le propriétaire (« tout semble correct »). V0.4.5.0 (intégration des sauvegardes) : plan soumis avant implémentation |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
