@@ -42,6 +42,7 @@ export default defineConfig({
         'shared/src/tableStorageModel.ts',
         'frontend/src/app/paths.ts',
         'backend/src/config.ts',
+        'backend/src/demo/routes.ts',
         'backend/src/contracts.ts',
         'backend/src/problem.ts',
         'backend/src/logger.ts',

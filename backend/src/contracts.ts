@@ -411,3 +411,21 @@ export const RestoreResultSchema = z.object({
   /** Nouvelle version de la configuration. */
   version: z.number().int(),
 });
+
+// --- Heure de démonstration (V0.4.6.1, décision D2) : heure de l'hébergement (Europe/Paris).
+// Point d'accès présent seulement si le serveur a démarré avec une heure simulée.
+export const DemoClockSchema = z.strictObject({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((d) => {
+      const t = Date.parse(d + 'T00:00:00Z');
+      return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+    }, 'date inexistante')
+    .refine((d) => d >= '2000-01-01' && d <= '2100-12-31', 'année hors de 2000 à 2100'),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+});
+export const DemoClockResponseSchema = z.object({
+  propertyClock: z.object({ date: z.string(), time: z.string(), timeZone: z.string() }),
+});
+export type DemoClock = z.infer<typeof DemoClockSchema>;

@@ -11,6 +11,7 @@ describe('description OpenAPI (ADR-040)', () => {
     expect(Object.keys(doc.paths)).toEqual([
       '/health',
       '/me',
+      '/demo/clock',
       '/bootstrap',
       '/settings',
       '/settings/pricing',
@@ -65,6 +66,8 @@ describe('description OpenAPI (ADR-040)', () => {
       'BackupValidation',
       'RestoreConfirmation',
       'RestoreResult',
+      'DemoClock',
+      'DemoClockResponse',
     ]);
     // Toute modification exige If-Match (ADR-039) ; en sont dispensées la création d'une
     // réservation (identifiant fourni par le client, création rejouée refusée) et les opérations
@@ -76,6 +79,8 @@ describe('description OpenAPI (ADR-040)', () => {
       'post /backups/import',
       'post /backups/{id}/validate',
       'post /backups/{id}/restore',
+      // Heure de démonstration (V0.4.6.1) : ni stockée ni versionnée, absente hors démonstration.
+      'put /demo/clock',
     ]);
     for (const [path, item] of Object.entries(doc.paths))
       for (const [method, op] of Object.entries(

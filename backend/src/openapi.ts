@@ -9,6 +9,8 @@ import {
   BackupInfoSchema,
   BackupValidationSchema,
   RestoreConfirmationSchema,
+  DemoClockSchema,
+  DemoClockResponseSchema,
   RestoreResultSchema,
   BackupListSchema,
   BackupStatusSchema,
@@ -185,6 +187,19 @@ export function buildOpenApiDocument() {
         get: {
           summary: 'Utilisateur courant',
           responses: { '200': json('Utilisateur authentifié et autorisé', 'Me'), ...authErrors },
+        },
+      },
+      '/demo/clock': {
+        put: {
+          summary:
+            'Heure de démonstration (V0.4.6.1) : déplace l’heure simulée du serveur ; présent seulement si le serveur a démarré avec une heure simulée (jamais en production)',
+          requestBody: body('DemoClock'),
+          responses: {
+            '200': json('Heure de l’hébergement après déplacement', 'DemoClockResponse'),
+            '400': problem('Date ou heure invalide (VALIDATION_ERROR)'),
+            ...authErrors,
+            '404': problem('Heure réelle : point d’accès absent (NOT_FOUND)'),
+          },
         },
       },
       '/bootstrap': {
@@ -619,6 +634,8 @@ export function buildOpenApiDocument() {
         BackupValidation: schema(BackupValidationSchema),
         RestoreConfirmation: schema(RestoreConfirmationSchema),
         RestoreResult: schema(RestoreResultSchema),
+        DemoClock: schema(DemoClockSchema),
+        DemoClockResponse: schema(DemoClockResponseSchema),
       },
     },
     security: [{ easyAuth: [] }],

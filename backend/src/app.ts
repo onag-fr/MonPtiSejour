@@ -9,7 +9,8 @@ import manifest from '../../version.json';
 import { RestoreService, type RestoreServiceOptions } from './backups/restore';
 import { backupsRouter, RAW_BACKUP_PATHS } from './backups/routes';
 import { BackupService } from './backups/service';
-import { clockOf, type Config } from './config';
+import { type Config, createClock, type ServerClock } from './config';
+import { demoRouter } from './demo/routes';
 import { configurationRouter } from './configuration/routes';
 import { ConfigurationService } from './configuration/service';
 import type { Health, Me } from './contracts';
@@ -77,12 +78,21 @@ export type AppOptions = {
    * qu'une restauration demandée et sa reprise planifiée soient sérialisées.
    */
   services?: { backups: BackupService; restore: RestoreService; privacy: PrivacyService };
+  /** Horloge partagée avec les tâches planifiées (V0.4.6.1) ; créée d'après la configuration sinon. */
+  clock?: ServerClock;
 };
 
-export function createApp({ config, logger, persistence, routers = [], services }: AppOptions) {
+export function createApp({
+  config,
+  logger,
+  persistence,
+  routers = [],
+  services,
+  clock = createClock(config),
+}: AppOptions) {
   const app = express();
-  // Heure réelle, ou simulée en démonstration (V0.4.6.0).
-  const now = clockOf(config);
+  // Heure réelle, ou simulée en démonstration (V0.4.6.0), déplaçable (V0.4.6.1).
+  const now = clock.now;
   app.disable('x-powered-by');
   app.use(requestLogging(logger));
   app.use(securityHeaders());
@@ -155,6 +165,8 @@ export function createApp({ config, logger, persistence, routers = [], services 
     api.use(privacyRouter(privacy, persistence, logger));
     api.use(backupsRouter(backups, restore, persistence, logger));
   }
+  // Heure de démonstration (V0.4.6.1) : route absente hors heure simulée.
+  api.use(demoRouter(clock, logger));
   routers.forEach((r) => api.use(r));
   api.use(apiNotFound);
   app.use('/api/v1', api);

@@ -48,15 +48,37 @@ export type Config = {
   simulatedNow: string | null;
 };
 
+/** Horloge du serveur, partagée par tous ses services. */
+export type ServerClock = {
+  now: () => Date;
+  /**
+   * Déplace l'heure simulée (démonstration uniquement, V0.4.6.1) ; null avec l'heure réelle :
+   * aucun moyen de modifier l'heure hors démonstration.
+   */
+  set: ((instant: Date) => void) | null;
+};
+
 /**
  * Horloge du serveur : heure réelle, ou heure simulée qui part de `simulatedNow` au démarrage et
- * avance au rythme réel (horodatages distincts pour les sauvegardes successives).
+ * avance au rythme réel (horodatages distincts pour les sauvegardes successives) ; en
+ * démonstration, l'heure peut être déplacée et avance ensuite au même rythme.
  */
-export function clockOf(c: Pick<Config, 'simulatedNow'>, start = Date.now()): () => Date {
-  if (!c.simulatedNow) return () => new Date();
-  const base = Date.parse(c.simulatedNow);
-  return () => new Date(base + (Date.now() - start));
+export function createClock(c: Pick<Config, 'simulatedNow'>, start = Date.now()): ServerClock {
+  if (!c.simulatedNow) return { now: () => new Date(), set: null };
+  let base = Date.parse(c.simulatedNow);
+  let origin = start;
+  return {
+    now: () => new Date(base + (Date.now() - origin)),
+    set: (instant) => {
+      base = instant.getTime();
+      origin = Date.now();
+    },
+  };
 }
+
+/** Fonction « maintenant » de l'horloge du serveur. */
+export const clockOf = (c: Pick<Config, 'simulatedNow'>, start = Date.now()) =>
+  createClock(c, start).now;
 
 export class ConfigError extends Error {
   constructor(readonly issues: string[]) {
