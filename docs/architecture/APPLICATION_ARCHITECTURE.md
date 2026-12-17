@@ -22,7 +22,7 @@ Un seul lockfile à la racine. Pas de Nx, d'ORM, de NestJS ni de Redux. Les paqu
 
 Les limites fonctionnelles du prototype (`LIMITS`) ne sont pas modifiées lors du déplacement (0.3.1.0) ; la borne de 50 versements est propre au backend jusqu'à l'harmonisation du frontend en 0.4.3.0 (AB21).
 
-Restent dans le frontend : `backup`, `sectionExport`, `revenueExport`, `colors`, `app/`, `hooks/`, `repositories/` (LocalStorage), composants et pages.
+Restent dans le frontend : `backup`, `sectionExport`, `revenueExport`, `colors`, `app/`, `hooks/`, `repositories/` (LocalStorage ; depuis V0.4.2.0, `apiDataSource` : paramètres sur le serveur en mode `api`), `api/` (client, état du serveur, `settingsSync` : requêtes des paramètres), composants et pages.
 
 Pureté imposée par le compilateur et le lint : `shared` n'importe ni React, ni le DOM, ni Express, ni Azure, ni les modules `node:`. `shared/tsconfig.json` compile les modules sans bibliothèque DOM ni types Node ; `shared/src/runtime.d.ts` déclare seulement les API communes au navigateur et à Node 24 (`structuredClone`, `URL`, `crypto`) ; les tests sont vérifiés avec le DOM (`shared/tsconfig.test.json`). ESLint interdit dans `shared` les imports de React, Express, Azure, Node, Vite et des autres paquets, ainsi que `window`, `document`, `localStorage`, `navigator`, `location` et `process`.
 

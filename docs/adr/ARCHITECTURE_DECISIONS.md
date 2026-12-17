@@ -458,6 +458,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : intégré au client API (0.4.1.0).
 - **Amendement (décision du propriétaire du 15 décembre 2026, POC)** : le 401 est produit par le backend, Easy Auth étant en mode « anonyme autorisé » (ADR-007) ; Easy Auth en mode redirection répond 302 aux appels `/api` d'un navigateur. Configuration testée au POC : 401 RFC 9457 sur `/api`, en-têtes d'identité forgés écartés.
 - **V0.4.1.0** : client API : sur 401, une tentative silencieuse de `/.auth/refresh` puis la requête rejouée une fois ; sinon bandeau « Votre session a expiré » (décision D4) avec reconnexion dans un nouvel onglet et « Réessayer » ; saisie conservée dans la page uniquement (vérifié par les tests navigateur en mode serveur, réponses simulées). Les enregistrements eux-mêmes passent par l'API à partir de 0.4.2.
+- **V0.4.2.0** : enregistrement des paramètres refusé faute de session conservé en mémoire et rejoué par « Réessayer » une fois la session rétablie (décision D6) ; saisie conservée dans la page, rien d'écrit durablement (vérifié par les tests navigateur en mode serveur).
 - **À vérifier** : renouvellement de session réel (`/.auth/refresh`, magasin de jetons Easy Auth), sur Azure en 0.9.x.
 
 ## 5. Développement et tests

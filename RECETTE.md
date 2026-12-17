@@ -491,3 +491,17 @@ Contrôles automatiques préalables : `npm run quality` (590 tests), `npm run te
 4. Relancer `npm run dev:api`, revenir sur l'onglet puis cliquer « Réessayer » : le bandeau disparaît, la saisie est toujours là. Quitter le formulaire (« Retour », confirmer l'abandon).
 5. Arrêter les trois terminaux (Ctrl+C). La session expirée, l'accès refusé et la maintenance sont vérifiés par `npm run test:browser:server` (réponses simulées et maintenance posée dans l'émulateur) ; la redirection réelle vers la connexion Microsoft ne pourra être vérifiée que sur Azure (0.9.x).
 
+
+## V0.4.2.0 — Paramètres sur le serveur
+
+Contrôles automatiques préalables : `npm run quality` (613 tests), `npm run test:browser` et `npm run test:browser:api` (54/54 chacun), `npm run test:browser:server` (29/29 : rubriques enregistrées sur le serveur, logo, Tarification en une requête, plateformes et options, autre session, session expirée puis rejeu, maintenance, rubrique Sauvegarde, accessibilité), comparaison des styles en mode local (seul le numéro de version change sur 44 vues), `npm run package`.
+
+**Arrêter tout serveur encore ouvert** (`npm run dev`, `azurite`, `dev:api`, `dev:full`) avant `npm ci`, puis lancer `npm ci` à la racine.
+
+1. **Mode habituel, inchangé** : `npm run dev`, ouvrir http://localhost:5173 (en-tête « V0.4.2.0 », pied de page « Stockage local · Données propres à ce navigateur »). Modifier puis enregistrer un paramètre : comportement inchangé. Arrêter (Ctrl+C).
+2. **Mode serveur** : `npm run dev:full`, ouvrir http://localhost:5173. Pied de page : « Paramètres sur le serveur · Réservations propres à ce navigateur · Connecté : Utilisateur local ». Les réservations du mode habituel n'apparaissent pas (stockage distinct).
+3. **Identité visuelle** : changer le nom de l'hébergement, choisir un logo (PNG, JPEG ou WebP de 2 Mo au plus), enregistrer : « Paramètres enregistrés. » Recharger la page (F5) : nom et logo sont conservés (lus sur le serveur). Rétablir le logo par défaut, enregistrer, recharger : plus de logo.
+4. **Autres rubriques** : Configuration de l'hébergement, Horaires, Apparence, Tarification (par exemple « Suivre les versements »), Plateformes (ajouter puis supprimer une plateforme), Options (ajouter une option) : enregistrer chaque rubrique puis recharger la page, les valeurs sont conservées. Une plateforme ou une option utilisée par une réservation ne peut toujours pas être supprimée.
+5. **Autre session** : ouvrir un second navigateur (ou une fenêtre de navigation privée) sur http://localhost:5173/settings/accommodation. Dans le premier, modifier la durée minimale et enregistrer. Revenir sur le second (cliquer dans la page) : la valeur est mise à jour avec le message « Paramètres mis à jour par une autre session. » Recommencer en ayant une saisie en cours dans le second : un bandeau « modifiées ailleurs » s'affiche, et l'enregistrement est refusé sans perdre la saisie ; « Recharger » affiche les valeurs à jour.
+6. **Sauvegarde et restauration** (mode serveur) : « Sauvegarder » télécharge toujours le fichier ; la restauration est remplacée par la mention de sa disponibilité avec les sauvegardes du serveur.
+7. Arrêter `npm run dev:full` (Ctrl+C). La session expirée suivie du rejeu par « Réessayer » et la maintenance sont vérifiés par `npm run test:browser:server` (réponses simulées, maintenance posée dans l'émulateur).

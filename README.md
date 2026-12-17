@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.4.1.0
+# MonPtiSéjour — V0.4.2.0
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -309,3 +309,9 @@ Recette : RECETTE.md, section V0.3.6.0.
 
 Recette : RECETTE.md, section V0.4.1.0.
 
+
+## V0.4.2.0 — Paramètres sur le serveur
+- En utilisation habituelle (`npm run dev`, démonstration), rien ne change.
+- En mode serveur (`npm run dev:full`), les paramètres sont lus et enregistrés sur le serveur : identité visuelle et logo, hébergement, horaires, apparence, plateformes, options et tarification (enregistrée en une seule fois). Les réservations restent dans le navigateur jusqu'à la version suivante, séparées de celles du mode habituel. Une modification faite par une autre session est reprise automatiquement, ou signalée par un bandeau si une saisie est en cours. Après une session expirée, « Réessayer » termine l'enregistrement. La restauration d'une sauvegarde viendra avec les sauvegardes du serveur.
+
+Recette : RECETTE.md, section V0.4.2.0.
