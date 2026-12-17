@@ -479,3 +479,15 @@ Aucun changement visible dans l'application (seul le numéro de version change) 
    (Dans Windows PowerShell 5.1, l'accent de « anonymisé » peut s'afficher mal dans la console ; la donnée est correcte.)
 4. Arrêter les terminaux (Ctrl+C). Le dossier `.azurite/` peut être supprimé sans risque (données fictives, exclu de Git).
 
+## V0.4.1.0 — Client API et état du serveur
+
+Contrôles automatiques préalables : `npm run quality` (590 tests), `npm run test:browser` et `npm run test:browser:api` (54/54 chacun), `npm run test:browser:server` (14/14 : session expirée, maintenance, accès refusé, serveur injoignable, saisie conservée, accessibilité), comparaison des styles en mode local (aucune différence sur 44 vues), `npm run package`.
+
+**Arrêter tout serveur encore ouvert** (`npm run dev`, `azurite`, `dev:api`) avant `npm ci`, puis lancer `npm ci` à la racine.
+
+1. **Mode habituel, inchangé** : `npm run dev`, ouvrir http://localhost:5173. L'application fonctionne comme avant (en-tête « V0.4.1.0 », pied de page « Stockage local · Données propres à ce navigateur »). Créer, modifier puis supprimer une réservation fictive, enregistrer un paramètre : tout se comporte comme avant. Arrêter (Ctrl+C).
+2. **Mode serveur** : `npm run dev:full` (un seul terminal : émulateur, serveur et application), puis ouvrir http://localhost:5173. Le pied de page se termine par « Connecté : Utilisateur local », sans bandeau.
+3. Arrêter `npm run dev:full` (Ctrl+C). **Serveur injoignable**, en trois terminaux pour n'arrêter que le serveur : `npm run azurite`, `npm run dev:api`, puis `npm run dev:server --workspace=frontend` ; ouvrir http://localhost:5173/reservations/new et saisir un nom sans enregistrer. Arrêter seulement `npm run dev:api` (Ctrl+C), puis revenir sur l'onglet du navigateur (cliquer ailleurs puis dans la page) : le bandeau « Serveur injoignable » apparaît, la saisie est toujours là, la page reste utilisable.
+4. Relancer `npm run dev:api`, revenir sur l'onglet puis cliquer « Réessayer » : le bandeau disparaît, la saisie est toujours là. Quitter le formulaire (« Retour », confirmer l'abandon).
+5. Arrêter les trois terminaux (Ctrl+C). La session expirée, l'accès refusé et la maintenance sont vérifiés par `npm run test:browser:server` (réponses simulées et maintenance posée dans l'émulateur) ; la redirection réelle vers la connexion Microsoft ne pourra être vérifiée que sur Azure (0.9.x).
+

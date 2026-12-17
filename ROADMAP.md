@@ -31,7 +31,8 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.3.4.0 | Reservation Management | — | Validée le 2026-12-17 |
 | 0.3.5.0 | Revenues & Assets | — | Validée le 2026-12-17 |
 | 0.3.6.0 | Backup, Observability & Privacy | 06 | Validée le 2026-12-17 |
-| 0.4.1.0 à 0.4.6.0 | Intégration du frontend et suppression du LocalStorage métier | 06 | Planifiée |
+| 0.4.1.0 | Client API et gestion des conflits | 06 | Réalisée le 2026-12-17, recette en attente |
+| 0.4.2.0 à 0.4.6.0 | Intégration du frontend et suppression du LocalStorage métier | 06 | Planifiée |
 | 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
@@ -252,6 +253,16 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.4.1.0 — Client API et gestion des conflits
+- [x] Plan et décisions validés par le propriétaire le 2026-12-17 : D1 version 0.4.1.0 ; D2 infrastructure, couche asynchrone et bandeaux branchés sur `/me` et `/bootstrap`, données métier dans le navigateur jusqu'en 0.4.2 ; D3 réglage `VITE_DATA_SOURCE` (local par défaut, `api` pour `dev:full` et le paquet) ; D4 session expirée (renouvellement silencieux, bandeau, reconnexion dans un nouvel onglet, saisie en mémoire seulement) ; D5 modifications par l'autre propriétaire (contrôle au retour sur l'onglet et toutes les 60 s) ; D6 maintenance et serveur injoignable (bandeau non bloquant, contrôle toutes les 30 s).
+- [x] 19b3ac1 — version 0.4.1.0 (test des sauvegardes rendu indépendant de la version).
+- [x] d9307c1 — redirection des pages sans session vers la connexion (Easy Auth), `/api` toujours 401.
+- [x] 9905c9f — client `/api/v1`, source de données asynchrone, formulaires et paramètres asynchrones (saisie conservée en cas d'échec, double envoi ignoré), surveillance du serveur et bandeaux en mode `api`.
+- [x] 99ed232 — mode Vite `server`, `npm run dev:full`, paquet en mode serveur, `npm run test:browser:server`.
+- [x] Contrôles : `npm run quality` (590 tests), `npm run test:browser` et `test:browser:api` 54/54, `npm run test:browser:server` 14/14 (axe-core sans violation sur les bandeaux), comparaison des styles en mode local : aucune différence sur 44 vues, `npm run package` vérifié, `npm run dev:full` vérifié (interface, `/api` relayé, Azurite).
+- [x] Écart : la détection des modifications faites ailleurs (D5) est en place (fonctions pures testées, surveillance de la version de configuration) mais sans effet tant que les données restent dans le navigateur ; elle sera branchée sur les données en 0.4.2. Le bouton « Réessayer » du bandeau de session relance le contrôle du serveur ; le rejeu d'un enregistrement viendra avec les enregistrements sur l'API (0.4.2, 0.4.3).
+- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.4.1.0).
 
 ## Lot terminé : V0.3.6.0 — Backup, Observability & Privacy
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 (« je valide le tout ») : D1 version 0.3.6.0 ; D2 sauvegardes au format 7 complété d'une section serveur, format 8 reporté en 0.4.5.0 ; D3 règles d'anonymisation (24 mois après le départ, champs effacés ou remplacés, montants conservés) ; D4 anonymisation anticipée sur demande ; D5 exception GHSA-3v2p-hm54-8qcq maintenue jusqu'en 0.9.x ; D6 journaux acheminés vers Log Analytics par App Service en 0.9.x, sans dépendance ; D7 planification dans le processus (15 minutes, sauvegarde à 3 h).
@@ -596,5 +607,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.3.5.0 | Recette conforme selon le propriétaire (« tout est bon »). V0.3.6.0 (Backup, Observability & Privacy) : plan soumis avant implémentation |
 | 2026-12-17 | Réalisation 0.3.6.0 | Plan et décisions D1 à D7 validés ; cinq commits, version 0.3.6.0. Sauvegardes, restauration et import sous maintenance avec reprise, anonymisation à 24 mois et anticipée, option d'ingestion par Entra ; 575 tests. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.3.6.0 | Recette conforme selon le propriétaire (« tout semble correct ») ; fin du backend local. V0.4.1.0 (client API et gestion des conflits) : plan soumis avant implémentation |
+| 2026-12-17 | Réalisation 0.4.1.0 | Plan et décisions D1 à D6 validés ; cinq commits, version 0.4.1.0. Client API, couche de données asynchrone, bandeaux du serveur en mode `api`, redirection vers la connexion, `dev:full` ; 590 tests, 54 + 54 + 14 contrôles navigateur, styles identiques en mode local. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

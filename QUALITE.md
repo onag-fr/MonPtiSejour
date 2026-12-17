@@ -122,6 +122,8 @@ En place depuis V0.3.2.0 :
 npm run dev:api            # backend en développement (port 3000, identité simulée) ; npm run dev redirige /api
 npm run check              # Vitest et couverture (backend compris), types, builds, puis démarrage réel du serveur compilé (smoke)
 npm run test:browser:api   # 54 contrôles navigateur sur le frontend servi par Express (politique de sécurité du contenu)
+npm run dev:full           # V0.4.1.0 : Azurite, backend et frontend en mode serveur (VITE_DATA_SOURCE=api), Ctrl+C arrête l'ensemble
+npm run test:browser:server # V0.4.1.0 : 14 contrôles en mode serveur (Express et Azurite) : session, maintenance, accès refusé, serveur injoignable, axe-core
 npm run openapi            # met à jour backend/openapi/openapi.json (vérifié par un test)
 npm run package            # paquet ZIP dans artifacts/, extrait et démarré pour vérification
 npm run azurite            # Azurite persistant sur 127.0.0.1 : tables 10002, Blob 10000 (V0.3.5.0), données dans .azurite/

@@ -66,6 +66,8 @@ Réservations (en place depuis V0.3.4.0) :
 
 `200` lecture ou modification, `201` création, `204` suppression, `400` requête invalide, `401` session absente ou expirée (jamais de redirection sur `/api` : Easy Auth en « anonyme autorisé » et 401 produit par le backend, ADR-007 et ADR-065, décision du 15 décembre 2026, réglage en 0.4.1.0), `403` utilisateur non autorisé, `404` ressource absente, `409` conflit métier, `412` version périmée, `413` contenu trop volumineux, `428` If-Match manquant, `500` erreur inattendue, `503` maintenance ou indisponibilité.
 
+Pages de l'application (hors `/api`) sans session, en mode Easy Auth (V0.4.1.0) : redirection 302 vers `/.auth/login/aad?post_login_redirect_uri=<chemin demandé>`, chemins locaux seulement ; `/api` n'est jamais redirigé.
+
 Codes propres aux sauvegardes (V0.3.6.0) : `BACKUP_UNAVAILABLE` (503, stockage de sauvegarde indisponible, sans effet sur `/health`), `INVALID_BACKUP`, `CONFIRMATION_REQUIRED`, `RESTORE_FAILED`. `/bootstrap` porte `maintenance` et `maintenanceReason` (`restore`).
 
 Codes d'erreur de la configuration (V0.3.3.0) : `VALIDATION_ERROR` (structure du corps ; le détail ne cite que les noms des champs, jamais les valeurs), `INVALID_SETTINGS` (règle de `shared`, `validSettings`), `INVALID_IF_MATCH`, `PRECONDITION_REQUIRED` (428), `PRECONDITION_FAILED` (412), `NOT_FOUND`, `ALREADY_EXISTS`, `IN_USE`, `LIMIT_REACHED` (409), `MAINTENANCE` et `SERVICE_UNAVAILABLE` (503). La version de configuration est l'en-tête `ETag` `"<n>"` (compteur du marqueur `CONFIG_VERSION`, jamais l'ETag Azure) et le champ `version` des réponses.

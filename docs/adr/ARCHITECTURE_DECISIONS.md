@@ -146,7 +146,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : pas d'interface de gestion des comptes ; l'identité est lue uniquement dans les en-têtes injectés par la plateforme, jamais fournie par le client.
 - **Amendement (décision du propriétaire du 15 décembre 2026, POC)** : Easy Auth en mode « anonyme autorisé » (`AllowAnonymous`), `/api/v1/health` exclu. Le backend refuse toute requête `/api` sans identité autorisée (401 RFC 9457, 403 hors liste) et redirige lui-même les pages HTML vers `/.auth/login/aad` (à réaliser en 0.4.1.0, en même temps que le passage du réglage). Easy Auth n'est activé qu'avant le premier déploiement du code (aucune fenêtre où les en-têtes d'identité seraient acceptés sans plateforme).
 - **POC** : fédération par UAMI sans secret confirmée ; en-têtes `X-MS-CLIENT-PRINCIPAL-*` forgés écartés par la plateforme dans les deux modes ; mode redirection : 302 sur `/api` pour un navigateur (403 avec `X-Requested-With`), d'où l'amendement.
-- **À vérifier** : refus d'un utilisateur non affecté et MFA effective, sur le locataire des propriétaires (0.9.x).
+- **V0.4.1.0** : redirection des pages sans session vers `/.auth/login/aad` par le backend, avec retour à l'adresse demandée (chemins locaux seulement) ; `/api` toujours 401 ; fichiers statiques servis sans session (aucune donnée).
+- **À vérifier** : refus d'un utilisateur non affecté et MFA effective, sur le locataire des propriétaires (0.9.x) ; redirection réelle avec Easy Auth en « anonyme autorisé » (0.9.x).
 
 ### ADR-008 — VNet Integration et point de terminaison Storage Global · Validée (AB11, POC confirmé)
 - **Contexte** : les comptes de stockage ne doivent pas être ouverts à tous les réseaux ; le compte de sauvegarde est dans une autre région.
@@ -456,7 +457,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : pas de perte de données sans réintroduire de stockage local de données personnelles.
 - **Conséquences** : intégré au client API (0.4.1.0).
 - **Amendement (décision du propriétaire du 15 décembre 2026, POC)** : le 401 est produit par le backend, Easy Auth étant en mode « anonyme autorisé » (ADR-007) ; Easy Auth en mode redirection répond 302 aux appels `/api` d'un navigateur. Configuration testée au POC : 401 RFC 9457 sur `/api`, en-têtes d'identité forgés écartés.
-- **À vérifier** : renouvellement de session (`/.auth/refresh`, magasin de jetons), en 0.4.1.0.
+- **V0.4.1.0** : client API : sur 401, une tentative silencieuse de `/.auth/refresh` puis la requête rejouée une fois ; sinon bandeau « Votre session a expiré » (décision D4) avec reconnexion dans un nouvel onglet et « Réessayer » ; saisie conservée dans la page uniquement (vérifié par les tests navigateur en mode serveur, réponses simulées). Les enregistrements eux-mêmes passent par l'API à partir de 0.4.2.
+- **À vérifier** : renouvellement de session réel (`/.auth/refresh`, magasin de jetons Easy Auth), sur Azure en 0.9.x.
 
 ## 5. Développement et tests
 

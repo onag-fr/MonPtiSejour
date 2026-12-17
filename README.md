@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.3.6.0
+# MonPtiSéjour — V0.4.1.0
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -302,3 +302,10 @@ Recette : RECETTE.md, section V0.3.5.0.
 - Les réservations sont anonymisées 24 mois après le départ (nom, référence, notes, libellés des versements), ou plus tôt sur demande ; dates et montants sont conservés.
 
 Recette : RECETTE.md, section V0.3.6.0.
+
+## V0.4.1.0 — Client API et état du serveur
+- En utilisation habituelle (`npm run dev`, démonstration), rien ne change : les données restent dans le navigateur.
+- Nouveau mode serveur (`npm run dev:full` : émulateur, serveur et application ensemble) : le pied de page indique l'utilisateur connecté, et des bandeaux signalent une session expirée (avec reconnexion dans un nouvel onglet, sans perdre la saisie en cours), une maintenance, un accès refusé ou un serveur injoignable. Les données passeront sur le serveur à partir de la version suivante.
+
+Recette : RECETTE.md, section V0.4.1.0.
+
