@@ -9,8 +9,8 @@
     "frontend"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=frontend",
-    "dev:demo": "npm run dev:demo --workspace=frontend",
+    "dev": "node scripts/dev-full.mjs",
+    "dev:demo": "node scripts/dev-full.mjs --demo",
     "dev:api": "npm run dev --workspace=backend",
     "dev:full": "node scripts/dev-full.mjs",
     "azurite": "npm run azurite --workspace=backend",

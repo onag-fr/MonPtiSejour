@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 7,
+  "settings": {
+    "appName": "MonPtiSéjour",
+    "options": [],
+    "propertyName": "Les Chambres des Secrets",
+    "logo": "",
+    "capacity": 8,
+    "adults": 7,
+    "children": 8,
+    "babies": 7,
+    "vehicles": 5,
+    "minNights": 2,
+    "arrival": "16:00",
+    "departure": "11:00",
+    "prep": 180,
+    "primary": "#52715f",
+    "nav": "#24332c",
+    "pricing": {
+      "weekdayNightCents": 12900,
+      "weekendNightCents": 14900,
+      "cleaningCents": 7000
+    },
+    "touristTaxRules": [
+      {
+        "year": 2026,
+        "communalRateBp": 500,
+        "surchargeBp": 1000,
+        "capCents": 460
+      }
+    ],
+    "trackPayments": false,
+    "platforms": [
+      {
+        "id": "Airbnb",
+        "name": "Airbnb",
+        "color": "#ff5a5f",
+        "active": true,
+        "commissionRateBp": 1550,
+        "commissionVatBp": 2000,
+        "taxCollector": null
+      },
+      {
+        "id": "Booking",
+        "name": "Booking",
+        "color": "#003580",
+        "active": true,
+        "commissionRateBp": 1500,
+        "commissionVatBp": 2000,
+        "taxCollector": null
+      },
+      {
+        "id": "Direct",
+        "name": "Direct",
+        "color": "#52715f",
+        "active": true,
+        "commissionRateBp": 0,
+        "commissionVatBp": 0,
+        "taxCollector": "host"
+      }
+    ]
+  },
+  "bookings": [
+    {
+      "id": "1",
+      "name": "Martin",
+      "platform": "Airbnb",
+      "start": "2026-12-04",
+      "end": "2026-12-06",
+      "arrival": "16:00",
+      "departure": "12:00",
+      "adults": 3,
+      "children": 2,
+      "babies": 0,
+      "reference": "",
+      "welcome": "À définir",
+      "notes": "",
+      "vehicleCount": null,
+      "optionIds": []
+    },
+    {
+      "id": "2",
+      "name": "Dupont",
+      "platform": "Booking",
+      "start": "2026-12-06",
+      "end": "2026-12-09",
+      "arrival": "16:00",
+      "departure": "11:00",
+      "adults": 4,
+      "children": 0,
+      "babies": 0,
+      "reference": "",
+      "welcome": "À définir",
+      "notes": "",
+      "vehicleCount": null,
+      "optionIds": []
+    },
+    {
+      "id": "3",
+      "name": "Bernard",
+      "platform": "Direct",
+      "start": "2026-12-11",
+      "end": "2026-12-13",
+      "arrival": "17:00",
+      "departure": "11:00",
+      "adults": 2,
+      "children": 2,
+      "babies": 0,
+      "reference": "",
+      "welcome": "À définir",
+      "notes": "",
+      "vehicleCount": null,
+      "optionIds": []
+    },
+    {
+      "id": "4",
+      "name": "Robert",
+      "platform": "Airbnb",
+      "start": "2026-12-18",
+      "end": "2026-12-20",
+      "arrival": "16:00",
+      "departure": "11:00",
+      "adults": 2,
+      "children": 0,
+      "babies": 0,
+      "reference": "",
+      "welcome": "À définir",
+      "notes": "",
+      "vehicleCount": null,
+      "optionIds": []
+    },
+    {
+      "id": "5",
+      "name": "Thomas",
+      "platform": "Booking",
+      "start": "2026-12-23",
+      "end": "2026-12-27",
+      "arrival": "16:00",
+      "departure": "11:00",
+      "adults": 5,
+      "children": 2,
+      "babies": 0,
+      "reference": "",
+      "welcome": "À définir",
+      "notes": "",
+      "vehicleCount": null,
+      "optionIds": []
+    }
+  ]
+}
