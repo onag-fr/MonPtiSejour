@@ -28,7 +28,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.3.2.0 | Backend Foundation | 06 | Validée le 2026-12-14 |
 | 0.3.2.x | POC Azure | — | Validé le 2026-12-15 |
 | 0.3.3.0 | Data Persistence | — | Validée le 2026-12-17 |
-| 0.3.4.0 | Reservation Management | — | Démarrage autorisé le 2026-12-17, plan à valider |
+| 0.3.4.0 | Reservation Management | — | Réalisée le 2026-12-17, recette en attente |
 | 0.3.5.0 | Revenues & Assets | — | Planifiée |
 | 0.3.6.0 | Backup, Observability & Privacy | 06 | Planifiée |
 | 0.4.1.0 à 0.4.6.0 | Intégration du frontend et suppression du LocalStorage métier | 06 | Planifiée |
@@ -252,6 +252,16 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.3.4.0 — Reservation Management
+- [x] Plan et décisions validés par le propriétaire le 2026-12-17 : version 0.3.4.0, révision de chaque réservation exposée dans l'ETag (`"<n>"`), filtre par période jour de départ compris (`start <= to` et `end >= from`), réponses sans montants calculés (calculs financiers servis par l'API en V0.3.5.0).
+- [x] 5914f7a — version 0.3.4.0 (lockfile : versions des paquets seules, OpenAPI régénérée).
+- [x] da48ced — suppression conditionnelle dans les transactions du stockage. **Constat** : `submitTransaction` d'`@azure/data-tables` 13.3.2 ignore l'ETag d'une suppression (suppression toujours inconditionnelle, observé sur Azurite) ; sur Azure, la suppression est un remplacement conditionnel par une pierre tombale sans donnée, atomique avec le marqueur, suivi de la suppression physique ; pierre tombale résiduelle ignorée par les lectures.
+- [x] c0bdf97, 27a2510 — `shared` : `saveIssues` (motifs de refus nommés, `canSave` inchangée) ; `bookingErrors` et `pickBooking` exportés.
+- [x] a1ee506 — module des réservations : points d'accès, filtres, révisions et If-Match, validation par `shared` (AUD-14 compris), 409 `OVERLAP` sans nom, 50 versements au plus, avertissement de temps de préparation, transaction avec `SCHEDULE_VERSION` et trois tentatives, maintenance, seconde moitié du mécanisme AB19, traçabilité, OpenAPI. Parité financière des réservations réelles Airbnb (201,54 €) et Booking (3,91 € ; 251,51 €) après enregistrement.
+- [x] 6a54e4f — concurrence entre deux processus sur Azurite : chevauchements simultanés (une seule création acceptée) et suppression de plateforme pendant une création (aucune référence orpheline ; dans les cinq tours, la création a précédé la suppression : la remise à Désactivée n'est vérifiée qu'en test unitaire).
+- [x] Contrôles : `npm run quality` (490 tests, couverture ≥ 90 % par fichier, serveur compilé démarré, 19 contrôles de concurrence). Frontend inchangé.
+- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.3.4.0).
 
 ## Lot terminé : V0.3.3.0 — Data Persistence
 - [x] Plan et décisions validés par le propriétaire le 2026-12-15 : D1 Azurite par npm (option a, exception documentée), D2 limites hors éléments supprimés (50 plateformes, 100 options, 500 éléments stockés, nom réutilisable), D3 version exposée par un compteur (ETag `"<n>"`), D4 initialisation au démarrage, D5 `npm run azurite` et `dev:api` sur Azurite (préfixe `dev`), D6 version 0.3.3.0.
@@ -559,5 +569,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-15 | Validation 0.3.2.x | POC Azure validé par le propriétaire. V0.3.3.0 (Data Persistence) à démarrer sur accord explicite, plan soumis avant implémentation |
 | 2026-12-15 | Réalisation 0.3.3.0 | Plan et décisions D1 à D6 validés ; Azurite ajouté (exception documentée, télémétrie désactivée) ; persistance de la configuration, contrôle de concurrence, suppression logique, test à deux processus ; 433 tests. Incident : 6f1e01f publié malgré un contrôle en échec, corrigé par 7dec055. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.3.3.0 | Recette conforme selon le propriétaire. V0.3.4.0 (Reservation Management) : plan soumis avant implémentation |
+| 2026-12-17 | Réalisation 0.3.4.0 | Plan et décisions validés ; six commits, version 0.3.4.0. Gestion des réservations côté serveur, suppression conditionnelle contournant une limite du SDK Azure, concurrence vérifiée entre deux processus ; 490 tests. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

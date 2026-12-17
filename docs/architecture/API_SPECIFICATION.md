@@ -23,8 +23,8 @@ Mise à jour : 15 décembre 2026 (V0.3.3.0 : points d'accès de la configuration
 | PUT, DELETE | `/platforms/:id` | PUT : nom, couleur, état actif et URL de gestion (absente : retirée), hors taux (rubrique Tarification). Suppression refusée (409 `IN_USE`) si la plateforme est utilisée ; une suppression autorisée est logique (état Supprimée, AB19, ADR-067) ; la désactivation reste possible |
 | POST | `/options` | Création |
 | PUT, DELETE | `/options/:id` | Suppression refusée (409) si l'option est utilisée ; suppression logique sinon (AB19) |
-| GET | `/reservations` | Filtres `status` (statut calculé : `upcoming`, `current`, `past`), `from` et `to` (séjours qui chevauchent la période, bornes à préciser dans l'OpenAPI), `platformId` |
-| POST | `/reservations` | Création ; UUID fourni par le client (idempotence) |
+| GET | `/reservations` | Filtres `status` (statut calculé à l'heure de l'hébergement : `upcoming`, `current`, `past`), `from` et `to` (séjour touchant au moins un jour de la période, jour de départ compris : `start <= to` et `end >= from`, décision du 17 décembre 2026), `platformId` ; 400 `INVALID_QUERY` pour un filtre inconnu ou invalide |
+| POST | `/reservations` | Création ; UUID fourni par le client, sans If-Match ; création rejouée : 409 `ALREADY_EXISTS` |
 | GET, PUT, DELETE | `/reservations/:id` | PUT : réservation complète, tarification et versements compris ; DELETE : suppression définitive confirmée par l'interface, qui signale les versements (AB02, B8) |
 | GET | `/revenues/summary`, `/revenues/monthly`, `/revenues/platforms`, `/revenues/details` | Paramètres `year`, `platformId`, `mode` (`activity` ou `collections`) ; calcul par les fonctions partagées (AB07) |
 | GET, PUT, DELETE | `/assets/logo` | PNG, JPEG ou WebP, 2 Mo au plus |
@@ -52,7 +52,14 @@ Le client génère l'identifiant (`newId()`, UUID v4). Une création rejouée av
 
 ## Avertissements non bloquants
 
-Les règles métier non bloquantes (temps de préparation insuffisant, avertissements d'import, règles historiques d'AUD-14) sont renvoyées dans un champ `warnings` (`code`, message) des réponses 200 et 201, ou par `/backups/validate` avant confirmation. Les invariants bloquants produisent `400`, les chevauchements `409` avec `conflicts`.
+Les règles métier non bloquantes sont renvoyées dans un champ `warnings` des réponses 200 et 201, ou par `/backups/validate` avant confirmation. Les invariants bloquants produisent `400`, les chevauchements `409` avec `conflicts`.
+
+Réservations (en place depuis V0.3.4.0) :
+
+- Réponses : `{ version, reservation, warnings }` (`version` = révision, aussi dans l'ETag `"<n>"`) ; liste : `{ reservations: [{ version, reservation }] }`. Les montants restent calculés par l'interface avec `shared` (décision du 17 décembre 2026 ; calculs financiers servis par l'API en V0.3.5.0).
+- Avertissement `PREPARATION_TIME` (`reservationId`, `minutes`) : rotation le même jour plus courte que le temps de préparation.
+- `400 INVALID_RESERVATION` avec `issues` : `structure` (invariant technique, détail dans `detail`), `dates`, `guests`, `name`, `platform`, `options`, `vehicles` (règles de `shared`, AUD-14 compris) ; `400 RESERVATION_TOO_LARGE` ; `409 OVERLAP` avec `conflicts` (dates, heures et identifiants, jamais de nom) ; `409 CONCURRENT_MODIFICATION` après trois conflits successifs entre processus.
+- Une plateforme ou une option désactivée ou supprimée ne peut pas être choisie ; une réservation qui en référence déjà une reste modifiable.
 
 ## Codes de réponse
 

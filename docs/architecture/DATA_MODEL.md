@@ -40,7 +40,7 @@ Taille : l'entité `SETTINGS` reste très en dessous des limites (50 règles de 
 
 | RowKey | Contenu |
 |---|---|
-| `RESERVATION_<id>` | Une réservation complète : séjour, voyageurs, véhicules, options (`optionIdsJson`), référence, accueil, notes, tarification et instantané financier (propriétés `pricing_*`, règles de taxe en `pricing_taxRulesJson`), versements (`paymentsJson`). |
+| `RESERVATION_<id>` | Une réservation complète (V0.3.4.0) : propriétés plates `name`, `platform`, `start`, `end`, `arrival`, `departure`, `adults`, `children`, `babies`, `reference`, `welcome`, `notes`, `vehicleCount` (absente si inconnue) ; `optionIdsJson`, `pricingJson` (tarification et instantané financier, règles de taxe comprises) et `paymentsJson` en JSON (aller-retour exact, sans ambiguïté entre valeur nulle et absente ; écart assumé avec les propriétés `pricing_*` envisagées au départ) ; `revision` (exposée dans l'ETag `"<n>"`), `schemaVersion` (8), `createdAt`, `updatedAt`. Champs inconnus supprimés avant écriture (`pickBooking`, AUD-01). |
 | `SCHEDULE_VERSION` | Marqueur de version du planning (ADR-018), exclu des listes. |
 
 Les noms des champs reprennent ceux du type `Booking` actuel (par exemple `platform` pour l'identifiant de plateforme), afin de réutiliser validations, calculs et tests.
@@ -73,7 +73,7 @@ Les noms des champs reprennent ceux du type `Booking` actuel (par exemple `platf
 
 Garanties validées le 14 décembre 2026 : refus des versions obsolètes, aucun écrasement silencieux, atomicité de la configuration, intégrité du planning, respect de la maintenance, cohérence suffisante entre les deux tables. Les mécanismes détaillés sont définis dans les lots d'implémentation, sans mécanisme distribué complexe non validé.
 
-- **Planning** : toute création, modification ou suppression de réservation est une transaction de la partition `PLANNING`. Elle contient l'opération sur la réservation (avec If-Match sur son ETag, sauf création) et la mise à jour conditionnelle de `SCHEDULE_VERSION`.
+- **Planning** (en place depuis V0.3.4.0) : toute création, modification ou suppression de réservation est une transaction de la partition `PLANNING`. Sur Azure, la suppression est un remplacement conditionnel par une pierre tombale sans donnée, atomique avec le marqueur, suivi de la suppression physique (`submitTransaction` d'`@azure/data-tables` 13.3.2 ignore l'ETag d'une suppression) ; une pierre tombale résiduelle est ignorée par les lectures. Elle contient l'opération sur la réservation (avec If-Match sur son ETag, sauf création) et la mise à jour conditionnelle de `SCHEDULE_VERSION`.
   1. Lire le marqueur.
   2. Lire toutes les réservations et vérifier les chevauchements (dates et heures), les invariants et les avertissements.
   3. Écrire la transaction.

@@ -393,3 +393,29 @@ Aucun changement visible dans l'application (seul le numéro de version change) 
 3. **Serveur** : dans un troisième terminal, `npm run dev:api` ; ouvrir http://localhost:3000/api/v1/health : `{"status":"ok"}`, puis http://localhost:3000/api/v1/bootstrap : paramètres initiaux, plateformes Airbnb, Booking et Direct, version 1, date et heure de l'hébergement.
 4. **Persistance** : arrêter puis relancer `npm run dev:api` ; le bootstrap renvoie toujours la version 1, sans doublon. Les modifications par l'API se vérifient avec un outil HTTP (en-têtes `If-Match`, `Origin` et `x-monptisejour-request`, voir `backend/openapi/openapi.json`) ; l'interface les utilisera en V0.4.x.
 5. Arrêter les terminaux (Ctrl+C). Le dossier `.azurite/` peut être supprimé sans risque (données fictives, exclu de Git).
+
+## V0.3.4.0 — Gestion des réservations côté serveur
+
+Aucun changement visible dans l'application (seul le numéro de version change) ; le serveur n'est pas encore utilisé par l'interface. Contrôles automatiques préalables : `npm run quality` (490 tests, dont les règles de `shared` appliquées par le serveur, les révisions, les chevauchements et la parité financière des deux réservations réelles ; 19 contrôles de concurrence entre deux processus sur Azurite).
+
+**Arrêter tout `npm run dev` en cours**, puis lancer `npm ci` à la racine.
+
+1. **Application** : `npm run dev` ; l'application est inchangée, l'en-tête affiche « V0.3.4.0 ».
+2. **Serveur** : dans un deuxième terminal `npm run azurite`, puis dans un troisième `npm run dev:api`.
+3. **Réservations par l'API** : dans une fenêtre PowerShell (données fictives) :
+
+   ```powershell
+   $api = 'http://localhost:3000/api/v1/reservations'
+   $h = @{ Origin = 'http://localhost:3000'; 'x-monptisejour-request' = '1' }
+   $r = @{ id = [guid]::NewGuid().ToString(); name = 'Voyageur fictif'; platform = 'Airbnb'; start = '2027-03-01'; end = '2027-03-04'; arrival = '16:00'; departure = '11:00'; adults = 2; children = 0; babies = 0; reference = ''; welcome = ''; notes = '' }
+   (Invoke-RestMethod -Method Post -Uri $api -Headers $h -ContentType 'application/json' -Body ($r | ConvertTo-Json)).version   # 1
+   (Invoke-RestMethod $api).reservations.Count                                                                                  # 1
+   $r2 = $r.Clone(); $r2.id = [guid]::NewGuid().ToString(); $r2.start = '2027-03-02'
+   try { Invoke-RestMethod -Method Post -Uri $api -Headers $h -ContentType 'application/json' -Body ($r2 | ConvertTo-Json) } catch { $_.ErrorDetails.Message }   # "code":"OVERLAP"
+   Invoke-RestMethod -Method Delete -Uri "$api/$($r.id)" -Headers ($h + @{ 'If-Match' = '"1"' })
+   (Invoke-RestMethod $api).reservations.Count                                                                                  # 0
+   ```
+
+   Résultats attendus : version 1, une réservation, refus du chevauchement (`OVERLAP`), puis aucune réservation après la suppression.
+4. Arrêter les terminaux (Ctrl+C). Le dossier `.azurite/` peut être supprimé sans risque (données fictives, exclu de Git).
+

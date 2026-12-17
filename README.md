@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.3.2.0
+# MonPtiSéjour — V0.3.4.0
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -281,3 +281,11 @@ Recette : RECETTE.md, section V0.3.2.0.
 - `npm run azurite` lance l'émulateur local (données fictives dans `.azurite/`) ; `npm run dev:api` s'y connecte.
 
 Recette : RECETTE.md, section V0.3.3.0.
+
+## V0.3.4.0 — Gestion des réservations (backend)
+- Aucun changement dans l'application : elle fonctionne toujours avec le stockage du navigateur ; seul le numéro de version change.
+- Le serveur gère désormais les réservations : liste filtrée (statut, période, plateforme), création, consultation, modification et suppression définitive, avec les mêmes règles que l'interface (durée minimale, capacité, chevauchements, réservations historiques), un avertissement de temps de préparation et une protection contre les modifications simultanées (y compris entre deux serveurs).
+- L'interface utilisera ces fonctions en V0.4.x.
+
+Recette : RECETTE.md, section V0.3.4.0.
+

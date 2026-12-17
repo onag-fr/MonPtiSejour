@@ -370,11 +370,11 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : aucune référence ne peut pointer vers un élément physiquement absent.
 - **Conséquences** :
   - La suppression logique **ne suffit pas seule** contre la création concurrente d'une réservation référençant un élément en cours de suppression : un mécanisme complémentaire est défini et testé dans les lots 0.3.3.0 et 0.3.4.0.
-  - Piste à confirmer, sans verrou distribué : double vérification après écriture. Après une suppression logique, le backend relit le planning ; après la création ou la modification d'une réservation, il relit l'état des éléments référencés. Si l'un des deux constate une référence vers un élément supprimé, l'élément repasse à l'état Désactivée.
+  - Mécanisme en place (V0.3.3.0 et V0.3.4.0), sans verrou distribué : double vérification après écriture. Après une suppression logique, le backend relit le planning ; après la création ou la modification d'une réservation, il relit l'état des éléments référencés. Si l'un des deux constate une référence vers un élément supprimé, l'élément repasse à l'état Désactivée.
   - Les éléments supprimés figurent dans les sauvegardes. Leur prise en compte dans les limites (50 plateformes, 100 options) est à préciser en 0.3.3.0.
   - Le prototype actuel (suppression physique dans le LocalStorage) est inchangé jusqu'à la phase 0.4.x.
 - **Réalisation (V0.3.3.0)** : propriété `state` (`active`, `disabled`, `deleted`) des entités ; éléments supprimés jamais renvoyés, identifiant non réutilisable, nom de nouveau disponible ; limites de 50 plateformes et 100 options hors éléments supprimés, 500 éléments stockés au plus par type (décision D2 du 15 décembre 2026). Première moitié du mécanisme complémentaire : relecture du planning après la suppression, remise à l'état Désactivée et 409 `IN_USE` en cas de référence (testée, y compris à deux processus pour le refus d'une suppression).
-- **À vérifier** : seconde moitié du mécanisme (relecture des éléments référencés après l'écriture d'une réservation) et test de concurrence correspondant (0.3.4.0).
+- **À vérifier** : rien. Seconde moitié en place en V0.3.4.0, testée unitairement (suppression simulée pendant l'écriture) et entre deux processus sur Azurite (`npm run concurrency`, cinq tours sans réservation référençant une plateforme supprimée ; dans ces tours, la création a toujours précédé la suppression).
 
 ### ADR-068 — Entité SYSTEM (état technique durable) · Validée (AB20)
 - **Contexte** : le mode maintenance persistant (AB08), la version du schéma et l'état d'une restauration doivent être stockés de façon durable.
@@ -425,8 +425,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Contexte** : contrôle optimiste de concurrence.
 - **Décision** : If-Match obligatoire sur toute modification ou suppression (428 si absent, 412 si périmé, 409 pour un conflit métier). La version de la configuration (ETag global de `CONFIG_VERSION`) protège les modifications des paramètres, plateformes et options ; l'ETag de l'entité protège chaque réservation ; `SCHEDULE_VERSION` et `SYSTEM` sont des contrôles internes au serveur, jamais fournis par le client (modèle complet dans ADR-018). Pas de joker `*`.
 - **Justification** : une configuration modifiée rarement mais en plusieurs entités ; des réservations indépendantes.
-- **Conséquences** : les ETags sont opaques pour le client ; le serveur préserve l'ETag du client lors de ses nouvelles tentatives.
-- **À vérifier** : correspondance entre ETag HTTP et ETag Azure (0.3.3.0).
+- **Conséquences** : les ETags sont opaques pour le client ; le serveur préserve l'ETag du client lors de ses nouvelles tentatives. Mise en œuvre : compteurs exposés en `"<n>"`, jamais l'ETag Azure (version de la configuration en V0.3.3.0, décision D3 ; révision de chaque réservation en V0.3.4.0, décision du 17 décembre 2026). La création d'une réservation n'exige pas If-Match (identifiant fourni par le client, création rejouée : 409).
+- **À vérifier** : —
 
 ### ADR-040 — OpenAPI 3.1 · Amendée (précision)
 - **Contexte** : contrat entre frontend et backend.
