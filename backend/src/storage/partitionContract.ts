@@ -111,5 +111,35 @@ export function describePartitionContract(name: string, create: () => Promise<Pa
       await p.transact([{ kind: 'create', rowKey: 'T', properties: { t: 'é'.repeat(32_000) } }]);
       expect(((await p.get('T'))!.properties.t as string).length).toBe(32_000);
     });
+
+    it('suppression conditionnelle (V0.3.4.0) : atomique avec le marqueur, 412 si périmée', async () => {
+      const p = await create();
+      await p.ensureTable();
+      await p.transact([
+        { kind: 'create', rowKey: 'R', properties: { v: 1 } },
+        { kind: 'create', rowKey: 'MARQUEUR', properties: { version: 1 } },
+      ]);
+      const r = (await p.get('R'))!;
+      const marker = (await p.get('MARQUEUR'))!;
+      // ETag périmé : rien n'est supprimé, le marqueur n'est pas modifié.
+      await p.transact([{ kind: 'replace', rowKey: 'R', properties: { v: 2 }, etag: r.etag }]);
+      await expect(
+        p.transact([
+          { kind: 'delete', rowKey: 'R', etag: r.etag },
+          { kind: 'replace', rowKey: 'MARQUEUR', properties: { version: 2 }, etag: marker.etag },
+        ]),
+      ).rejects.toEqual(new StorageConflictError('precondition'));
+      expect((await p.get('MARQUEUR'))!.properties).toEqual({ version: 1 });
+      const current = (await p.get('R'))!;
+      await p.transact([
+        { kind: 'delete', rowKey: 'R', etag: current.etag },
+        { kind: 'replace', rowKey: 'MARQUEUR', properties: { version: 2 }, etag: marker.etag },
+      ]);
+      expect(await p.get('R')).toBeNull();
+      expect((await p.get('MARQUEUR'))!.properties).toEqual({ version: 2 });
+      await expect(
+        p.transact([{ kind: 'delete', rowKey: 'R', etag: current.etag }]),
+      ).rejects.toEqual(new StorageConflictError('not-found'));
+    });
   });
 }

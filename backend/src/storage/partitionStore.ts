@@ -5,7 +5,8 @@
  *
  * Une transaction porte sur une seule partition (contrainte du service), 100 opérations au plus,
  * et réussit ou échoue en bloc. Une opération `replace` conditionnée par un ETag échoue si l'entité
- * a changé (412) ; une opération `create` échoue si l'entité existe (409).
+ * a changé (412) ; une opération `create` échoue si l'entité existe (409) ; une opération `delete`
+ * (V0.3.4.0) est toujours conditionnée par l'ETag lu (412 si périmé, entité absente : not-found).
  */
 import { entityErrors, TABLE_LIMITS } from '@monptisejour/shared/tableStorageModel';
 
@@ -20,7 +21,8 @@ export type StoredEntity = {
 
 export type TransactionOperation =
   | { kind: 'create'; rowKey: string; properties: EntityProperties }
-  | { kind: 'replace'; rowKey: string; properties: EntityProperties; etag?: string };
+  | { kind: 'replace'; rowKey: string; properties: EntityProperties; etag?: string }
+  | { kind: 'delete'; rowKey: string; etag: string };
 
 /** Nombre maximal d'opérations d'une transaction (contrainte du service). */
 export const MAX_TRANSACTION_OPERATIONS = 100;
@@ -70,7 +72,7 @@ export function checkTransaction(partitionKey: string, operations: TransactionOp
       ...entityErrors({
         PartitionKey: partitionKey,
         RowKey: op.rowKey,
-        ...definedProperties(op.properties),
+        ...(op.kind === 'delete' ? {} : definedProperties(op.properties)),
       }).map((e) => `${op.rowKey} : ${e}`),
     );
   if (issues.length) throw new EntityValidationError(issues);

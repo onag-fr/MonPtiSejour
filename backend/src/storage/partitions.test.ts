@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { azuriteStorage } from '../testing/azurite';
-import { AzurePartition, createTableClient } from './azurePartition';
+import { AzurePartition, createTableClient, TOMBSTONE } from './azurePartition';
 import { MemoryPartition } from './memoryPartition';
 import { Mutex } from './mutex';
 import { describePartitionContract } from './partitionContract';
@@ -18,6 +18,21 @@ describePartitionContract('Azure Table Storage (Azurite)', async () => {
 });
 afterAll(async () => {
   for (const c of cleanups) await c();
+});
+
+describe('pierre tombale résiduelle (Azurite, V0.3.4.0)', () => {
+  it('ignorée par les lectures, sans donnée', async () => {
+    const { storage, cleanup } = await azuriteStorage(['Tombe']);
+    cleanups.push(cleanup);
+    const client = createTableClient(storage, 'Tombe');
+    const p = new AzurePartition(client, 'P');
+    await p.ensureTable();
+    await p.transact([{ kind: 'create', rowKey: 'VIVANT', properties: { v: 1 } }]);
+    // Arrêt simulé entre les deux étapes : pierre tombale laissée en place.
+    await client.createEntity({ partitionKey: 'P', rowKey: 'MORT', [TOMBSTONE]: true });
+    expect(await p.get('MORT')).toBeNull();
+    expect((await p.list()).map((e) => e.rowKey)).toEqual(['VIVANT']);
+  });
 });
 
 describe('client de table Azure (production)', () => {

@@ -34,16 +34,18 @@ export class MemoryPartition implements PartitionStore {
     for (const op of operations) {
       const current = this.rows.get(op.rowKey);
       if (op.kind === 'create' && current) throw new StorageConflictError('exists');
-      if (op.kind === 'replace' && op.etag !== undefined) {
+      if (op.kind !== 'create' && op.etag !== undefined) {
         if (!current) throw new StorageConflictError('not-found');
         if (current.etag !== op.etag) throw new StorageConflictError('precondition');
       }
     }
     for (const op of operations)
-      this.rows.set(op.rowKey, {
-        rowKey: op.rowKey,
-        etag: `W/"memoire-${++this.counter}"`,
-        properties: definedProperties(op.properties),
-      });
+      if (op.kind === 'delete') this.rows.delete(op.rowKey);
+      else
+        this.rows.set(op.rowKey, {
+          rowKey: op.rowKey,
+          etag: `W/"memoire-${++this.counter}"`,
+          properties: definedProperties(op.properties),
+        });
   }
 }
