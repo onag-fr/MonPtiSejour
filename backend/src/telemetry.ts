@@ -7,10 +7,19 @@
  * envoyés. Ce filtrage neutralise aussi l'avis GHSA-3v2p-hm54-8qcq (instrumentation-http < 0.222.0
  * enregistre `url.query` des requêtes entrantes), non corrigeable par mise à jour tant que la
  * distribution 1.21.0 impose la plage 0.221.x (exception documentée, décision du propriétaire du
- * 14 décembre 2026, à réexaminer au plus tard en V0.3.6.0).
+ * 14 décembre 2026 ; réexaminée en V0.3.6.0 : aucune version corrigée de la distribution, exception
+ * maintenue jusqu'en 0.9.x, décision D5 du 17 décembre 2026).
+ *
+ * Authentification Entra de l'ingestion (ADR-045, V0.3.6.0) : avec
+ * APPLICATIONINSIGHTS_AUTHENTICATION=entra, l'envoi s'authentifie par l'identité managée
+ * AZURE_CLIENT_ID au lieu de la clé de la chaîne de connexion (vérification sur Azure en 0.9.x).
  */
+import { ManagedIdentityCredential, type TokenCredential } from '@azure/identity';
 import { Server, type ClientRequest, type IncomingMessage } from 'node:http';
 import { createRequire } from 'node:module';
+import { ConfigError } from './config';
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Partie d'un span utilisée par le filtrage. */
 export type AttributeSink = { setAttribute(key: string, value: string): unknown };
@@ -39,15 +48,36 @@ type AzureMonitorModule = {
 };
 
 /** Options de la distribution : échantillonnage désactivé (AB09), métriques en direct inactives. */
-export function telemetryOptions(connectionString: string) {
+export function telemetryOptions(connectionString: string, credential?: TokenCredential) {
   return {
-    azureMonitorExporterOptions: { connectionString },
+    azureMonitorExporterOptions: { connectionString, ...(credential ? { credential } : {}) },
     samplingRatio: 1,
     enableLiveMetrics: false,
     instrumentationOptions: {
       http: { enabled: true, requestHook: redactIncomingRequest },
     },
   };
+}
+
+/**
+ * Identité de l'ingestion : aucune (clé de la chaîne de connexion) sans réglage ; identité managée
+ * avec APPLICATIONINSIGHTS_AUTHENTICATION=entra ; configuration incohérente refusée au démarrage.
+ */
+export function ingestionCredential(
+  env: Record<string, string | undefined>,
+  create: (clientId: string) => TokenCredential = (clientId) =>
+    new ManagedIdentityCredential({ clientId }),
+): TokenCredential | undefined {
+  const mode = env.APPLICATIONINSIGHTS_AUTHENTICATION?.trim().toLowerCase();
+  if (!mode) return undefined;
+  if (mode !== 'entra')
+    throw new ConfigError([
+      'APPLICATIONINSIGHTS_AUTHENTICATION : seule la valeur « entra » est admise',
+    ]);
+  const clientId = env.AZURE_CLIENT_ID?.trim() ?? '';
+  if (!GUID.test(clientId))
+    throw new ConfigError(['AZURE_CLIENT_ID doit être le GUID de l’identité managée de données']);
+  return create(clientId);
 }
 
 /**
@@ -63,11 +93,13 @@ export async function startTelemetry(
   env: Record<string, string | undefined>,
   load: () => Promise<AzureMonitorModule> = () => import('@azure/monitor-opentelemetry'),
   requireModule: (id: string) => unknown = createRequire(import.meta.url),
+  createCredential?: (clientId: string) => TokenCredential,
 ): Promise<boolean> {
   const connectionString = env.APPLICATIONINSIGHTS_CONNECTION_STRING?.trim();
   if (!connectionString) return false;
+  const credential = ingestionCredential(env, createCredential);
   const { useAzureMonitor } = await load();
-  useAzureMonitor(telemetryOptions(connectionString));
+  useAzureMonitor(telemetryOptions(connectionString, credential));
   requireModule('node:http');
   requireModule('node:https');
   return true;

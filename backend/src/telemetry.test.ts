@@ -1,6 +1,8 @@
 import type { ClientRequest, IncomingMessage } from 'node:http';
 import { describe, expect, it, vi } from 'vitest';
+import { ConfigError } from './config';
 import {
+  ingestionCredential,
   isHttpInstrumented,
   redactIncomingRequest,
   startTelemetry,
@@ -96,6 +98,36 @@ describe('démarrage de la télémétrie (ADR-045)', () => {
     const options = useAzureMonitor.mock.calls[0][0];
     expect(options.samplingRatio).toBe(1);
     expect(options.instrumentationOptions.http.requestHook).toBe(redactIncomingRequest);
+  });
+
+  it('ingestion authentifiée par Entra (identité managée), réglage incohérent refusé', async () => {
+    const UAMI = '99999999-8888-4777-8666-555555555555';
+    const credential = { getToken: async () => null };
+    const create = vi.fn(() => credential);
+    const useAzureMonitor = vi.fn();
+    const env = {
+      APPLICATIONINSIGHTS_CONNECTION_STRING: 'InstrumentationKey=e',
+      APPLICATIONINSIGHTS_AUTHENTICATION: ' Entra ',
+      AZURE_CLIENT_ID: UAMI,
+    };
+    expect(await startTelemetry(env, async () => ({ useAzureMonitor }), vi.fn(), create)).toBe(
+      true,
+    );
+    expect(create).toHaveBeenCalledWith(UAMI);
+    expect(useAzureMonitor.mock.calls[0][0].azureMonitorExporterOptions).toEqual({
+      connectionString: 'InstrumentationKey=e',
+      credential,
+    });
+    expect(() => ingestionCredential({ APPLICATIONINSIGHTS_AUTHENTICATION: 'clé' })).toThrow(
+      ConfigError,
+    );
+    expect(() => ingestionCredential({ APPLICATIONINSIGHTS_AUTHENTICATION: 'entra' })).toThrow(
+      /AZURE_CLIENT_ID/,
+    );
+    expect(ingestionCredential({})).toBeUndefined();
+    expect(
+      ingestionCredential({ APPLICATIONINSIGHTS_AUTHENTICATION: 'entra', AZURE_CLIENT_ID: UAMI }),
+    ).toBeDefined();
   });
 
   it('chargeur par défaut : distribution Azure Monitor', async () => {
