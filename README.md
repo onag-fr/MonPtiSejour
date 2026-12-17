@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.3.4.0
+# MonPtiSéjour — V0.3.5.0
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -288,4 +288,11 @@ Recette : RECETTE.md, section V0.3.3.0.
 - L'interface utilisera ces fonctions en V0.4.x.
 
 Recette : RECETTE.md, section V0.3.4.0.
+
+## V0.3.5.0 — Revenus et logo (backend)
+- Aucun changement dans l'application : elle fonctionne toujours avec le stockage du navigateur ; seul le numéro de version change.
+- Le serveur calcule les revenus (synthèse, mois, détail toutes années, comparaison des plateformes) avec exactement les mêmes calculs que la page Revenus, et conserve le logo de l'hébergement (PNG, JPEG ou WebP de 2 Mo au plus).
+- `npm run azurite` lance désormais aussi le stockage de fichiers de l'émulateur (Blob).
+
+Recette : RECETTE.md, section V0.3.5.0.
 

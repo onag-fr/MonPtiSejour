@@ -29,7 +29,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.3.2.x | POC Azure | — | Validé le 2026-12-15 |
 | 0.3.3.0 | Data Persistence | — | Validée le 2026-12-17 |
 | 0.3.4.0 | Reservation Management | — | Validée le 2026-12-17 |
-| 0.3.5.0 | Revenues & Assets | — | Démarrage autorisé le 2026-12-17, plan à valider |
+| 0.3.5.0 | Revenues & Assets | — | Réalisée le 2026-12-17, recette en attente |
 | 0.3.6.0 | Backup, Observability & Privacy | 06 | Planifiée |
 | 0.4.1.0 à 0.4.6.0 | Intégration du frontend et suppression du LocalStorage métier | 06 | Planifiée |
 | 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
@@ -252,6 +252,14 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.3.5.0 — Revenues & Assets
+- [x] Plan et décisions validés par le propriétaire le 2026-12-17 : version 0.3.5.0 ; quatre points d'accès (synthèse, mois, détail, plateformes) ; suivi des versements désactivé : champs d'encaissement absents et mode Encaissements refusé (409) ; nom unique par logo et propriété interne `logoBlob`.
+- [x] bb3a567 — version 0.3.5.0.
+- [x] c1fb5f6 — service Blob d'Azurite (point d'entrée complet : tables, Blob, files d'attente ouvertes sans usage) ; instance antérieure sans Blob signalée.
+- [x] 3cc0081 — revenus servis par l'API (fonctions de `shared` appelées telles quelles) et logo dans Blob Storage (format vérifié sur le contenu, version de configuration, cohérence en cas d'échec) ; conteneur `assets` créé par l'initialisation.
+- [x] Contrôles : `npm run quality` (519 tests, couverture ≥ 90 % par fichier, serveur compilé et concurrence sur Azurite), parité exacte avec `shared` (réservations réelles, versements, remboursement, réservation non tarifée, plateforme supprimée), contrat Blob contre Azurite, `npm run package` vérifié, recette exécutée contre le serveur local. Frontend inchangé.
+- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.3.5.0).
 
 ## Lot terminé : V0.3.4.0 — Reservation Management
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 : version 0.3.4.0, révision de chaque réservation exposée dans l'ETag (`"<n>"`), filtre par période jour de départ compris (`start <= to` et `end >= from`), réponses sans montants calculés (calculs financiers servis par l'API en V0.3.5.0).
@@ -571,5 +579,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.3.3.0 | Recette conforme selon le propriétaire. V0.3.4.0 (Reservation Management) : plan soumis avant implémentation |
 | 2026-12-17 | Réalisation 0.3.4.0 | Plan et décisions validés ; six commits, version 0.3.4.0. Gestion des réservations côté serveur, suppression conditionnelle contournant une limite du SDK Azure, concurrence vérifiée entre deux processus ; 490 tests. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.3.4.0 | Recette conforme selon le propriétaire (« tout est validé »). V0.3.5.0 (Revenues & Assets) : plan soumis avant implémentation |
+| 2026-12-17 | Réalisation 0.3.5.0 | Plan et décisions validés ; trois commits, version 0.3.5.0. Revenus servis par l'API en parité exacte avec `shared`, logo dans Blob Storage ; 519 tests. Recette et validation propriétaire en attente |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

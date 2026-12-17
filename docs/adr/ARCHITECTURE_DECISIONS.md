@@ -397,7 +397,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Contexte** : les calculs de revenus existent dans `revenue.ts`.
 - **Décision** : points d'accès `GET /api/v1/revenues/summary`, `/monthly`, `/platforms` et `/details`, calculés à la demande par les fonctions partagées ; aucune table de revenus.
 - **Justification** : le backend fait autorité ; aucun calcul en double.
-- **Conséquences** : les exports CSV, l'impression et le partage restent produits dans le navigateur à partir des réponses de l'API.
+- **Conséquences** : les exports CSV, l'impression et le partage restent produits dans le navigateur à partir des réponses de l'API. En place depuis V0.3.5.0, parité exacte avec les fonctions de `shared` vérifiée par les tests ; suivi des versements désactivé : champs d'encaissement absents et mode Encaissements refusé (409).
 - **À vérifier** : —
 
 ### ADR-036 — REST JSON · Validée

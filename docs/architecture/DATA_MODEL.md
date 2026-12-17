@@ -47,7 +47,7 @@ Les noms des champs reprennent ceux du type `Booking` actuel (par exemple `platf
 
 ### Blob Storage (compte métier)
 
-- Conteneur privé `assets` : logo (`logo`), PNG, JPEG ou WebP de 2 Mo au plus (règle actuelle de `LogoPicker`), type vérifié sur le contenu.
+- Conteneur privé `assets` (préfixé en développement et en test), créé par l'initialisation idempotente : logo PNG, JPEG ou WebP de 2 Mo au plus (règle actuelle de `LogoPicker`), type vérifié sur le contenu. Chaque envoi est un blob au nom unique (`logo-<uuid>`, décision du 17 décembre 2026) ; la propriété interne `logoBlob` de `SETTINGS` (jamais exposée) désigne le logo en vigueur et `logoContentType` son type ; les deux sont mis à jour dans la transaction de la configuration, l'ancien blob n'étant supprimé qu'ensuite. Un blob orphelin (échec à l'issue incertaine) est sans effet.
 - Aucun accès anonyme.
 
 ## Limites et contrôles avant écriture

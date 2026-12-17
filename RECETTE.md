@@ -419,3 +419,26 @@ Aucun changement visible dans l'application (seul le numéro de version change) 
    Résultats attendus : version 1, une réservation, refus du chevauchement (`OVERLAP`), puis aucune réservation après la suppression.
 4. Arrêter les terminaux (Ctrl+C). Le dossier `.azurite/` peut être supprimé sans risque (données fictives, exclu de Git).
 
+## V0.3.5.0 — Revenus et logo côté serveur
+
+Aucun changement visible dans l'application (seul le numéro de version change) ; le serveur n'est pas encore utilisé par l'interface. Contrôles automatiques préalables : `npm run quality` (519 tests, dont la parité exacte des revenus avec les calculs de la page Revenus et la cohérence du logo en cas d'échec), `npm run package` (paquet extrait et démarré).
+
+**Arrêter tout `npm run dev` et tout `npm run azurite` lancés avant ce lot** (Azurite démarre désormais aussi le stockage de fichiers), puis lancer `npm ci` à la racine.
+
+1. **Application** : `npm run dev` ; l'application est inchangée, l'en-tête affiche « V0.3.5.0 ».
+2. **Serveur** : dans un deuxième terminal `npm run azurite` (le message indique les tables et le Blob), puis dans un troisième `npm run dev:api`.
+3. **Revenus et logo par l'API** : dans une fenêtre PowerShell (image fictive d'un pixel) :
+
+   ```powershell
+   $base = 'http://localhost:3000/api/v1'
+   $h = @{ Origin = 'http://localhost:3000'; 'x-monptisejour-request' = '1' }
+   (Invoke-RestMethod "$base/revenues/summary").year                    # année en cours
+   (Invoke-RestMethod "$base/revenues/monthly").values.Count            # 12
+   [IO.File]::WriteAllBytes("$env:TEMP\logo-test.png", [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='))
+   $v = (Invoke-RestMethod "$base/bootstrap").version
+   (Invoke-RestMethod -Method Put -Uri "$base/assets/logo" -Headers ($h + @{ 'If-Match' = "`"$v`"" }) -ContentType 'image/png' -InFile "$env:TEMP\logo-test.png").logoContentType   # image/png
+   ```
+
+   Ouvrir ensuite http://localhost:3000/api/v1/assets/logo : l'image (un pixel) s'affiche. Pour le retirer : `Invoke-RestMethod -Method Delete -Uri "$base/assets/logo" -Headers ($h + @{ 'If-Match' = "`"$($v + 1)`"" })`.
+4. Arrêter les terminaux (Ctrl+C). Le dossier `.azurite/` peut être supprimé sans risque (données fictives, exclu de Git).
+
