@@ -19,6 +19,10 @@ import {
   PricingResponseSchema,
   PricingUpdateSchema,
   ProblemSchema,
+  ReservationCreateSchema,
+  ReservationFieldsSchema,
+  ReservationListSchema,
+  ReservationResponseSchema,
   SettingsResponseSchema,
 } from './contracts';
 import { CLIENT_HEADER } from './security';
@@ -69,6 +73,32 @@ const writeErrors = {
   '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
   ...unavailable,
 };
+
+/** Réservations (V0.3.4.0) : révision exposée dans l'ETag (décision 2), If-Match pour modifier. */
+const revisionTag = {
+  ETag: { description: 'Révision de la réservation, "<n>"', schema: { type: 'string' } },
+};
+const revisionIfMatch = {
+  ...ifMatch,
+  description: 'Révision de la réservation lue, "<n>" (pas de joker)',
+};
+const reservationWriteErrors = {
+  '400': problem(
+    'Corps invalide (VALIDATION_ERROR), invariant ou règle métier (INVALID_RESERVATION, motifs dans issues : structure, dates, guests, name, platform, options, vehicles), réservation trop volumineuse (RESERVATION_TOO_LARGE)',
+  ),
+  ...authErrors,
+  '409': problem(
+    'Chevauchement (OVERLAP, réservations concernées dans conflicts, sans nom) ou modifications concurrentes répétées (CONCURRENT_MODIFICATION)',
+  ),
+  ...unavailable,
+};
+const query = (name: string, description: string, schema: object) => ({
+  name,
+  in: 'query',
+  required: false,
+  description,
+  schema,
+});
 
 export function buildOpenApiDocument() {
   return {
@@ -208,6 +238,87 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      '/reservations': {
+        get: {
+          summary: 'Réservations, par date et heure d’arrivée',
+          parameters: [
+            query('status', 'Statut calculé à l’heure de l’hébergement', {
+              type: 'string',
+              enum: ['upcoming', 'current', 'past'],
+            }),
+            query('from', 'Début de période (séjour touchant au moins un jour, départ compris)', {
+              type: 'string',
+              format: 'date',
+            }),
+            query('to', 'Fin de période', { type: 'string', format: 'date' }),
+            query('platformId', 'Plateforme', { type: 'string' }),
+          ],
+          responses: {
+            '200': json('Réservations et leurs révisions', 'ReservationList'),
+            '400': problem('Filtre invalide (INVALID_QUERY)'),
+            ...authErrors,
+            ...unavailable,
+          },
+        },
+        post: {
+          summary:
+            'Création (identifiant UUID fourni par le client ; création rejouée : 409 ALREADY_EXISTS)',
+          requestBody: body('ReservationCreate'),
+          responses: {
+            '201': {
+              ...json('Réservation créée, avec les avertissements', 'ReservationResponse'),
+              headers: revisionTag,
+            },
+            ...reservationWriteErrors,
+            '409': problem(
+              'Identifiant existant (ALREADY_EXISTS), chevauchement (OVERLAP) ou modifications concurrentes répétées (CONCURRENT_MODIFICATION)',
+            ),
+          },
+        },
+      },
+      '/reservations/{id}': {
+        get: {
+          summary: 'Réservation',
+          parameters: [idPath],
+          responses: {
+            '200': {
+              ...json('Réservation et sa révision', 'ReservationResponse'),
+              headers: revisionTag,
+            },
+            '404': problem('Réservation inconnue (NOT_FOUND)'),
+            ...authErrors,
+            ...unavailable,
+          },
+        },
+        put: {
+          summary: 'Modification (tarification et versements compris)',
+          parameters: [idPath, revisionIfMatch],
+          requestBody: body('ReservationFields'),
+          responses: {
+            '200': {
+              ...json('Réservation enregistrée, avec les avertissements', 'ReservationResponse'),
+              headers: revisionTag,
+            },
+            '404': problem('Réservation inconnue (NOT_FOUND)'),
+            '412': problem('Révision périmée (PRECONDITION_FAILED)'),
+            '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
+            ...reservationWriteErrors,
+          },
+        },
+        delete: {
+          summary: 'Suppression définitive, versements compris (AB02)',
+          parameters: [idPath, revisionIfMatch],
+          responses: {
+            '204': { description: 'Réservation supprimée' },
+            '400': problem('If-Match mal formé (INVALID_IF_MATCH)'),
+            ...authErrors,
+            '404': problem('Réservation inconnue (NOT_FOUND)'),
+            '412': problem('Révision périmée (PRECONDITION_FAILED)'),
+            '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
+            ...unavailable,
+          },
+        },
+      },
     },
     components: {
       securitySchemes: {
@@ -233,6 +344,10 @@ export function buildOpenApiDocument() {
         OptionCreate: schema(OptionCreateSchema),
         OptionUpdate: schema(OptionUpdateSchema),
         OptionResponse: schema(OptionResponseSchema),
+        ReservationCreate: schema(ReservationCreateSchema),
+        ReservationFields: schema(ReservationFieldsSchema),
+        ReservationResponse: schema(ReservationResponseSchema),
+        ReservationList: schema(ReservationListSchema),
       },
     },
     security: [{ easyAuth: [] }],

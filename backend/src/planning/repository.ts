@@ -1,17 +1,53 @@
 /**
- * Dépôt du planning (table Planning, partition PLANNING, DATA_MODEL.md) : en V0.3.3.0,
- * initialisation du marqueur SCHEDULE_VERSION et lecture des références des réservations aux
- * plateformes et options (suppression logique, ADR-067). La gestion des réservations est l'objet
- * de V0.3.4.0 ; les noms de propriétés suivent le type `Booking` (`platform`, `optionIdsJson`).
+ * Dépôt du planning (table Planning, partition PLANNING, DATA_MODEL.md) : marqueur
+ * SCHEDULE_VERSION (V0.3.3.0), références des réservations aux plateformes et options
+ * (suppression logique, ADR-067) et, depuis V0.3.4.0, lecture et écriture des réservations. Toute
+ * écriture est une transaction de la partition qui met aussi à jour le marqueur, conditionnée par
+ * son ETag lu (ADR-018) : une écriture concurrente fait échouer la transaction, sans rien écrire.
  */
-import { type PartitionStore, StorageConflictError } from '../storage/partitionStore';
+import { NotInitializedError } from '../configuration/repository';
+import {
+  type PartitionStore,
+  StorageConflictError,
+  type TransactionOperation,
+} from '../storage/partitionStore';
+import {
+  RESERVATION_PREFIX,
+  type ReservationRecord,
+  reservationFromEntity,
+  reservationToEntity,
+  type StoredReservation,
+} from './model';
 
 export const PLANNING_TABLE = 'Planning';
 export const PLANNING_PARTITION = 'PLANNING';
 export const SCHEDULE_VERSION_KEY = 'SCHEDULE_VERSION';
-export const RESERVATION_PREFIX = 'RESERVATION_';
+export { RESERVATION_PREFIX };
 
 export type PlanningReferences = { platformIds: Set<string>; optionIds: Set<string> };
+
+export type PlanningSnapshot = {
+  /** Compteur du marqueur SCHEDULE_VERSION (interne : chaque réservation a sa propre révision). */
+  version: number;
+  markerEtag: string;
+  reservations: StoredReservation[];
+};
+
+/** Modification du planning : écriture ou suppression d'une réservation, sur la base lue. */
+export type PlanningChange = {
+  base: PlanningSnapshot;
+  /** Réservation créée (sans ETag) ou remplacée (ETag de l'entité lue). */
+  put?: { record: ReservationRecord; etag?: string };
+  remove?: { id: string; etag: string };
+  updatedAt: string;
+};
+
+/** Le planning a changé depuis la lecture (autre écriture) : relire et revalider. */
+export class ScheduleConflictError extends Error {
+  constructor() {
+    super('Planning modifié depuis la lecture.');
+  }
+}
 
 export class PlanningRepository {
   constructor(private readonly store: PartitionStore) {}
@@ -29,6 +65,51 @@ export class PlanningRepository {
       ]);
     } catch (err) {
       if (!(err instanceof StorageConflictError && err.reason === 'exists')) throw err;
+    }
+  }
+
+  async read(): Promise<PlanningSnapshot> {
+    const entities = await this.store.list();
+    const marker = entities.find((e) => e.rowKey === SCHEDULE_VERSION_KEY);
+    if (!marker || typeof marker.properties.version !== 'number') throw new NotInitializedError();
+    return {
+      version: marker.properties.version,
+      markerEtag: marker.etag,
+      reservations: entities
+        .filter((e) => e.rowKey.startsWith(RESERVATION_PREFIX))
+        .map((e) => reservationFromEntity(e.rowKey, e.properties, e.etag)),
+    };
+  }
+
+  /** Enregistre la modification avec le marqueur ; lève ScheduleConflictError sans rien écrire. */
+  async commit(change: PlanningChange) {
+    const operations: TransactionOperation[] = [];
+    if (change.put) {
+      const rowKey = RESERVATION_PREFIX + change.put.record.booking.id;
+      const properties = reservationToEntity(change.put.record);
+      operations.push(
+        change.put.etag === undefined
+          ? { kind: 'create', rowKey, properties }
+          : { kind: 'replace', rowKey, properties, etag: change.put.etag },
+      );
+    }
+    if (change.remove)
+      operations.push({
+        kind: 'delete',
+        rowKey: RESERVATION_PREFIX + change.remove.id,
+        etag: change.remove.etag,
+      });
+    operations.push({
+      kind: 'replace',
+      rowKey: SCHEDULE_VERSION_KEY,
+      properties: { version: change.base.version + 1, updatedAt: change.updatedAt },
+      etag: change.base.markerEtag,
+    });
+    try {
+      await this.store.transact(operations);
+    } catch (err) {
+      if (err instanceof StorageConflictError) throw new ScheduleConflictError();
+      throw err;
     }
   }
 

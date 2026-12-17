@@ -13,6 +13,8 @@ import type { Health, Me } from './contracts';
 import { authenticate, type User } from './identity';
 import { requestLogging, type Logger } from './logger';
 import type { Persistence } from './persistence';
+import { reservationsRouter } from './planning/routes';
+import { ReservationService } from './planning/service';
 import { apiNotFound, errorHandler } from './problem';
 import { csrfProtection, noStore, securityHeaders } from './security';
 
@@ -59,6 +61,17 @@ export function createApp({ config, logger, persistence, routers = [] }: AppOpti
           productVersion: manifest.version,
         }),
         persistence,
+      ),
+    );
+  if (persistence)
+    api.use(
+      reservationsRouter(
+        new ReservationService({
+          planning: persistence.planning,
+          configuration: persistence.configuration,
+        }),
+        persistence,
+        logger,
       ),
     );
   routers.forEach((r) => api.use(r));

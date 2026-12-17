@@ -49,6 +49,9 @@ export default defineConfig({
         'backend/src/configuration/service.ts',
         'backend/src/configuration/routes.ts',
         'backend/src/planning/repository.ts',
+        'backend/src/planning/model.ts',
+        'backend/src/planning/service.ts',
+        'backend/src/planning/routes.ts',
       ],
       reporter: ['text', 'html'],
       // Seuil appliqué à chaque fichier, pas seulement en moyenne.

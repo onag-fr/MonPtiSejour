@@ -27,13 +27,24 @@ export class HttpProblem extends Error {
     readonly status: number,
     readonly code: string,
     readonly detail?: string,
+    /** Membres d'extension RFC 9457 (V0.3.4.0 : `conflicts`, `issues`), sans donnée personnelle. */
+    readonly extensions?: ProblemExtensions,
   ) {
     super(code);
   }
 }
 
-export function sendProblem(res: Response, status: number, code: string, detail?: string) {
+export type ProblemExtensions = Pick<Problem, 'conflicts' | 'issues'>;
+
+export function sendProblem(
+  res: Response,
+  status: number,
+  code: string,
+  detail?: string,
+  extensions?: ProblemExtensions,
+) {
   const body: Problem = {
+    ...extensions,
     type: PROBLEM_TYPE_PREFIX + code,
     title: TITLES[status] ?? 'Erreur',
     status,
@@ -53,7 +64,8 @@ type BodyParserError = { type?: string; status?: number };
 export function errorHandler(logger: Logger): ErrorRequestHandler {
   return (err: unknown, _req, res, next) => {
     if (res.headersSent) return next(err);
-    if (err instanceof HttpProblem) return sendProblem(res, err.status, err.code, err.detail);
+    if (err instanceof HttpProblem)
+      return sendProblem(res, err.status, err.code, err.detail, err.extensions);
     const parser = (err ?? {}) as BodyParserError;
     if (parser.type === 'entity.too.large') return sendProblem(res, 413, 'PAYLOAD_TOO_LARGE');
     if (parser.type === 'entity.parse.failed') return sendProblem(res, 400, 'INVALID_JSON');

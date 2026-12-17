@@ -18,6 +18,8 @@ describe('description OpenAPI (ADR-040)', () => {
       '/platforms/{id}',
       '/options',
       '/options/{id}',
+      '/reservations',
+      '/reservations/{id}',
     ]);
     expect(doc.paths['/health'].get.security).toEqual([]);
     expect(Object.keys(doc.components.schemas)).toEqual([
@@ -35,13 +37,18 @@ describe('description OpenAPI (ADR-040)', () => {
       'OptionCreate',
       'OptionUpdate',
       'OptionResponse',
+      'ReservationCreate',
+      'ReservationFields',
+      'ReservationResponse',
+      'ReservationList',
     ]);
-    // Toute écriture de configuration exige If-Match (ADR-039).
+    // Toute modification exige If-Match (ADR-039) ; seule la création d'une réservation en est
+    // dispensée (identifiant fourni par le client, création rejouée refusée).
     for (const [path, item] of Object.entries(doc.paths))
       for (const [method, op] of Object.entries(
         item as Record<string, { parameters?: { name: string }[] }>,
       ))
-        if (method !== 'get')
+        if (method !== 'get' && !(path === '/reservations' && method === 'post'))
           expect(
             op.parameters?.some((p) => p.name === 'If-Match'),
             `${method} ${path}`,

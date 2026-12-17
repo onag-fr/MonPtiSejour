@@ -14,6 +14,20 @@ export const ProblemSchema = z.object({
   code: z.string(),
   detail: z.string().optional(),
   traceId: z.string(),
+  /** Chevauchement (409 OVERLAP, V0.3.4.0) : dates, heures et identifiants, jamais de nom. */
+  conflicts: z
+    .array(
+      z.object({
+        id: z.string(),
+        start: z.string(),
+        end: z.string(),
+        arrival: z.string(),
+        departure: z.string(),
+      }),
+    )
+    .optional(),
+  /** Motifs de refus d'une réservation (400 INVALID_RESERVATION, V0.3.4.0). */
+  issues: z.array(z.string()).optional(),
 });
 
 /** Santé publique minimale (AB12) : `unavailable` (503) tant que le stockage n'est pas prêt. */
@@ -173,3 +187,59 @@ export type PlatformUpdate = z.infer<typeof PlatformUpdateSchema>;
 export type OptionCreate = z.infer<typeof OptionCreateSchema>;
 export type OptionUpdate = z.infer<typeof OptionUpdateSchema>;
 export type Bootstrap = z.infer<typeof BootstrapSchema>;
+
+// --- Réservations (V0.3.4.0) : structure seule ; invariants et règles de `shared` (bookingErrors,
+// saveIssues, pricingErrors, paymentErrors), jamais réimplémentés ici (AB06).
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** Champs d'une réservation (type `Booking` de `shared`), sans l'identifiant. */
+export const ReservationFieldsSchema = z.strictObject({
+  name: z.string(),
+  platform: z.string(),
+  start: z.string(),
+  end: z.string(),
+  arrival: z.string(),
+  departure: z.string(),
+  adults: z.number().int(),
+  children: z.number().int(),
+  babies: z.number().int(),
+  reference: z.string(),
+  welcome: z.string(),
+  notes: z.string(),
+  vehicleCount: z.number().int().nullable().optional(),
+  optionIds: z.array(z.string()).optional(),
+  /** Tarification et instantané financier (`BookingPricing`), contrôlés par `shared`. */
+  pricing: z.record(z.string(), z.unknown()).optional(),
+  /** Versements (`Payment[]`), contrôlés par `shared` ; 50 au plus côté serveur (AB21). */
+  payments: z.array(z.unknown()).optional(),
+});
+export const ReservationCreateSchema = ReservationFieldsSchema.extend({ id: IdSchema });
+export const ReservationQuerySchema = z.strictObject({
+  /** Statut calculé à l'heure de l'hébergement : À venir, En cours, Terminée. */
+  status: z.enum(['upcoming', 'current', 'past']).optional(),
+  /** Période : séjour touchant au moins un jour de [from, to], jour de départ compris. */
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  platformId: IdSchema.optional(),
+});
+export const ReservationSchema = ReservationFieldsSchema.extend({ id: z.string() });
+/** Avertissement non bloquant : temps de préparation insuffisant avec une réservation voisine. */
+export const ReservationWarningSchema = z.object({
+  code: z.literal('PREPARATION_TIME'),
+  reservationId: z.string(),
+  minutes: z.number().int(),
+});
+export const ReservationResponseSchema = z.object({
+  /** Révision de la réservation, aussi exposée dans l'ETag `"<n>"`. */
+  version: z.number().int(),
+  reservation: ReservationSchema,
+  warnings: z.array(ReservationWarningSchema),
+});
+export const ReservationListSchema = z.object({
+  reservations: z.array(z.object({ version: z.number().int(), reservation: ReservationSchema })),
+});
+
+export type ReservationFields = z.infer<typeof ReservationFieldsSchema>;
+export type ReservationCreate = z.infer<typeof ReservationCreateSchema>;
+export type ReservationQuery = z.infer<typeof ReservationQuerySchema>;
+export type ReservationWarning = z.infer<typeof ReservationWarningSchema>;

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryPartition } from '../storage/memoryPartition';
-import { PLANNING_PARTITION, PlanningRepository, SCHEDULE_VERSION_KEY } from './repository';
+import { NotInitializedError } from '../configuration/repository';
+import { booking } from '../testing/reservations';
+import {
+  PLANNING_PARTITION,
+  PlanningRepository,
+  SCHEDULE_VERSION_KEY,
+  ScheduleConflictError,
+} from './repository';
 
 const NOW = '2026-12-15T08:00:00.000Z';
 
@@ -50,5 +57,72 @@ describe('dépôt du planning (V0.3.3.0)', () => {
         { kind: 'replace', rowKey: 'RESERVATION_x', properties: { optionIdsJson: bad } },
       ]);
     await expect(repo.references()).rejects.toThrow(/optionIdsJson/);
+  });
+});
+
+describe('réservations du planning (V0.3.4.0)', () => {
+  const rec = (id: string, revision = 1) => ({
+    record: { booking: booking(id), revision, createdAt: NOW, updatedAt: NOW },
+  });
+  async function ready() {
+    const store = new MemoryPartition(PLANNING_PARTITION);
+    const repo = new PlanningRepository(store);
+    await repo.initialize(NOW);
+    return { store, repo };
+  }
+
+  it('non initialisé : erreur dédiée', async () => {
+    await expect(
+      new PlanningRepository(new MemoryPartition(PLANNING_PARTITION)).read(),
+    ).rejects.toBeInstanceOf(NotInitializedError);
+  });
+
+  it('création, remplacement et suppression, chacune avec le marqueur', async () => {
+    const { repo } = await ready();
+    let s = await repo.read();
+    expect([s.version, s.reservations]).toEqual([1, []]);
+    await repo.commit({ base: s, put: rec('a'), updatedAt: NOW });
+    s = await repo.read();
+    expect(s.version).toBe(2);
+    expect(s.reservations.map((r) => [r.booking.id, r.revision])).toEqual([['a', 1]]);
+    await repo.commit({
+      base: s,
+      put: { ...rec('a', 2), etag: s.reservations[0].etag },
+      updatedAt: NOW,
+    });
+    s = await repo.read();
+    expect([s.version, s.reservations[0].revision]).toEqual([3, 2]);
+    await repo.commit({
+      base: s,
+      remove: { id: 'a', etag: s.reservations[0].etag },
+      updatedAt: NOW,
+    });
+    s = await repo.read();
+    expect([s.version, s.reservations]).toEqual([4, []]);
+  });
+
+  it('planning modifié depuis la lecture : conflit, aucune écriture', async () => {
+    const { repo } = await ready();
+    const stale = await repo.read();
+    await repo.commit({ base: stale, put: rec('a'), updatedAt: NOW });
+    await expect(
+      repo.commit({ base: stale, put: rec('b'), updatedAt: NOW }),
+    ).rejects.toBeInstanceOf(ScheduleConflictError);
+    expect((await repo.read()).reservations.map((r) => r.booking.id)).toEqual(['a']);
+  });
+
+  it('erreur du stockage autre qu’un conflit : propagée', async () => {
+    const { store, repo } = await ready();
+    const s = await repo.read();
+    store.transact = async () => {
+      throw new Error('panne');
+    };
+    await expect(repo.commit({ base: s, put: rec('a'), updatedAt: NOW })).rejects.toThrow('panne');
+  });
+
+  it('marqueur sans version lisible : non initialisé', async () => {
+    const { store, repo } = await ready();
+    await store.transact([{ kind: 'replace', rowKey: SCHEDULE_VERSION_KEY, properties: {} }]);
+    await expect(repo.read()).rejects.toBeInstanceOf(NotInitializedError);
   });
 });
