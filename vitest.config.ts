@@ -8,6 +8,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     globalSetup: ['backend/scripts/vitest-azurite.mjs'],
+    // Cache des modules transformés de Vitest 5 désactivé (décision du propriétaire du
+    // 17 décembre 2026) : après une modification de package.json ou de fichiers de test, il
+    // provoquait l'échec de tous les fichiers (« reading 'config' », QUALITE.md).
+    fsModuleCache: false,
     coverage: {
       provider: 'v8',
       include: [
