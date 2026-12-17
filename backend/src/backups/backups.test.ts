@@ -155,9 +155,9 @@ describe('fichier de sauvegarde', () => {
     const many = analyzeBackup(
       file({ bookings: [booking('a', { pricing: pricing(), payments })] }),
     );
+    // Limite unique de 50 versements (V0.4.6.0, D9, AB21) : refus explicite par `shared`.
     expect(many.valid).toBe(false);
-    expect(many.errors).toEqual(['Réservation n° 1 : plus de 50 versements (limite du serveur).']);
-    expect(many.summary?.reservations).toBe(1);
+    expect(many.errors.join(' ')).toContain('trop de versements (50 maximum)');
     const big = analyzeBackup(
       file({
         bookings: [

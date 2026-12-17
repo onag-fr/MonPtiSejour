@@ -26,7 +26,6 @@ import {
 } from '../configuration/model';
 import { reservationToEntity, RESERVATION_PREFIX } from '../planning/model';
 import type { PlanningSnapshot } from '../planning/repository';
-import { MAX_PAYMENTS } from '../planning/service';
 import type { StoredBlob } from '../storage/blobStore';
 import { definedProperties } from '../storage/partitionStore';
 
@@ -197,8 +196,6 @@ export function analyzeBackup(raw: string): BackupAnalysis {
     if (visibleIds.has(item.id)) errors.push(`Élément supprimé en double : ${item.id}.`);
   data.bookings.forEach((b, i) => {
     const where = `Réservation n° ${i + 1}`;
-    if ((b.payments?.length ?? 0) > MAX_PAYMENTS)
-      errors.push(`${where} : plus de ${MAX_PAYMENTS} versements (limite du serveur).`);
     const issues = entityErrors({
       PartitionKey: 'PLANNING',
       RowKey: RESERVATION_PREFIX + b.id,

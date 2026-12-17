@@ -1,22 +1,14 @@
 /**
- * Revenus affichés (V0.4.4.0, décisions D2, D3, D5 et D6) : calculés dans le navigateur en mode
- * local, lus sur le serveur (`/revenues/*`) en mode `api`. Les deux chemins produisent les mêmes
- * réponses, construites par `shared/revenueReports.ts`.
+ * Revenus affichés (V0.4.4.0, décisions D2, D5 et D6) : lus sur le serveur (`/revenues/*`),
+ * réponses construites par `shared/revenueReports.ts`. Depuis V0.4.6.0, plus de calcul local.
  */
-import type { Booking } from '@monptisejour/shared/domain';
 import type { RevenueMode } from '@monptisejour/shared/revenue';
-import {
-  type RevenueDetailsReport,
-  type RevenueInput,
-  revenueDetails,
-  type RevenueMonthlyReport,
-  revenueMonthly,
-  type RevenuePlatformsReport,
-  revenuePlatforms,
-  type RevenueSummaryReport,
-  revenueSummary,
+import type {
+  RevenueDetailsReport,
+  RevenueMonthlyReport,
+  RevenuePlatformsReport,
+  RevenueSummaryReport,
 } from '@monptisejour/shared/revenueReports';
-import type { Settings } from '@monptisejour/shared/settings';
 import { ApiError, type ApiClient } from './client';
 
 export type RevenueReportName = 'summary' | 'monthly' | 'details' | 'platforms';
@@ -33,33 +25,6 @@ export function reportsFor(tab: 'summary' | 'details' | 'platforms'): RevenueRep
   if (tab === 'summary') return ['summary', 'monthly'];
   if (tab === 'details') return ['summary', 'monthly', 'details'];
   return ['summary', 'platforms'];
-}
-
-const BUILDERS = {
-  summary: revenueSummary,
-  monthly: revenueMonthly,
-  details: revenueDetails,
-  platforms: revenuePlatforms,
-} as const;
-
-/** Mode local : réponses calculées dans le navigateur, sans délai. */
-export function localReports(
-  names: RevenueReportName[],
-  r: RevenueRequest,
-  bookings: Booking[],
-  settings: Settings,
-  today: string,
-): RevenueReports {
-  const input: RevenueInput = {
-    bookings,
-    trackPayments: settings.trackPayments,
-    today,
-    year: r.year,
-    platform: r.platform,
-    mode: r.mode,
-    platforms: settings.platforms.map((p) => ({ id: p.id, active: p.active })),
-  };
-  return Object.fromEntries(names.map((n) => [n, BUILDERS[n](input)])) as unknown as RevenueReports;
 }
 
 /** Adresse d'une réponse : filtres en paramètres, plateforme absente pour « toutes ». */

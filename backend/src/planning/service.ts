@@ -245,9 +245,9 @@ export class ReservationService {
     settings: Settings,
   ): { booking: Booking; warnings: ReservationWarning[] } {
     const all = stored.map((s) => s.booking);
+    // Plus de 50 versements (AB21) : refusé par la validation de `shared` (limite unique,
+    // V0.4.6.0, décision D9).
     const errors = bookingErrors(input, settings);
-    if (Array.isArray(input.payments) && input.payments.length > MAX_PAYMENTS)
-      errors.push(`${MAX_PAYMENTS} versements au plus par réservation`);
     if (errors.length)
       throw new HttpProblem(400, 'INVALID_RESERVATION', summarize(errors).join(' ; '), {
         issues: ['structure'],

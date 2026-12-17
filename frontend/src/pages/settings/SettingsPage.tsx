@@ -114,8 +114,8 @@ export function SettingsPage({
   save: (d: Data) => Promise<void>;
   /** Signale les modifications non enregistrées (mise à jour depuis un autre onglet, AUD-02). */
   onDirtyChange?: (dirty: boolean) => void;
-  /** Mode `api` : sauvegardes du serveur (V0.4.5.0). */
-  server?: ServerBackupsAccess;
+  /** Sauvegardes du serveur (V0.4.5.0). */
+  server: ServerBackupsAccess;
 }) {
   const [s, setS] = useState(structuredClone(data.settings)),
     [msg, setMsg] = useState('');
@@ -180,13 +180,7 @@ export function SettingsPage({
               )}
             </>
           ) : (
-            <BackupSettings
-              data={data}
-              save={save}
-              onRestored={setS}
-              setMsg={setMsg}
-              server={server}
-            />
+            <BackupSettings server={server} />
           )}
           <p role="status">{msg}</p>
         </SectionCard>

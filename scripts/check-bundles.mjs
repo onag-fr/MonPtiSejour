@@ -19,7 +19,7 @@ const TARGETS = [
       ['class StorageConflictError ', 'StorageConflictError (stockage)'],
     ],
   },
-  ...['frontend/dist', 'frontend/dist-server', 'frontend/dist-demo'].map((dir) => ({
+  ...['frontend/dist', 'frontend/dist-demo'].map((dir) => ({
     dir,
     witnesses: [
       ['SettingsContext absent', 'contexte des paramètres (application)'],

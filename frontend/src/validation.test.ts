@@ -358,13 +358,14 @@ describe('versements (format 5, V0.2.9.2)', () => {
       expect(r.errors.join(' '), label).toContain(message);
     }
   });
-  it('saisie limitée à 50 versements (V0.4.3.0, D7) ; données existantes lues jusqu’à 100', () => {
-    expect(MAX_PAYMENTS).toBe(50);
-    expect(LIMITS.payments).toBe(100);
-    const many = Array.from({ length: LIMITS.payments }, (_, i) => ({ ...ok[0], id: 'p' + i }));
+  it('une seule limite de 50 versements (V0.4.6.0, D9, AB21) : 50 acceptés, 51 refusés', () => {
+    expect([MAX_PAYMENTS, LIMITS.payments]).toEqual([50, 50]);
+    const many = Array.from({ length: 50 }, (_, i) => ({ ...ok[0], id: 'p' + i }));
     const r = validateData(withBooking({ payments: many }));
     expect(r.errors).toEqual([]);
-    expect(r.data?.bookings[5].payments).toHaveLength(LIMITS.payments);
+    expect(r.data?.bookings[5].payments).toHaveLength(50);
+    const over = validateData(withBooking({ payments: [...many, { ...ok[0], id: 'p50' }] }));
+    expect(over.errors.join(' ')).toContain('trop de versements (50 maximum)');
   });
 });
 

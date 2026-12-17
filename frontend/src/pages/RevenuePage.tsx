@@ -74,19 +74,16 @@ const pct = (part: number, whole: number) =>
 export function RevenuePage({
   tab,
   bookings,
-  today,
   filters,
   setFilters,
   remote,
 }: {
   tab: RevenueTab;
   bookings: Booking[];
-  /** Date du jour de l'hébergement (AAAA-MM-JJ). */
-  today: string;
   filters: RevenueFilters;
   setFilters: (f: RevenueFilters) => void;
-  /** Revenus lus sur le serveur (mode `api`, V0.4.4.0) ; absent : calculés dans le navigateur. */
-  remote?: ApiRevenueSource;
+  /** Revenus lus sur le serveur (V0.4.4.0 ; seul mode depuis V0.4.6.0). */
+  remote: ApiRevenueSource;
 }) {
   const settings = useSettings();
   const navigate = useNavigate();
@@ -102,7 +99,6 @@ export function RevenuePage({
     },
     bookings,
     settings,
-    today,
   });
   const set = (patch: Partial<RevenueFilters>) => setFilters({ ...filters, ...patch });
   const head = (

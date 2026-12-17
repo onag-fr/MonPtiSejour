@@ -1,15 +1,16 @@
-import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
 import { analyzeContent, type Data } from '@monptisejour/shared/dataContent';
-import { createLocalStorageRepository, STORAGE_KEY } from './repositories/localStorageRepository';
+import { defaults } from '@monptisejour/shared/settings';
+import { legacyRaw, STORAGE_KEY } from './legacy/localData';
 
 export { DataError, validData, type Data } from '@monptisejour/shared/dataContent';
 
-// Compatibilité des scripts historiques (scripts/test-settings.cjs).
+// Compatibilité des scripts historiques (scripts/test-settings.cjs) : lecture seule des anciennes
+// données du navigateur (V0.4.6.0, décision D4) ; paramètres initiaux sans réservation si absentes.
 export const key = STORAGE_KEY;
 export function load(): Data {
-  const r = createLocalStorageRepository().load();
-  if (!r.ok) throw Error(r.message);
-  return r.data;
+  const raw = legacyRaw(key);
+  if (!raw) return { settings: structuredClone(defaults), bookings: [] };
+  return analyzeContent(raw, false, 'Données locales').data;
 }
 
 /**
@@ -29,25 +30,9 @@ export function download(content: BlobPart, filename: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
-export function downloadBackup(d: Data) {
-  download(
-    JSON.stringify(
-      {
-        schemaVersion: SCHEMA_VERSION,
-        createdAt: new Date().toISOString(),
-        settings: d.settings,
-        bookings: d.bookings,
-      },
-      null,
-      2,
-    ),
-    'MonPtiSejour-Backup-' + stamp() + '.json',
-    'application/json',
-  );
-}
-/** Télécharge le contenu local tel quel, même illisible, pour analyse ou récupération. */
+/** Télécharge d'anciennes données du navigateur telles quelles, même illisibles (purge, D5). */
 export function downloadRaw(raw: string) {
-  download(raw, 'MonPtiSejour-Donnees-brutes-' + stamp() + '.txt', 'text/plain');
+  download(raw, 'MonPtiSejour-Anciennes-donnees-' + stamp() + '.json', 'application/json');
 }
 /** Analyse une sauvegarde : données nettoyées et avertissements métier, ou DataError détaillée. */
 export function inspectBackup(raw: string) {

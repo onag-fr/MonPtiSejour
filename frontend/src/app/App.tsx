@@ -36,12 +36,6 @@ import { ReservationPricingPage } from '../pages/ReservationPricingPage';
 import { RevenuePage, revenueTabs, type RevenueFilters } from '../pages/RevenuePage';
 import { SettingsPage, rubricSlugs } from '../pages/settings/SettingsPage';
 
-/** Client inactif du mode local (jamais appelé : surveillance désactivée). */
-const NO_SERVER: ApiClient = {
-  request: () => Promise.reject(Error('Aucun serveur en mode local')),
-  get: () => Promise.reject(Error('Aucun serveur en mode local')),
-};
-
 const menu: { p: Section; I: typeof House }[] = [
   { p: 'Accueil', I: House },
   { p: 'Calendrier', I: CalendarDays },
@@ -61,13 +55,14 @@ export function App({
 }: {
   initial: Data;
   source: DataSource;
-  /** Client de l'API en mode `api` (V0.4.1.0) ; absent : mode local, sans serveur. */
-  server?: ApiClient;
+  /** Client de l'API (V0.4.1.0) ; seul mode de données depuis V0.4.6.0. */
+  server: ApiClient;
 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // Horloge réelle de l'hébergement ; simulée et réglable en démonstration (AUD-04).
-  const { date, time, adjust: adjustClock } = useClock(DEMO_MODE ? DEMO_CLOCK : undefined);
+  // Horloge réelle ; fixe en démonstration, alignée sur l'heure simulée du serveur (V0.4.6.0, D3).
+  const { date, time } = useClock(DEMO_MODE ? DEMO_CLOCK : undefined);
   const [month, setMonth] = useState(() => new Date(date.slice(0, 7) + '-01T12:00')),
     // Filtres de plateforme (V0.2.9.5, H1) : null = toutes les plateformes.
     [cf, setCf] = useState<string | null>(null),
@@ -84,9 +79,9 @@ export function App({
       mode: 'activity',
     }));
   // Revenus lus sur le serveur en mode `api` (V0.4.4.0, D2) ; calculés dans le navigateur sinon.
-  const revenueSource = useMemo(() => (server ? apiRevenueSource(server) : undefined), [server]);
+  const revenueSource = useMemo(() => apiRevenueSource(server), [server]);
   // Sauvegardes du serveur en mode `api` (V0.4.5.0).
-  const backups = useMemo(() => (server ? backupApi(server) : undefined), [server]);
+  const backups = useMemo(() => backupApi(server), [server]);
   // Enregistrement refusé faute de session, rejoué par « Réessayer » après reconnexion (D6).
   const pendingRetry = useRef<(() => Promise<void>) | null>(null);
   const checkServer = useRef<(() => Promise<ServerProblem>) | null>(null);
@@ -117,8 +112,8 @@ export function App({
   // Mode `api` : session, maintenance et accessibilité du serveur (D4 à D6), paramètres modifiés
   // ou réservations modifiés par une autre session (D5 de V0.4.2.0, D3 de V0.4.3.0).
   const status = useServerStatus({
-    client: server ?? NO_SERVER,
-    enabled: !!server,
+    client: server,
+    enabled: true,
     unsaved: formDirty || settingsDirty,
     knownVersions: source.versions ? () => source.versions?.() ?? null : undefined,
     onRemoteChange: (change) =>
@@ -217,27 +212,18 @@ export function App({
             données réelles.
           </p>
         )}
-        {server && (
-          <ServerBanners
-            problem={status.problem}
-            onRetry={() => void retry()}
-            returnPath={pathname}
-          />
-        )}
+        <ServerBanners
+          problem={status.problem}
+          onRetry={() => void retry()}
+          returnPath={pathname}
+        />
         {stale && (
           <div className="notice" role="alert">
-            {server ? (
-              <p>
-                Les données ont été modifiées ailleurs (autre onglet ou autre session). Rechargez la
-                page pour les afficher ; les modifications non enregistrées de cet onglet seront
-                perdues.
-              </p>
-            ) : (
-              <p>
-                Les données ont été modifiées dans un autre onglet. Rechargez la page pour les
-                afficher ; les modifications non enregistrées de cet onglet seront perdues.
-              </p>
-            )}
+            <p>
+              Les données ont été modifiées ailleurs (autre onglet ou autre session). Rechargez la
+              page pour les afficher ; les modifications non enregistrées de cet onglet seront
+              perdues.
+            </p>
             <button onClick={reloadPage}>Recharger</button>
           </div>
         )}
@@ -245,15 +231,7 @@ export function App({
           <Route
             path={paths.home}
             element={
-              <HomePage
-                all={all}
-                sorted={sorted}
-                now={now}
-                date={date}
-                time={time}
-                adjustClock={adjustClock}
-                open={open}
-              />
+              <HomePage all={all} sorted={sorted} now={now} date={date} time={time} open={open} />
             }
           />
           <Route
@@ -297,7 +275,6 @@ export function App({
               element={
                 <RevenueRoute
                   bookings={all}
-                  today={date}
                   filters={revenueFilters}
                   setFilters={setRevenueFilters}
                   remote={revenueSource}
@@ -355,17 +332,15 @@ export function App({
                   data={{ settings: config, bookings: all }}
                   save={saveConfig}
                   onDirtyChange={setSettingsDirty}
-                  server={
-                    backups && {
-                      api: backups,
-                      // Restauration ou import : état du serveur (fin de maintenance), puis
-                      // relecture complète des données (D6).
-                      onRestored: async (message) => {
-                        await checkServer.current?.();
-                        refresh(message);
-                      },
-                    }
-                  }
+                  server={{
+                    api: backups,
+                    // Restauration ou import : état du serveur (fin de maintenance), puis
+                    // relecture complète des données (D6 de V0.4.5.0).
+                    onRestored: async (message) => {
+                      await checkServer.current?.();
+                      refresh(message);
+                    },
+                  }}
                 />
               }
             />
@@ -374,10 +349,8 @@ export function App({
         </Routes>
       </main>
       <footer>
-        {server
-          ? 'Données enregistrées sur le serveur'
-          : 'Stockage local · Données propres à ce navigateur'}
-        {server && status.user ? ` · Connecté : ${status.user.name}` : ''}
+        Données enregistrées sur le serveur
+        {status.user ? ` · Connecté : ${status.user.name}` : ''}
       </footer>
       {toast && (
         <div className="toast" role="status">

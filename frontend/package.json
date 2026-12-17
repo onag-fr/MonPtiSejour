@@ -6,8 +6,6 @@
   "scripts": {
     "dev": "vite",
     "dev:demo": "vite --mode demo",
-    "dev:server": "vite --mode server",
-    "build:server": "vite build --mode server --outDir dist-server",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

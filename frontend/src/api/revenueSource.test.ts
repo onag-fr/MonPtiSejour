@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { seed } from '@monptisejour/shared/domain';
-import { revenuePlatforms, revenueSummary } from '@monptisejour/shared/revenueReports';
-import { defaults } from '@monptisejour/shared/settings';
 import { ApiError, type ApiClient } from './client';
-import {
-  apiRevenueSource,
-  localReports,
-  reportsFor,
-  revenueFailure,
-  revenuePath,
-} from './revenueSource';
+import { apiRevenueSource, reportsFor, revenueFailure, revenuePath } from './revenueSource';
 
 const request = { year: 2026, platform: null, mode: 'activity' as const };
 
@@ -18,19 +9,6 @@ describe('revenus affichés (V0.4.4.0)', () => {
     expect(reportsFor('summary')).toEqual(['summary', 'monthly']);
     expect(reportsFor('details')).toEqual(['summary', 'monthly', 'details']);
     expect(reportsFor('platforms')).toEqual(['summary', 'platforms']);
-  });
-
-  it('mode local : mêmes réponses que le serveur (fonctions de shared)', () => {
-    const settings = { ...structuredClone(defaults), trackPayments: true };
-    const got = localReports(['summary', 'platforms'], request, seed, settings, '2026-12-03');
-    const input = {
-      bookings: seed,
-      trackPayments: true,
-      today: '2026-12-03',
-      ...request,
-      platforms: settings.platforms.map((p) => ({ id: p.id, active: p.active })),
-    };
-    expect(got).toEqual({ summary: revenueSummary(input), platforms: revenuePlatforms(input) });
   });
 
   it('adresses : filtres en paramètres, plateforme absente pour « toutes »', () => {
