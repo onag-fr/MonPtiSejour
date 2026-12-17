@@ -48,6 +48,8 @@ if (-not $SkipBuild) {
 foreach ($required in @('frontend/dist-server/index.html', 'backend/dist/server.js')) {
   if (-not (Test-Path $required)) { throw "Build manquant : $required" }
 }
+# Build défectueux (module compilé en double, QUALITE.md) : refusé avant la mise en paquet.
+Invoke-Checked 'node' @('scripts/check-bundles.mjs')
 
 $name = "MonPtiSejour-v$version"
 $staging = Join-Path $root (Join-Path $OutDir $name)
