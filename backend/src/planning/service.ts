@@ -202,7 +202,13 @@ export class ReservationService {
             base: planning,
             put: booking
               ? {
-                  record: { booking, revision, createdAt: current?.createdAt ?? at, updatedAt: at },
+                  record: {
+                    booking,
+                    revision,
+                    createdAt: current?.createdAt ?? at,
+                    updatedAt: at,
+                    ...(current?.anonymizedAt ? { anonymizedAt: current.anonymizedAt } : {}),
+                  },
                   etag: current?.etag,
                 }
               : undefined,

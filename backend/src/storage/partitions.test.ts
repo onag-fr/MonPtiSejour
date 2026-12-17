@@ -42,6 +42,7 @@ describe('client de table Azure (production)', () => {
         kind: 'azure',
         tablePrefix: 'x',
         dataAccount: 'stcompte',
+        backupAccount: 'stsauvegarde',
         managedIdentityClientId: '99999999-8888-4777-8666-555555555555',
       },
       'Configuration',

@@ -8,6 +8,7 @@ const prod = {
   ALLOWED_USER_OBJECT_IDS: OWNER,
   PUBLIC_ORIGIN: 'https://monptisejour.example',
   STORAGE_ACCOUNT_DATA: 'stmonptisejour',
+  STORAGE_ACCOUNT_BACKUP: 'stmonptisejourbck',
   AZURE_CLIENT_ID: UAMI,
 };
 const issues = (env: Record<string, string>) => {
@@ -53,6 +54,7 @@ describe('configuration technique (ADR-033)', () => {
       kind: 'azure',
       tablePrefix: '',
       dataAccount: 'stmonptisejour',
+      backupAccount: 'stmonptisejourbck',
       managedIdentityClientId: UAMI,
     });
   });
@@ -71,12 +73,14 @@ describe('configuration technique (ADR-033)', () => {
         STORAGE_BACKEND: 'azure',
         TABLE_PREFIX: 't1',
         STORAGE_ACCOUNT_DATA: 'staccount',
+        STORAGE_ACCOUNT_BACKUP: 'stbackup',
         AZURE_CLIENT_ID: UAMI,
       }).storage,
     ).toEqual({
       kind: 'azure',
       tablePrefix: 't1',
       dataAccount: 'staccount',
+      backupAccount: 'stbackup',
       managedIdentityClientId: UAMI,
     });
   });
@@ -97,6 +101,12 @@ describe('configuration technique (ADR-033)', () => {
         'AZURE_CLIENT_ID doit être le GUID de l’identité managée de données',
       ],
     );
+    expect(issues({ ...prod, STORAGE_ACCOUNT_BACKUP: '' })).toEqual([
+      'STORAGE_ACCOUNT_BACKUP : nom de compte de stockage invalide ou absent',
+    ]);
+    expect(issues({ ...prod, STORAGE_ACCOUNT_BACKUP: 'stmonptisejour' })).toEqual([
+      'STORAGE_ACCOUNT_BACKUP doit désigner un compte distinct du compte métier',
+    ]);
     expect(issues({ STORAGE_BACKEND: 'azurite', TABLE_PREFIX: '1-Mauvais' })).toEqual([
       'TABLE_PREFIX : lettres minuscules et chiffres, 20 caractères au plus',
     ]);
@@ -123,7 +133,12 @@ describe('configuration technique (ADR-033)', () => {
 
   it('exige les identités autorisées et l’origine publique', () => {
     expect(
-      issues({ NODE_ENV: 'production', STORAGE_ACCOUNT_DATA: 'staccount', AZURE_CLIENT_ID: UAMI }),
+      issues({
+        NODE_ENV: 'production',
+        STORAGE_ACCOUNT_DATA: 'staccount',
+        STORAGE_ACCOUNT_BACKUP: 'stbackup',
+        AZURE_CLIENT_ID: UAMI,
+      }),
     ).toEqual([
       'ALLOWED_USER_OBJECT_IDS est obligatoire',
       'PUBLIC_ORIGIN est obligatoire en production',

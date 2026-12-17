@@ -26,6 +26,7 @@ function setup(env: Record<string, string> = {}, routers: express.Router[] = [])
     PUBLIC_ORIGIN: ORIGIN,
     // Configuration de production complète ; aucune persistance n'est créée par ces tests.
     STORAGE_ACCOUNT_DATA: 'stmonptisejour',
+    STORAGE_ACCOUNT_BACKUP: 'stmonptisejourbck',
     AZURE_CLIENT_ID: '99999999-8888-4777-8666-555555555555',
     ...env,
   });

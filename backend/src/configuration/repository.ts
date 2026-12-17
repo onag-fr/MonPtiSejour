@@ -116,6 +116,11 @@ export class ConfigurationRepository {
     };
   }
 
+  /** ETag courant du marqueur CONFIG_VERSION (lecture cohérente des sauvegardes, ADR-018). */
+  async markerEtag(): Promise<string | null> {
+    return (await this.store.get(CONFIG_VERSION_KEY))?.etag ?? null;
+  }
+
   /** Enregistre une modification et renvoie la nouvelle version ; lève VersionConflictError. */
   async commit(change: ConfigurationChange): Promise<number> {
     const version = change.base.version + 1;

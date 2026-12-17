@@ -1,0 +1,235 @@
+/**
+ * Fichier de sauvegarde du serveur (V0.3.6.0, BACKUP_RESTORE.md, décision D2 du 17 décembre
+ * 2026) : format de données 7 de l'application (paramètres avec le logo en `data:`, réservations),
+ * complété d'une section facultative `server` (manifeste, plateformes et options supprimées,
+ * dates d'anonymisation). Le fichier reste restaurable par le prototype, qui ignore les champs
+ * inconnus ; le format 8 d'ADR-025 est reporté en 0.4.5.0.
+ *
+ * L'analyse d'un fichier (sauvegarde du serveur ou fichier importé) réutilise les migrations et
+ * validations de `shared` (formats 1 à 7, AB06), puis applique les limites propres au serveur
+ * (50 versements, taille des entités, AB21) : aucune troncature, refus avec la cause.
+ */
+import { createHash } from 'node:crypto';
+import { analyzeContent, type Data, DataError } from '@monptisejour/shared/dataContent';
+import type { Booking } from '@monptisejour/shared/domain';
+import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
+import type { AccommodationOption, PlatformConfig } from '@monptisejour/shared/settings';
+import { entityErrors } from '@monptisejour/shared/tableStorageModel';
+import { z } from 'zod';
+import { detectImageType } from '../assets/image';
+import { LOGO_MAX_BYTES } from '../contracts';
+import {
+  type ConfigurationSnapshot,
+  toOption,
+  toPlatformConfig,
+  toSettings,
+} from '../configuration/model';
+import { reservationToEntity, RESERVATION_PREFIX } from '../planning/model';
+import type { PlanningSnapshot } from '../planning/repository';
+import { MAX_PAYMENTS } from '../planning/service';
+import type { StoredBlob } from '../storage/blobStore';
+import { definedProperties } from '../storage/partitionStore';
+
+export const BACKUP_KINDS = ['daily', 'monthly', 'manual', 'pre-restore', 'import'] as const;
+export type BackupKind = (typeof BACKUP_KINDS)[number];
+
+/** Version de la section `server` du fichier. */
+export const SERVER_SECTION_FORMAT = 1;
+
+const platformShape = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: z.string(),
+  active: z.boolean(),
+  managementUrl: z.string().optional(),
+  commissionRateBp: z.number().int().nullable(),
+  commissionVatBp: z.number().int().nullable(),
+  taxCollector: z.enum(['platform', 'host']).nullable(),
+});
+const optionShape = z.object({ id: z.string(), name: z.string(), active: z.boolean() });
+
+/** Section propre au serveur ; facultative (fichier du prototype). */
+export const ServerSectionSchema = z.object({
+  format: z.literal(SERVER_SECTION_FORMAT),
+  productVersion: z.string().max(32),
+  kind: z.enum(BACKUP_KINDS),
+  configVersion: z.number().int().min(0),
+  scheduleVersion: z.number().int().min(0),
+  deletedPlatforms: z.array(platformShape).max(500),
+  deletedOptions: z.array(optionShape).max(500),
+  /** Date d'anonymisation de chaque réservation anonymisée (identifiant → date ISO). */
+  anonymized: z.record(z.string(), z.string().max(40)),
+});
+export type ServerSection = z.infer<typeof ServerSectionSchema>;
+
+/** Contenu d'une sauvegarde prêt à être restauré. */
+export type BackupContent = {
+  data: Data;
+  deletedPlatforms: PlatformConfig[];
+  deletedOptions: AccommodationOption[];
+  anonymized: Record<string, string>;
+  /** Logo décodé (type vérifié sur le contenu) ; null : aucun logo. */
+  logo: StoredBlob | null;
+};
+
+export type BackupSummary = {
+  /** Format du fichier analysé (1 à 7 ; 0 : données sans version, refusées). */
+  format: number;
+  createdAt: string | null;
+  reservations: number;
+  platforms: number;
+  options: number;
+  logo: boolean;
+  /** Sauvegarde produite par le serveur (section `server` présente). */
+  fromServer: boolean;
+};
+
+export type BackupAnalysis = {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  summary: BackupSummary | null;
+  sha256: string;
+  content?: BackupContent;
+};
+
+export const sha256 = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
+
+/** Paramètres du prototype avec le logo encodé ; plateformes et options visibles par position. */
+function backupSettings(config: ConfigurationSnapshot, logo: StoredBlob | null) {
+  const settings = toSettings(
+    config.settings,
+    config.platforms.filter((p) => p.state !== 'deleted'),
+    config.options.filter((o) => o.state !== 'deleted'),
+  );
+  return {
+    ...settings,
+    logo: logo ? `data:${logo.contentType};base64,${logo.data.toString('base64')}` : '',
+  };
+}
+
+/** Fichier de sauvegarde (JSON) d'un état cohérent de la configuration et du planning. */
+export function buildBackup(
+  config: ConfigurationSnapshot,
+  planning: PlanningSnapshot,
+  logo: StoredBlob | null,
+  meta: { kind: BackupKind; productVersion: string; createdAt: string },
+): string {
+  const bookings: Booking[] = planning.reservations
+    .map((r) => r.booking)
+    .sort((a, b) => (a.start + a.arrival + a.id).localeCompare(b.start + b.arrival + b.id));
+  const anonymized: Record<string, string> = {};
+  for (const r of planning.reservations)
+    if (r.anonymizedAt) anonymized[r.booking.id] = r.anonymizedAt;
+  const server: ServerSection = {
+    format: SERVER_SECTION_FORMAT,
+    productVersion: meta.productVersion,
+    kind: meta.kind,
+    configVersion: config.version,
+    scheduleVersion: planning.version,
+    deletedPlatforms: config.platforms.filter((p) => p.state === 'deleted').map(toPlatformConfig),
+    deletedOptions: config.options.filter((o) => o.state === 'deleted').map(toOption),
+    anonymized,
+  };
+  return JSON.stringify({
+    schemaVersion: SCHEMA_VERSION,
+    createdAt: meta.createdAt,
+    settings: backupSettings(config, logo),
+    bookings,
+    server,
+  });
+}
+
+const DATA_URL = /^data:(image\/(?:png|jpeg|webp));base64,(.*)$/;
+
+/** Logo décodé et vérifié sur son contenu ; message d'erreur sinon. */
+function decodeLogo(logo: string): StoredBlob | null | string {
+  if (!logo) return null;
+  const m = DATA_URL.exec(logo);
+  if (!m) return 'Logo illisible.';
+  const data = Buffer.from(m[2], 'base64');
+  if (data.length > LOGO_MAX_BYTES) return 'Logo trop volumineux (2 Mo au plus).';
+  if (detectImageType(data) !== m[1]) return 'Logo : format différent du type déclaré.';
+  return { data, contentType: m[1] };
+}
+
+function readCreatedAt(parsed: unknown) {
+  const c = (parsed as { createdAt?: unknown } | null)?.createdAt;
+  return typeof c === 'string' && c.length <= 40 ? c : null;
+}
+
+/**
+ * Analyse complète d'un fichier avant toute modification (ADR-043, étape 1) : erreurs bloquantes,
+ * avertissements métier de `shared`, résumé et empreinte SHA-256 du contenu reçu.
+ */
+export function analyzeBackup(raw: string): BackupAnalysis {
+  const digest = sha256(raw);
+  const refuse = (errors: string[], summary: BackupSummary | null = null): BackupAnalysis => ({
+    valid: false,
+    errors,
+    warnings: [],
+    summary,
+    sha256: digest,
+  });
+  let analyzed: ReturnType<typeof analyzeContent>;
+  try {
+    analyzed = analyzeContent(raw, true, 'Sauvegarde');
+  } catch (err) {
+    if (err instanceof DataError) return refuse([err.message, ...err.details]);
+    throw err;
+  }
+  const parsed = JSON.parse(raw) as Record<string, unknown>;
+  const { data, warnings, from } = analyzed;
+  const errors: string[] = [];
+  let server: ServerSection | null = null;
+  if (parsed.server !== undefined) {
+    const s = ServerSectionSchema.safeParse(parsed.server);
+    if (s.success) server = s.data;
+    else errors.push('Section propre au serveur invalide.');
+  }
+  const logo = decodeLogo(data.settings.logo);
+  if (typeof logo === 'string') errors.push(logo);
+  const visibleIds = new Set([
+    ...data.settings.platforms.map((p) => p.id),
+    ...data.settings.options.map((o) => o.id),
+  ]);
+  for (const item of [...(server?.deletedPlatforms ?? []), ...(server?.deletedOptions ?? [])])
+    if (visibleIds.has(item.id)) errors.push(`Élément supprimé en double : ${item.id}.`);
+  data.bookings.forEach((b, i) => {
+    const where = `Réservation n° ${i + 1}`;
+    if ((b.payments?.length ?? 0) > MAX_PAYMENTS)
+      errors.push(`${where} : plus de ${MAX_PAYMENTS} versements (limite du serveur).`);
+    const issues = entityErrors({
+      PartitionKey: 'PLANNING',
+      RowKey: RESERVATION_PREFIX + b.id,
+      ...definedProperties(
+        reservationToEntity({ booking: b, revision: 1, createdAt: '', updatedAt: '' }),
+      ),
+    });
+    if (issues.length) errors.push(`${where} : trop volumineuse pour le stockage du serveur.`);
+  });
+  const summary: BackupSummary = {
+    format: from,
+    createdAt: readCreatedAt(parsed),
+    reservations: data.bookings.length,
+    platforms: data.settings.platforms.length + (server?.deletedPlatforms.length ?? 0),
+    options: data.settings.options.length + (server?.deletedOptions.length ?? 0),
+    logo: !!data.settings.logo,
+    fromServer: !!server,
+  };
+  if (errors.length) return refuse(errors, summary);
+  return {
+    valid: true,
+    errors: [],
+    warnings,
+    summary,
+    sha256: digest,
+    content: {
+      data,
+      deletedPlatforms: (server?.deletedPlatforms ?? []) as PlatformConfig[],
+      deletedOptions: server?.deletedOptions ?? [],
+      anonymized: server?.anonymized ?? {},
+      logo: logo as StoredBlob | null,
+    },
+  };
+}

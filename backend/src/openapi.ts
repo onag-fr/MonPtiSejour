@@ -6,6 +6,9 @@
 import { z } from 'zod';
 import manifest from '../../version.json';
 import {
+  BackupInfoSchema,
+  BackupListSchema,
+  BackupStatusSchema,
   BootstrapSchema,
   GeneralSettingsSchema,
   HealthSchema,
@@ -420,6 +423,60 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      '/backups': {
+        get: {
+          summary: 'Sauvegardes du serveur, les plus récentes d’abord (manifestes)',
+          responses: {
+            '200': json('Sauvegardes', 'BackupList'),
+            ...authErrors,
+            '503': problem(
+              'Stockage non initialisé (SERVICE_UNAVAILABLE) ou stockage de sauvegarde indisponible (BACKUP_UNAVAILABLE)',
+            ),
+          },
+        },
+        post: {
+          summary: 'Sauvegarde manuelle de l’état courant (lecture cohérente des deux tables)',
+          responses: {
+            '201': json('Sauvegarde créée et vérifiée', 'BackupInfo'),
+            ...authErrors,
+            '503': problem(
+              'Maintenance (MAINTENANCE), stockage non initialisé (SERVICE_UNAVAILABLE) ou de sauvegarde indisponible (BACKUP_UNAVAILABLE)',
+            ),
+          },
+        },
+      },
+      '/backups/status': {
+        get: {
+          summary: 'Dernière sauvegarde réussie, prochaine exécution, maintenance',
+          responses: {
+            '200': json('État des sauvegardes', 'BackupStatus'),
+            ...authErrors,
+            '503': problem('Stockage indisponible (SERVICE_UNAVAILABLE, BACKUP_UNAVAILABLE)'),
+          },
+        },
+      },
+      '/backups/{id}/download': {
+        get: {
+          summary:
+            'Téléchargement d’une sauvegarde : JSON non chiffré (ADR-069), jamais mis en cache, tracé',
+          parameters: [idPath],
+          responses: {
+            '200': {
+              description: 'Fichier de sauvegarde (format 7 et section serveur)',
+              headers: {
+                'Content-Disposition': {
+                  description: 'attachment; filename="MonPtiSejour-Sauvegarde-<id>.json"',
+                  schema: { type: 'string' },
+                },
+              },
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+            '404': problem('Sauvegarde inconnue (NOT_FOUND)'),
+            ...authErrors,
+            '503': problem('Stockage indisponible (SERVICE_UNAVAILABLE, BACKUP_UNAVAILABLE)'),
+          },
+        },
+      },
     },
     components: {
       securitySchemes: {
@@ -454,6 +511,9 @@ export function buildOpenApiDocument() {
         RevenueDetails: schema(RevenueDetailsSchema),
         RevenuePlatforms: schema(RevenuePlatformsSchema),
         LogoResponse: schema(LogoResponseSchema),
+        BackupInfo: schema(BackupInfoSchema),
+        BackupList: schema(BackupListSchema),
+        BackupStatus: schema(BackupStatusSchema),
       },
     },
     security: [{ easyAuth: [] }],

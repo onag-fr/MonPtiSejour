@@ -18,6 +18,8 @@ export type ReservationRecord = {
   revision: number;
   createdAt: string;
   updatedAt: string;
+  /** Date d'anonymisation (V0.3.6.0, AB13) ; absente : jamais anonymisée. Interne. */
+  anonymizedAt?: string;
 };
 
 /** Réservation lue avec l'ETag interne de son entité (jamais exposé au client). */
@@ -54,6 +56,7 @@ export function reservationToEntity(r: ReservationRecord): EntityProperties {
     optionIdsJson: b.optionIds === undefined ? undefined : JSON.stringify(b.optionIds),
     pricingJson: b.pricing === undefined ? undefined : JSON.stringify(b.pricing),
     paymentsJson: b.payments === undefined ? undefined : JSON.stringify(b.payments),
+    anonymizedAt: r.anonymizedAt,
   };
   for (const k of TEXT_FIELDS) properties[k] = b[k];
   for (const k of COUNT_FIELDS) properties[k] = b[k];
@@ -101,11 +104,13 @@ export function reservationFromEntity(
   if (optionIds) booking.optionIds = optionIds;
   if (pricing) booking.pricing = pricing;
   if (payments) booking.payments = payments;
-  return {
+  const record: StoredReservation = {
     booking,
     revision: count('revision'),
     createdAt: text('createdAt'),
     updatedAt: text('updatedAt'),
     etag,
   };
+  if (p.anonymizedAt !== undefined) record.anonymizedAt = text('anonymizedAt');
+  return record;
 }

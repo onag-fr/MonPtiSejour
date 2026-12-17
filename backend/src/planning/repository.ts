@@ -81,6 +81,11 @@ export class PlanningRepository {
     };
   }
 
+  /** ETag courant du marqueur SCHEDULE_VERSION (lecture cohérente des sauvegardes). */
+  async markerEtag(): Promise<string | null> {
+    return (await this.store.get(SCHEDULE_VERSION_KEY))?.etag ?? null;
+  }
+
   /** Enregistre la modification avec le marqueur ; lève ScheduleConflictError sans rien écrire. */
   async commit(change: PlanningChange) {
     const operations: TransactionOperation[] = [];

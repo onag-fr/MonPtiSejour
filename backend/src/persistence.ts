@@ -11,6 +11,7 @@ import type { Logger } from './logger';
 import { PLANNING_PARTITION, PLANNING_TABLE, PlanningRepository } from './planning/repository';
 import {
   AzureBlobStore,
+  BACKUPS_CONTAINER,
   type BlobStore,
   createContainerClient,
   MemoryBlobStore,
@@ -24,6 +25,11 @@ export type Persistence = {
   planning: PlanningRepository;
   /** Conteneur privé des fichiers (logo, V0.3.5.0). */
   assets: BlobStore;
+  /**
+   * Conteneur privé des sauvegardes (V0.3.6.0, compte de sauvegarde) : hors de l'initialisation,
+   * son indisponibilité n'affecte ni la santé ni l'application (AB12).
+   */
+  backups: BlobStore;
   /** Vrai une fois l'initialisation réussie. */
   isReady(): boolean;
   /** Initialise le stockage (idempotent) et marque la persistance prête. */
@@ -43,11 +49,16 @@ export function createPersistence(storage: StorageConfig): Persistence {
     storage.kind === 'memory'
       ? new MemoryBlobStore()
       : new AzureBlobStore(createContainerClient(storage));
+  const backups: BlobStore =
+    storage.kind === 'memory'
+      ? new MemoryBlobStore()
+      : new AzureBlobStore(createContainerClient(storage, BACKUPS_CONTAINER));
   let ready = false;
   return {
     configuration,
     planning,
     assets,
+    backups,
     isReady: () => ready,
     async initialize(now = () => new Date()) {
       const at = now().toISOString();
@@ -59,7 +70,8 @@ export function createPersistence(storage: StorageConfig): Persistence {
   };
 }
 
-const errorCode = (err: unknown) =>
+/** Code d'erreur sans détail (AB09) : jamais de message, qui pourrait contenir des données. */
+export const errorCode = (err: unknown) =>
   typeof err === 'object' && err !== null && 'code' in err
     ? String((err as { code?: unknown }).code).slice(0, 64)
     : err instanceof Error

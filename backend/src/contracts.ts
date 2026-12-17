@@ -348,3 +348,26 @@ export const LogoResponseSchema = z.object({
   version: z.number().int(),
   logoContentType: z.enum(LOGO_TYPES).nullable(),
 });
+
+// --- Sauvegardes (V0.3.6.0, BACKUP_RESTORE.md) : manifeste sans donnée personnelle ni montant.
+export const BackupIdSchema = z
+  .string()
+  .regex(/^(daily|monthly|manual|pre-restore|import)\.[0-9A-Za-z-]{1,64}$/);
+export const BackupInfoSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['daily', 'monthly', 'manual', 'pre-restore', 'import']),
+  createdAt: z.string(),
+  sizeBytes: z.number().int(),
+  sha256: z.string(),
+  reservations: z.number().int(),
+  productVersion: z.string(),
+});
+export const BackupListSchema = z.object({ backups: z.array(BackupInfoSchema) });
+export const BackupStatusSchema = z.object({
+  lastSuccess: BackupInfoSchema.nullable(),
+  /** Prochaine sauvegarde quotidienne planifiée (3 h, Europe/Paris), ISO 8601 UTC. */
+  nextRunAt: z.string(),
+  maintenance: z.boolean(),
+});
+export type BackupInfo = z.infer<typeof BackupInfoSchema>;
+export type BackupStatus = z.infer<typeof BackupStatusSchema>;

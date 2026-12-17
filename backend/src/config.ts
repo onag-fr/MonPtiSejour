@@ -18,7 +18,14 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 export type StorageConfig =
   | { kind: 'memory' }
   | { kind: 'azurite'; tablePrefix: string }
-  | { kind: 'azure'; tablePrefix: string; dataAccount: string; managedIdentityClientId: string };
+  | {
+      kind: 'azure';
+      tablePrefix: string;
+      dataAccount: string;
+      /** Compte de sauvegarde (V0.3.6.0, AB11 : France South, repli North Europe). */
+      backupAccount: string;
+      managedIdentityClientId: string;
+    };
 
 export type Config = {
   env: 'production' | 'development' | 'test';
@@ -68,6 +75,7 @@ const schema = z.object({
   STORAGE_BACKEND: z.enum(['memory', 'azurite', 'azure']).optional(),
   TABLE_PREFIX: z.string().optional(),
   STORAGE_ACCOUNT_DATA: z.string().optional(),
+  STORAGE_ACCOUNT_BACKUP: z.string().optional(),
   AZURE_CLIENT_ID: z.string().optional(),
 });
 
@@ -125,9 +133,14 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     const managedIdentityClientId = e.AZURE_CLIENT_ID ?? '';
     if (!STORAGE_ACCOUNT.test(dataAccount))
       issues.push('STORAGE_ACCOUNT_DATA : nom de compte de stockage invalide ou absent');
+    const backupAccount = e.STORAGE_ACCOUNT_BACKUP ?? '';
+    if (!STORAGE_ACCOUNT.test(backupAccount))
+      issues.push('STORAGE_ACCOUNT_BACKUP : nom de compte de stockage invalide ou absent');
+    else if (backupAccount === dataAccount)
+      issues.push('STORAGE_ACCOUNT_BACKUP doit désigner un compte distinct du compte métier');
     if (!GUID.test(managedIdentityClientId))
       issues.push('AZURE_CLIENT_ID doit être le GUID de l’identité managée de données');
-    storage = { kind, tablePrefix, dataAccount, managedIdentityClientId };
+    storage = { kind, tablePrefix, dataAccount, backupAccount, managedIdentityClientId };
   } else storage = kind === 'azurite' ? { kind, tablePrefix } : { kind };
 
   if (issues.length) throw new ConfigError(issues);

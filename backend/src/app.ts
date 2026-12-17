@@ -6,6 +6,8 @@ import express, { type Router } from 'express';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import manifest from '../../version.json';
+import { backupsRouter } from './backups/routes';
+import { BackupService } from './backups/service';
 import type { Config } from './config';
 import { configurationRouter } from './configuration/routes';
 import { ConfigurationService } from './configuration/service';
@@ -22,6 +24,18 @@ import { csrfProtection, noStore, securityHeaders } from './security';
 
 /** Taille maximale d'un corps JSON (la restauration de sauvegarde aura sa propre limite). */
 export const JSON_BODY_LIMIT = '1mb';
+
+/** Service des sauvegardes (application et planification, V0.3.6.0). */
+export const backupService = (persistence: Persistence, logger: Logger, now?: () => Date) =>
+  new BackupService({
+    configuration: persistence.configuration,
+    planning: persistence.planning,
+    assets: persistence.assets,
+    backups: persistence.backups,
+    productVersion: manifest.version,
+    logger,
+    now,
+  });
 
 export type AppOptions = {
   config: Config;
@@ -87,6 +101,7 @@ export function createApp({ config, logger, persistence, routers = [] }: AppOpti
         persistence,
       ),
     );
+  if (persistence) api.use(backupsRouter(backupService(persistence, logger), persistence, logger));
   routers.forEach((r) => api.use(r));
   api.use(apiNotFound);
   app.use('/api/v1', api);
