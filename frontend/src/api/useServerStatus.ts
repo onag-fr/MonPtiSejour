@@ -6,6 +6,7 @@ import {
   problemOf,
   remoteChange,
   type RemoteChange,
+  type ServerProblem,
   type ServerState,
 } from './status';
 
@@ -20,28 +21,39 @@ type Bootstrap = {
  * Surveillance du serveur en mode `api` (V0.4.1.0) : contrôle de `/bootstrap` au démarrage, au
  * retour sur l'onglet et périodiquement (60 s, 30 s tant qu'un problème est affiché) ; session
  * expirée, accès refusé, maintenance et serveur injoignable signalés sans rien bloquer.
- * `onRemoteChange` reçoit la réaction à une configuration modifiée ailleurs (D5).
+ * `onRemoteChange` reçoit la réaction à une configuration modifiée ailleurs (D5), par comparaison
+ * avec la version connue de la source de données (`knownVersion`, V0.4.2.0) : les
+ * enregistrements de cette page ne sont pas pris pour des modifications faites ailleurs.
  */
 export function useServerStatus({
   client,
   enabled,
   unsaved,
   onRemoteChange,
+  knownVersion,
 }: {
   client: ApiClient;
   enabled: boolean;
   unsaved: boolean;
   onRemoteChange?: (change: RemoteChange) => void;
+  /** Version de la configuration affichée ; null : pas de comparaison (enregistrement en cours). */
+  knownVersion?: () => number | null;
 }) {
   const [state, setState] = useState<ServerState>(INITIAL_STATE);
-  const latest = useRef({ state, unsaved, onRemoteChange });
-  latest.current = { state, unsaved, onRemoteChange };
+  const latest = useRef({ state, unsaved, onRemoteChange, knownVersion });
+  latest.current = { state, unsaved, onRemoteChange, knownVersion };
 
-  const check = useCallback(async () => {
+  /** Contrôle du serveur ; retourne le problème constaté (null : aucun). */
+  const check = useCallback(async (): Promise<ServerProblem> => {
     try {
       const { data } = await client.get<Bootstrap>('/bootstrap');
-      const { state: prev, unsaved: dirty, onRemoteChange: notify } = latest.current;
-      const change = remoteChange(prev.configVersion, data.version, dirty);
+      const {
+        state: prev,
+        unsaved: dirty,
+        onRemoteChange: notify,
+        knownVersion: known,
+      } = latest.current;
+      const change = remoteChange(known ? known() : prev.configVersion, data.version, dirty);
       if (change !== 'none') notify?.(change);
       setState({
         user: data.user,
@@ -49,8 +61,11 @@ export function useServerStatus({
         maintenanceReason: data.maintenance ? data.maintenanceReason : null,
         configVersion: data.version,
       });
+      return data.maintenance ? 'maintenance' : null;
     } catch (err) {
-      setState((s) => ({ ...s, problem: problemOf(err) }));
+      const problem = problemOf(err);
+      setState((s) => ({ ...s, problem }));
+      return problem;
     }
   }, [client]);
 

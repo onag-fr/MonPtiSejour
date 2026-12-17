@@ -11,6 +11,11 @@ export interface DataSource {
   save(data: Data): Promise<SaveResult>;
   /** Prévient lorsque les données sont modifiées ailleurs ; retourne la fonction de désabonnement. */
   subscribe(listener: () => void): () => void;
+  /**
+   * Version de la configuration connue (mode `api`, V0.4.2.0) ; null avant chargement ou pendant
+   * un enregistrement. Absente : pas de configuration sur un serveur.
+   */
+  version?(): number | null;
 }
 
 /** Source adossée au dépôt LocalStorage : comportement identique, résultat différé. */

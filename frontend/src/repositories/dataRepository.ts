@@ -14,6 +14,8 @@ export type LoadFailure = {
   raw: string | null;
   message: string;
   details: string[];
+  /** Serveur injoignable ou session refusée au chargement (mode `api`, V0.4.2.0). */
+  server?: boolean;
 };
 export type LoadResult = LoadSuccess | LoadFailure;
 
@@ -24,6 +26,13 @@ export type SaveResult =
       /** true si les données ont été modifiées ailleurs depuis la dernière lecture (AUD-02). */
       conflict: boolean;
       message: string;
+      /**
+       * Données réellement enregistrées après un échec en cours de route (mode `api`, V0.4.2.0,
+       * décision D3) : à afficher à la place des précédentes ; la saisie reste dans le formulaire.
+       */
+      current?: Data;
+      /** Session expirée : l'enregistrement peut être rejoué après reconnexion (décision D6). */
+      retryAfterLogin?: boolean;
     };
 
 /**

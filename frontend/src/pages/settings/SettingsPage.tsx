@@ -102,6 +102,7 @@ export function SettingsPage({
   data,
   save,
   onDirtyChange,
+  serverMode = false,
 }: {
   /** Rubrique affichée ; absente pour le menu. */
   rubric?: string;
@@ -113,6 +114,8 @@ export function SettingsPage({
   save: (d: Data) => Promise<void>;
   /** Signale les modifications non enregistrées (mise à jour depuis un autre onglet, AUD-02). */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Mode `api` (V0.4.2.0) : restauration réservée aux sauvegardes du serveur (0.4.5, D7). */
+  serverMode?: boolean;
 }) {
   const [s, setS] = useState(structuredClone(data.settings)),
     [msg, setMsg] = useState('');
@@ -177,7 +180,13 @@ export function SettingsPage({
               )}
             </>
           ) : (
-            <BackupSettings data={data} save={save} onRestored={setS} setMsg={setMsg} />
+            <BackupSettings
+              data={data}
+              save={save}
+              onRestored={setS}
+              setMsg={setMsg}
+              serverMode={serverMode}
+            />
           )}
           <p role="status">{msg}</p>
         </SectionCard>

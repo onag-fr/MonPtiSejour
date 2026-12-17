@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 // Version du produit à quatre segments (AB14) : source unique, manifeste à la racine du dépôt.
 import productManifest from '../../../version.json';
 import {
@@ -14,6 +14,7 @@ import { CalendarDays, ChartColumn, House, List, Settings as SettingsIcon } from
 import type { Data } from '../backup';
 import type { DataSource } from '../repositories/dataSource';
 import type { ApiClient } from '../api/client';
+import type { ServerProblem } from '../api/status';
 import { useServerStatus } from '../api/useServerStatus';
 import { ServerBanners } from '../components/ServerBanners';
 import { type Booking, canSave, startOf } from '@monptisejour/shared/domain';
@@ -80,7 +81,12 @@ export function App({
       platform: null,
       mode: 'activity',
     }));
+  // Enregistrement refusé faute de session, rejoué par « Réessayer » après reconnexion (D6).
+  const pendingRetry = useRef<(() => Promise<void>) | null>(null);
+  const checkServer = useRef<(() => Promise<ServerProblem>) | null>(null);
   const {
+    refresh,
+    markStale,
     config,
     bookings: all,
     saveBookings: setAll,
@@ -97,14 +103,35 @@ export function App({
       setLf(null);
     },
     notify: setToast,
+    onRetryable: (retry) => {
+      pendingRetry.current = retry;
+      void checkServer.current?.();
+    },
   });
-  // Mode `api` : session, maintenance et accessibilité du serveur (D4 à D6). Les données métier
-  // restent dans le navigateur jusqu'en 0.4.2 (D2).
+  // Mode `api` : session, maintenance et accessibilité du serveur (D4 à D6), paramètres modifiés
+  // par une autre session (D5, V0.4.2.0). Les réservations restent dans le navigateur jusqu'en 0.4.3.
   const status = useServerStatus({
     client: server ?? NO_SERVER,
     enabled: !!server,
     unsaved: formDirty || settingsDirty,
+    knownVersion: source.version ? () => source.version?.() ?? null : undefined,
+    onRemoteChange: (change) =>
+      change === 'refresh' ? refresh('Paramètres mis à jour par une autre session.') : markStale(),
   });
+  checkServer.current = status.check;
+  /** « Réessayer » : contrôle du serveur, puis rejeu de l'enregistrement en attente (D6). */
+  const retry = async () => {
+    const problem = await status.check();
+    const pending = pendingRetry.current;
+    if (problem || !pending) return;
+    pendingRetry.current = null;
+    try {
+      await pending();
+      setToast('Modifications enregistrées.');
+    } catch (e) {
+      setToast('Enregistrement impossible. ' + (e as Error).message);
+    }
+  };
   useEffect(() => {
     document.title = config.appName;
     document.documentElement.style.setProperty('--brand-primary', config.primary);
@@ -186,16 +213,24 @@ export function App({
         {server && (
           <ServerBanners
             problem={status.problem}
-            onRetry={() => void status.check()}
+            onRetry={() => void retry()}
             returnPath={pathname}
           />
         )}
         {stale && (
           <div className="notice" role="alert">
-            <p>
-              Les données ont été modifiées dans un autre onglet. Rechargez la page pour les
-              afficher ; les modifications non enregistrées de cet onglet seront perdues.
-            </p>
+            {server ? (
+              <p>
+                Les données ont été modifiées ailleurs (autre onglet ou autre session). Rechargez la
+                page pour les afficher ; les modifications non enregistrées de cet onglet seront
+                perdues.
+              </p>
+            ) : (
+              <p>
+                Les données ont été modifiées dans un autre onglet. Rechargez la page pour les
+                afficher ; les modifications non enregistrées de cet onglet seront perdues.
+              </p>
+            )}
             <button onClick={reloadPage}>Recharger</button>
           </div>
         )}
@@ -311,6 +346,7 @@ export function App({
                   data={{ settings: config, bookings: all }}
                   save={saveConfig}
                   onDirtyChange={setSettingsDirty}
+                  serverMode={!!server}
                 />
               }
             />
@@ -319,7 +355,9 @@ export function App({
         </Routes>
       </main>
       <footer>
-        Stockage local · Données propres à ce navigateur
+        {server
+          ? 'Paramètres sur le serveur · Réservations propres à ce navigateur'
+          : 'Stockage local · Données propres à ce navigateur'}
         {server && status.user ? ` · Connecté : ${status.user.name}` : ''}
       </footer>
       {toast && (

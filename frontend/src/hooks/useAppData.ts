@@ -16,6 +16,7 @@ export function useAppData({
   unsaved,
   onPlatformsReset,
   notify,
+  onRetryable,
 }: {
   initial: Data;
   source: DataSource;
@@ -24,6 +25,11 @@ export function useAppData({
   /** Réinitialise les filtres de plateformes après un changement de paramètres. */
   onPlatformsReset: (settings: Settings) => void;
   notify: (message: string) => void;
+  /**
+   * Enregistrement refusé faute de session (mode `api`, V0.4.2.0, D6) : reçoit l'enregistrement à
+   * rejouer après reconnexion.
+   */
+  onRetryable?: (retry: () => Promise<void>) => void;
 }) {
   const [config, setConfig] = useState(initial.settings),
     [bookings, setBookings] = useState(initial.bookings),
@@ -50,10 +56,17 @@ export function useAppData({
   };
 
   /** Enregistre paramètres et réservations ; rejette avec le motif en cas d'échec. */
-  const saveData = async (d: Data) => {
+  const saveData = async (d: Data): Promise<void> => {
     const saved = await source.save(d);
     if (!saved.ok) {
       if (saved.conflict) setStale(true);
+      // Enregistrement partiel (D3) : affichage de ce qui a réellement été enregistré.
+      if (saved.current) {
+        setConfig(saved.current.settings);
+        setBookings(saved.current.bookings);
+        onPlatformsReset(saved.current.settings);
+      }
+      if (saved.retryAfterLogin) onRetryable?.(() => saveData(d));
       throw Error(saved.message);
     }
     setConfig(d.settings);
@@ -61,11 +74,12 @@ export function useAppData({
     onPlatformsReset(d.settings);
   };
 
-  // Modification faite dans un autre onglet : mise à jour immédiate sans saisie en cours,
-  // sinon bandeau ; l'enregistrement sera de toute façon refusé tant que l'onglet n'est pas rechargé.
-  const onExternalChange = useRef(async () => {});
+  // Modification faite dans un autre onglet (ou, en mode `api`, par une autre session, D5) : mise
+  // à jour immédiate sans saisie en cours, sinon bandeau ; l'enregistrement sera de toute façon
+  // refusé tant que l'onglet n'est pas rechargé.
+  const onExternalChange = useRef(async (_message?: string) => {});
   useEffect(() => {
-    onExternalChange.current = async () => {
+    onExternalChange.current = async (message = 'Données mises à jour depuis un autre onglet.') => {
       if (unsaved) return setStale(true);
       const loaded = await source.load();
       if (!loaded.ok) return setStale(true);
@@ -75,7 +89,7 @@ export function useAppData({
       setConfig(d.settings);
       setBookings(d.bookings);
       setExternalVersion((k) => k + 1);
-      notify('Données mises à jour depuis un autre onglet.');
+      notify(message);
     };
   });
   useEffect(() => {
@@ -93,6 +107,10 @@ export function useAppData({
   };
 
   return {
+    /** Relit les données (modification faite ailleurs) avec le message donné. */
+    refresh: (message: string) => void onExternalChange.current(message),
+    /** Signale des données modifiées ailleurs alors qu'une saisie est en cours. */
+    markStale: () => setStale(true),
     config,
     bookings,
     saveBookings,

@@ -28,6 +28,7 @@ export default defineConfig({
         'frontend/src/sectionExport.ts',
         'frontend/src/repositories/localStorageRepository.ts',
         'frontend/src/repositories/dataSource.ts',
+        'frontend/src/repositories/apiDataSource.ts',
         'frontend/src/api/client.ts',
         'frontend/src/api/status.ts',
         'frontend/src/api/settingsSync.ts',

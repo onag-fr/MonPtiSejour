@@ -19,6 +19,11 @@ export const DEMO_MODE = import.meta.env.MODE === 'demo';
 export const DATA_SOURCE: 'local' | 'api' =
   !DEMO_MODE && import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'local';
 export const DEMO_STORAGE_KEY = `${STORAGE_KEY}:demonstration`;
+/**
+ * Réservations du mode `api` (V0.4.2.0, décision D2) : stockage distinct de celui du mode local,
+ * jusqu'à leur passage sur le serveur (0.4.3) ; les données du mode local ne sont jamais mêlées.
+ */
+export const SERVER_STORAGE_KEY = `${STORAGE_KEY}:serveur`;
 /** Date et heure simulées de la démonstration, cohérentes avec les réservations fictives. */
 export const DEMO_CLOCK = { date: '2026-12-03', time: '18:30' };
 export const demoData = (): Data => ({
