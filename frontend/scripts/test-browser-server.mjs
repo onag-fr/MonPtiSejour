@@ -9,6 +9,9 @@
 // Depuis V0.4.3.0 : réservations sur le serveur (création, modification, suppression, calendrier,
 // liste), modifiées ou supprimées par une autre session, chevauchement apparu entre-temps, session
 // expirée puis rejeu, maintenance, 50 versements au plus, aucune donnée dans le navigateur.
+// Depuis V0.4.4.0 : revenus lus sur le serveur (réservations réelles anonymisées Airbnb et
+// Booking, filtres, onglets, encaissements, réservation sans tarification), échec puis
+// « Réessayer », réservation ajoutée par une autre session, Accueil.
 // Prérequis : `npm run test:browser:server` (construit le backend et le frontend).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -117,7 +120,14 @@ const errors = [];
 const results = [];
 // Réponses simulées : null (aucune), 401, 403 ou panne réseau, pour /bootstrap et le renouvellement.
 let simulate = null;
+// Boîte de dialogue non interceptée par la page : consignée puis fermée, sans quoi Chrome
+// cesserait de répondre au pilotage.
+const dialogs = [];
 browser.on((m) => {
+  if (m.method === 'Page.javascriptDialogOpening') {
+    dialogs.push(m.params.message);
+    void browser.send('Page.handleJavaScriptDialog', { accept: true });
+  }
   if (m.method === 'Runtime.exceptionThrown')
     errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
   if (m.method === 'Log.entryAdded' && /Content Security Policy/i.test(m.params.entry.text))
@@ -211,7 +221,7 @@ try {
   const reservations = async () => (await api('GET', '/reservations')).body.reservations;
   const named = async (name) =>
     (await reservations()).find((r) => r.reservation.name === name) ?? null;
-  const alerts = () => evaluate(`window.__alerts ?? []`);
+  const alerts = async () => [...(await evaluate(`window.__alerts ?? []`)), ...dialogs.splice(0)];
   /** Attend qu'une expression soit vraie (chargement des données du serveur). */
   const waitFor = async (expression) => {
     for (let i = 0; i < 40 && !(await evaluate(`!!(${expression})`)); i++) await sleep(150);
@@ -315,6 +325,7 @@ try {
   await recheck();
   const staleA = await banner();
   await pageButton('Enregistrer');
+  await waitFor(`(window.__alerts ?? []).length || window.__dialogs`);
   check(
     staleA.includes('modifiées ailleurs') &&
       (await alerts()).join().includes('modifiée ailleurs') &&
@@ -328,6 +339,7 @@ try {
   await typeBooking('Chevauchement');
   await otherCreate('autre-session-2', 'Juillet ailleurs', '2027-07-04', '2027-07-08');
   await pageButton('Enregistrer');
+  await waitFor(`(window.__alerts ?? []).length || window.__dialogs`);
   check(
     (await alerts())
       .join()
@@ -341,6 +353,7 @@ try {
   await typeBooking('Après reconnexion');
   simulate = 401;
   await pageButton('Enregistrer');
+  await waitFor(`(window.__alerts ?? []).length || window.__dialogs`);
   check(
     (await alerts()).join().includes('Session expirée') &&
       (await banner()).includes('Votre session a expiré'),
@@ -360,6 +373,7 @@ try {
   await typeBooking('Pendant la maintenance');
   await setMaintenance(true);
   await pageButton('Enregistrer');
+  await waitFor(`(window.__alerts ?? []).length || window.__dialogs`);
   check(
     (await alerts()).join().includes('maintenance') &&
       (await named('Pendant la maintenance')) === null,
@@ -435,6 +449,239 @@ try {
       `Object.keys(localStorage).filter((k) => k.startsWith('lcds-host-manager')).length`,
     )) === 0,
     'aucune donnée métier dans le stockage du navigateur',
+  );
+  for (const r of await reservations())
+    await api('DELETE', `/reservations/${r.reservation.id}`, undefined, r.version);
+
+  // --- Revenus lus sur le serveur (V0.4.4.0).
+  const pricing = (o = {}) => ({
+    mode: 'auto',
+    weekdayRateCents: 11100,
+    weekdayRateSource: 'auto',
+    weekendRateCents: 11100,
+    weekendRateSource: 'auto',
+    actualNightsCents: null,
+    discountKind: 'percent',
+    discountValue: 2000,
+    cleaningCents: 7000,
+    cleaningSource: 'auto',
+    extrasCents: 0,
+    otherFeesCents: 0,
+    commissionRateBp: 1500,
+    commissionRateSource: 'auto',
+    commissionCents: null,
+    commissionSource: 'auto',
+    commissionVatBp: 2000,
+    commissionVatSource: 'auto',
+    commissionVatCents: null,
+    commissionVatAmountSource: 'auto',
+    commissionTtcCents: null,
+    commissionTtcSource: 'auto',
+    taxStatus: 'unknown',
+    taxCents: null,
+    taxCollector: null,
+    taxRules: null,
+    taxExemptCount: null,
+    ...o,
+  });
+  const reservationBody = (id, name, platform, start, end, o = {}) => ({
+    id,
+    name,
+    platform,
+    start,
+    end,
+    arrival: '16:00',
+    departure: '11:00',
+    adults: 2,
+    children: 0,
+    babies: 0,
+    reference: '',
+    welcome: '',
+    notes: '',
+    ...o,
+  });
+  // Réservations réelles anonymisées (REVENUE_SPECIFICATION.md 12.4 et 12.5).
+  await api(
+    'POST',
+    '/reservations',
+    reservationBody('rev-airbnb', 'Airbnb réel', 'Airbnb', '2026-11-27', '2026-11-29', {
+      pricing: pricing({ commissionRateBp: 1550 }),
+    }),
+  );
+  await api(
+    'POST',
+    '/reservations',
+    reservationBody('rev-booking', 'Booking réel', 'Booking', '2026-12-29', '2026-12-31', {
+      children: 3,
+      pricing: pricing({
+        taxStatus: 'auto',
+        taxCollector: 'host',
+        taxRules: [{ year: 2026, communalRateBp: 500, surchargeBp: 1000, capCents: 460 }],
+      }),
+    }),
+  );
+  await api(
+    'POST',
+    '/reservations',
+    reservationBody('rev-unpriced', 'Sans tarif', 'Direct', '2026-10-01', '2026-10-03'),
+  );
+  const revenueText = async () => {
+    await waitFor(`!document.querySelector('main [role=status]')`);
+    return (await pageText()).replace(/\s+/g, ' ');
+  };
+  const chooseFilter = async (label, value) => {
+    await evaluate(
+      `(() => { const s = [...document.querySelectorAll('.select-filters label.field')].find((l) => l.textContent.trim().startsWith(${JSON.stringify(label)})).querySelector('select'); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    );
+    await sleep(700);
+  };
+  const summary2026 = (await api('GET', '/revenues/summary?year=2026&mode=activity')).body;
+  await goto(base + '/revenue');
+  let text = await revenueText();
+  check(
+    summary2026.totals.netCents === 40457 &&
+      text.includes('Revenu net 2026') &&
+      text.includes('404,57') &&
+      text.includes('1 réservation de 2026 sans tarification'),
+    `revenus, synthèse : revenu net du serveur (${summary2026.totals.netCents} centimes) affiché, réservation sans tarification signalée`,
+  );
+  await chooseFilter('Plateforme', 'Airbnb');
+  await revenueText();
+  const netCard = await evaluate(
+    `document.querySelector('.revenue-stats')?.firstElementChild?.innerText.replace(/\\s+/g, ' ') ?? ''`,
+  );
+  check(
+    netCard.includes('201,54') && netCard.includes('Revenu net 2026'),
+    `revenus, filtre Airbnb : carte « ${netCard} » (réservation réelle à 201,54 €, lue sur le serveur)`,
+  );
+  await chooseFilter('Plateforme', '');
+  await goto(base + '/revenue/details');
+  text = await revenueText();
+  check(
+    text.includes('Détail mensuel 2026') &&
+      text.includes('404,57') &&
+      text.includes('Évolution annuelle'),
+    'revenus, détail : tableau mensuel, total et évolution annuelle',
+  );
+  await goto(base + '/revenue/platforms');
+  text = await revenueText();
+  check(
+    text.includes('201,54') &&
+      text.includes('203,03') &&
+      text.includes('1 réservation(s) de 2026 sans tarification'),
+    'revenus, comparaison des plateformes : Airbnb 201,54 €, Booking 203,03 €, sans tarification signalée',
+  );
+  const vRevenue = await axeViolations();
+  check(
+    !vRevenue.length,
+    `accessibilité axe-core, comparaison des plateformes : ${vRevenue.join(' ; ') || 'aucune violation'}`,
+  );
+
+  // Encaissements : suivi activé, versement de la réservation Airbnb.
+  let bootRev = await serverSettings();
+  await api(
+    'PUT',
+    '/settings/pricing',
+    {
+      pricing: bootRev.settings.pricing,
+      touristTaxRules: bootRev.settings.touristTaxRules,
+      trackPayments: true,
+      platforms: bootRev.platforms.map((p) => ({
+        id: p.id,
+        commissionRateBp: p.commissionRateBp,
+        commissionVatBp: p.commissionVatBp,
+        taxCollector: p.taxCollector,
+      })),
+    },
+    bootRev.version,
+  );
+  const airbnb = await named('Airbnb réel');
+  await api(
+    'PUT',
+    '/reservations/rev-airbnb',
+    {
+      ...fieldsOf(airbnb.reservation),
+      payments: [{ id: 'p1', date: '2026-12-01', amountCents: 15000, taxCents: 0, label: '' }],
+    },
+    airbnb.version,
+  );
+  await goto(base + '/revenue');
+  await waitFor(
+    `[...document.querySelectorAll('main button')].some((b) => b.innerText.trim() === 'Encaissements')`,
+  );
+  await pageButton('Encaissements');
+  text = await revenueText();
+  check(
+    text.includes('Revenus mensuels — encaissements 2026') && text.includes('150,00'),
+    'revenus, mode Encaissements : versement de 150,00 € lu sur le serveur',
+  );
+
+  // Échec de lecture puis « Réessayer » (D5) : onglet Détail lu pendant une panne du réseau.
+  simulate = 'network';
+  await pageButton('Détail des revenus');
+  await sleep(500);
+  const failed = await pageText();
+  simulate = null;
+  await evaluate(
+    `[...document.querySelectorAll('main .notice[role=alert]')].find((n) => n.innerText.includes('revenus indisponibles'))?.querySelector('button')?.click()`,
+  );
+  await sleep(900);
+  text = await revenueText();
+  check(
+    failed.includes('revenus indisponibles') &&
+      text.includes('Détail mensuel 2026') &&
+      !text.includes('revenus indisponibles'),
+    'revenus : échec de lecture signalé, puis « Réessayer » affiche les chiffres',
+  );
+  await clickButton('Réessayer');
+
+  // Réservation ajoutée par une autre session : chiffres relus (D6).
+  await pageButton('Activité');
+  await api(
+    'POST',
+    '/reservations',
+    reservationBody('rev-autre', 'Ailleurs tarifée', 'Direct', '2026-09-07', '2026-09-09', {
+      pricing: pricing({
+        commissionRateBp: 0,
+        commissionVatBp: 0,
+        discountKind: 'none',
+        discountValue: 0,
+      }),
+    }),
+  );
+  await recheck();
+  await sleep(500);
+  const after = (await api('GET', '/revenues/summary?year=2026&mode=activity')).body.totals
+    .netCents;
+  text = await revenueText();
+  check(
+    after > 40457 && text.includes((after / 100).toFixed(2).replace('.', ',')),
+    `revenus : réservation ajoutée par une autre session, chiffres relus (${after} centimes)`,
+  );
+
+  // Accueil (D7) : réservations du serveur.
+  await goto(base + '/');
+  await waitFor(`document.querySelector('footer')`);
+  check(
+    (await pageText()).includes('Booking réel'),
+    'Accueil : prochaine réservation lue sur le serveur',
+  );
+  bootRev = await serverSettings();
+  await api(
+    'PUT',
+    '/settings/pricing',
+    {
+      pricing: bootRev.settings.pricing,
+      touristTaxRules: bootRev.settings.touristTaxRules,
+      trackPayments: false,
+      platforms: bootRev.platforms.map((p) => ({
+        id: p.id,
+        commissionRateBp: p.commissionRateBp,
+        commissionVatBp: p.commissionVatBp,
+        taxCollector: p.taxCollector,
+      })),
+    },
+    bootRev.version,
   );
   for (const r of await reservations())
     await api('DELETE', `/reservations/${r.reservation.id}`, undefined, r.version);
