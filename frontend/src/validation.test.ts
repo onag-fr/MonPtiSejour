@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateData, summarize, MAX_OVERLAP_WARNINGS } from '@monptisejour/shared/validation';
 import { defaults } from '@monptisejour/shared/settings';
 import { seed, type Booking } from '@monptisejour/shared/domain';
-import { LIMITS } from '@monptisejour/shared/limits';
+import { LIMITS, MAX_PAYMENTS } from '@monptisejour/shared/limits';
 import { DataError, inspectBackup } from './backup';
 import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
 
@@ -357,6 +357,14 @@ describe('versements (format 5, V0.2.9.2)', () => {
       expect(r.data, label).toBeUndefined();
       expect(r.errors.join(' '), label).toContain(message);
     }
+  });
+  it('saisie limitée à 50 versements (V0.4.3.0, D7) ; données existantes lues jusqu’à 100', () => {
+    expect(MAX_PAYMENTS).toBe(50);
+    expect(LIMITS.payments).toBe(100);
+    const many = Array.from({ length: LIMITS.payments }, (_, i) => ({ ...ok[0], id: 'p' + i }));
+    const r = validateData(withBooking({ payments: many }));
+    expect(r.errors).toEqual([]);
+    expect(r.data?.bookings[5].payments).toHaveLength(LIMITS.payments);
   });
 });
 

@@ -22,9 +22,19 @@ export const LIMITS = {
   amountCents: 100_000_000,
   /** Taux maximal en points de base (100 %). */
   rateBp: 10_000,
-  /** Versements d'une réservation (V0.2.9.2) et longueur de leur libellé. */
+  /**
+   * Versements d'une réservation (V0.2.9.2) et longueur de leur libellé. Borne de lecture des
+   * données du navigateur et des sauvegardes, conservée jusqu'en 0.4.6 ; la saisie est limitée à
+   * MAX_PAYMENTS (V0.4.3.0, décision D7).
+   */
   payments: 100,
   paymentLabel: 200,
   /** Règles annuelles de taxe de séjour (V0.2.9.3). */
   taxRules: 50,
 } as const;
+
+/**
+ * Versements au plus par réservation à la saisie (V0.4.3.0, D7) et côté serveur (AB21, ADR-062).
+ * LIMITS.payments reste la borne de lecture, pour ne rendre aucune donnée existante illisible.
+ */
+export const MAX_PAYMENTS = 50;

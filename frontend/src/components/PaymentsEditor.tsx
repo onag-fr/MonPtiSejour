@@ -5,7 +5,7 @@ import {
   type PaymentSummary,
 } from '@monptisejour/shared/finance';
 import { newId } from '@monptisejour/shared/ids';
-import { LIMITS } from '@monptisejour/shared/limits';
+import { LIMITS, MAX_PAYMENTS } from '@monptisejour/shared/limits';
 import { formatEuros } from '@monptisejour/shared/money';
 import { AmountInput } from './AmountInput';
 import { DateField } from './DateField';
@@ -111,7 +111,7 @@ export function PaymentsEditor({
           </button>
         </div>
       ))}
-      {payments.length < LIMITS.payments && (
+      {payments.length < MAX_PAYMENTS && (
         <button
           type="button"
           onClick={() =>

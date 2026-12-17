@@ -21,6 +21,7 @@ import {
   startOf,
   status,
 } from '@monptisejour/shared/domain';
+import { MAX_PAYMENTS } from '@monptisejour/shared/limits';
 import type { Settings } from '@monptisejour/shared/settings';
 import { bookingErrors, pickBooking, summarize } from '@monptisejour/shared/validation';
 import {
@@ -50,8 +51,8 @@ import {
   ScheduleConflictError,
 } from './repository';
 
-/** Versements au plus par réservation côté serveur (AB21) ; le prototype garde sa limite. */
-export const MAX_PAYMENTS = 50;
+/** Versements au plus par réservation (AB21), commun avec la saisie de l'interface (V0.4.3.0). */
+export { MAX_PAYMENTS };
 /** Tentatives d'écriture quand le planning change entre la lecture et la transaction. */
 export const MAX_WRITE_ATTEMPTS = 3;
 
