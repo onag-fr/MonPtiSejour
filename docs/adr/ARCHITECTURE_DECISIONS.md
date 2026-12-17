@@ -358,7 +358,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Contexte** : la décision B1 prévoyait une entité par versement.
 - **Décision** : versements stockés dans une propriété JSON de l'entité de réservation ; 50 versements au plus par réservation, libellés de 200 caractères au plus ; contrôle de concurrence par l'ETag de la réservation ; taille réellement sérialisée validée avant écriture (64 Kio par propriété, 1 Mio par entité).
 - **Justification** : un seul ETag, aucune entité orpheline.
-- **Conséquences** : amende B1 (PROJECT.md). La limite de 50 s'applique au backend dès les lots concernés (0.3.3.0 et 0.3.4.0), par une borne propre au backend ; la limite actuelle du prototype (100, `LIMITS.payments`) reste inchangée jusqu'à son harmonisation pendant la phase 0.4.x (lot 0.4.3.0). Import d'une sauvegarde au format 7 de plus de 50 versements : refusé (ADR-023).
+- **Conséquences** : amende B1 (PROJECT.md). La limite de 50 s'applique au backend dès les lots concernés (0.3.3.0 et 0.3.4.0), par une borne propre au backend ; la limite actuelle du prototype (100, `LIMITS.payments`) reste inchangée jusqu'à son harmonisation pendant la phase 0.4.x (lot 0.4.3.0). **V0.4.3.0** : saisie limitée à 50 dans les deux modes (`MAX_PAYMENTS` de `shared`, commun au serveur) ; borne de lecture de 100 conservée jusqu'en 0.4.6 (décision D7). Import d'une sauvegarde au format 7 de plus de 50 versements : refusé (ADR-023).
 - **À vérifier** : emplacement de la borne propre au backend (0.3.3.0).
 
 ### ADR-067 — Suppression logique et intégrité des références · Validée (AB19)
@@ -459,6 +459,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Amendement (décision du propriétaire du 15 décembre 2026, POC)** : le 401 est produit par le backend, Easy Auth étant en mode « anonyme autorisé » (ADR-007) ; Easy Auth en mode redirection répond 302 aux appels `/api` d'un navigateur. Configuration testée au POC : 401 RFC 9457 sur `/api`, en-têtes d'identité forgés écartés.
 - **V0.4.1.0** : client API : sur 401, une tentative silencieuse de `/.auth/refresh` puis la requête rejouée une fois ; sinon bandeau « Votre session a expiré » (décision D4) avec reconnexion dans un nouvel onglet et « Réessayer » ; saisie conservée dans la page uniquement (vérifié par les tests navigateur en mode serveur, réponses simulées). Les enregistrements eux-mêmes passent par l'API à partir de 0.4.2.
 - **V0.4.2.0** : enregistrement des paramètres refusé faute de session conservé en mémoire et rejoué par « Réessayer » une fois la session rétablie (décision D6) ; saisie conservée dans la page, rien d'écrit durablement (vérifié par les tests navigateur en mode serveur).
+- **V0.4.3.0** : même rejeu pour l'enregistrement d'une réservation ; en mode serveur, plus aucune donnée métier dans le navigateur (vérifié par les tests navigateur en mode serveur).
 - **À vérifier** : renouvellement de session réel (`/.auth/refresh`, magasin de jetons Easy Auth), sur Azure en 0.9.x.
 
 ## 5. Développement et tests

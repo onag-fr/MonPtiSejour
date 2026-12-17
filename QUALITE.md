@@ -13,6 +13,8 @@ npm audit
 npm audit --omit=dev
 ```
 
+Sous Windows, lancer les commandes depuis un répertoire courant dont la lettre de lecteur est en majuscule (`C:\...`). Avec `c:\...` en minuscule (cas du terminal intégré de VS Code ou d'un `cd /d c:\...`), Vitest et Vite chargent certains modules en double : tous les tests échouent avec « Cannot read properties of undefined (reading 'config') » et l'application construite peut planter (« SettingsContext absent », react-router en double dans le bundle). Constaté et reproduit le 17 décembre 2026 (V0.4.3.0) ; contrôle : `node -e "console.log(process.cwd())"`, puis `cd C:\Users\...` dans PowerShell, qui rétablit la majuscule.
+
 Sous Windows, arrêter `npm run dev` (et tout `vite preview`) avant `npm ci` : un serveur en cours verrouille `esbuild.exe` et l'installation s'interrompt avec EPERM, laissant `node_modules` incomplet (relancer `npm ci` une fois le serveur arrêté).
 
 `npm run format` réécrit les fichiers ; `npm run format:check` vérifie sans modifier. Ne pas utiliser `npm audit fix --force` sans analyser les changements.
@@ -123,7 +125,7 @@ npm run dev:api            # backend en développement (port 3000, identité sim
 npm run check              # Vitest et couverture (backend compris), types, builds, puis démarrage réel du serveur compilé (smoke)
 npm run test:browser:api   # 54 contrôles navigateur sur le frontend servi par Express (politique de sécurité du contenu)
 npm run dev:full           # V0.4.1.0 : Azurite, backend et frontend en mode serveur (VITE_DATA_SOURCE=api), Ctrl+C arrête l'ensemble
-npm run test:browser:server # V0.4.1.0, étendu en V0.4.2.0 : 30 contrôles en mode serveur (Express et Azurite) : rubriques des paramètres sur le serveur, logo de près de 2 Mo absent du stockage du navigateur, autre session, rejeu après reconnexion, session, maintenance, accès refusé, serveur injoignable, axe-core
+npm run test:browser:server # V0.4.1.0, étendu en V0.4.2.0 et V0.4.3.0 : 45 contrôles en mode serveur (Express et Azurite) : rubriques des paramètres et réservations sur le serveur (création, modification, liste, calendrier, suppression, 50 versements au plus), logo de près de 2 Mo, aucune donnée dans le navigateur, autre session, chevauchement apparu entre-temps, rejeu après reconnexion, session, maintenance, accès refusé, serveur injoignable, axe-core
 npm run openapi            # met à jour backend/openapi/openapi.json (vérifié par un test)
 npm run package            # paquet ZIP dans artifacts/, extrait et démarré pour vérification
 npm run azurite            # Azurite persistant sur 127.0.0.1 : tables 10002, Blob 10000 (V0.3.5.0), données dans .azurite/
@@ -158,3 +160,6 @@ Traitement : Azurite n'écoute que sur `127.0.0.1`, ne traite que des données f
 ## Validation
 
 V0.2.8.0 validée le 5 décembre 2026 (3c22bcc, a350d93). Lots suivants : voir ROADMAP.md.
+
+## Chargement en mode serveur (V0.4.3.0, 17 décembre 2026)
+Mesure par un script temporaire (hors dépôt) : réservations fictives insérées directement dans Azurite (local), suivi des versements activé, backend compilé et frontend en mode serveur dans Chrome headless, médiane de cinq essais. 1 000 réservations : `GET /reservations` en 50 ms (1 Mo), premier rendu de l'application à 100 ms ; 5 000 réservations : 313 ms (5 Mo) et 759 ms. Comparable au mode local (environ 1,3 à 1,5 s à 5 000 réservations, section des performances) ; latence d'Azure non comprise (à mesurer en 0.9.x). Lecture partielle des réservations non nécessaire à ce stade.

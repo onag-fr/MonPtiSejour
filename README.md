@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.4.2.0
+# MonPtiSéjour — V0.4.3.0
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -315,3 +315,9 @@ Recette : RECETTE.md, section V0.4.1.0.
 - En mode serveur (`npm run dev:full`), les paramètres sont lus et enregistrés sur le serveur : identité visuelle et logo, hébergement, horaires, apparence, plateformes, options et tarification (enregistrée en une seule fois). Les réservations restent dans le navigateur jusqu'à la version suivante, séparées de celles du mode habituel. Une modification faite par une autre session est reprise automatiquement, ou signalée par un bandeau si une saisie est en cours. Après une session expirée, « Réessayer » termine l'enregistrement. La restauration d'une sauvegarde viendra avec les sauvegardes du serveur.
 
 Recette : RECETTE.md, section V0.4.2.0.
+
+## V0.4.3.0 — Réservations sur le serveur
+- En utilisation habituelle (`npm run dev`, démonstration), rien ne change, sauf une limite de 50 versements par réservation à la saisie (comme sur le serveur).
+- En mode serveur (`npm run dev:full`), les réservations sont lues et enregistrées sur le serveur : liste, calendrier, Accueil, formulaire, tarification et versements, suppression. Plus aucune donnée n'est gardée dans le navigateur ; les réservations d'essai saisies en 0.4.2 ne sont pas reprises. Une réservation créée, modifiée ou supprimée par une autre session est reprise automatiquement, ou signalée par un bandeau si une saisie est en cours ; un chevauchement apparu entre-temps est refusé sans perdre la saisie.
+
+Recette : RECETTE.md, section V0.4.3.0.

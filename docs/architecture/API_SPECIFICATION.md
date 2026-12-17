@@ -16,7 +16,7 @@ Mise à jour : 15 décembre 2026 (V0.3.3.0 : points d'accès de la configuration
 |---|---|---|
 | GET | `/health` | Public, exclu d'Easy Auth ; renvoie uniquement `{ "status": "ok" }`, ou 503 `{ "status": "unavailable" }` tant que le stockage n'est pas initialisé, sans détail (AB12) |
 | GET | `/me` | Utilisateur courant (nom affiché, identifiant d'objet) |
-| GET | `/bootstrap` | Démarrage du frontend : configuration complète sans réservations, version de la configuration, utilisateur, version du produit, date et heure de l'hébergement (ADR-041) |
+| GET | `/bootstrap` | Démarrage du frontend : configuration complète sans réservations, version de la configuration, utilisateur, version du produit, date et heure de l'hébergement (ADR-041) ; depuis V0.4.3.0, compteur du planning `planningVersion` |
 | GET, PUT | `/settings` | Entité `SETTINGS` (AB03). GET : tous les paramètres ; PUT : paramètres généraux seulement (nom du produit et de l'hébergement, capacités, durée minimale, horaires, temps de préparation, couleurs), les champs de tarification passant par `/settings/pricing` |
 | PUT | `/settings/pricing` | Rubrique Tarification : tarifs par défaut, règles de taxe, suivi des versements et taux des plateformes en une transaction (plateformes citées seulement ; inconnue ou supprimée : 404) |
 | POST | `/platforms` | Création (identifiant fourni par le client) |
@@ -44,7 +44,7 @@ Le mode `collections` et les données d'encaissement ne sont renvoyés que si le
 - Les éléments à l'état Supprimée ne sont jamais renvoyés par `/bootstrap`, `/platforms` ou `/options` ; les réservations qui les référencent restent lisibles.
 - La configuration (paramètres, plateformes, options) a une version unique, ETag global du marqueur `CONFIG_VERSION`, renvoyée par `/bootstrap` et `/settings`. Toute modification de configuration exige `If-Match` avec cette version.
 - Chaque réservation a son ETag, renvoyé dans l'en-tête `ETag` pour une ressource et dans un champ `etag` pour chaque élément d'une liste. Modification et suppression exigent `If-Match`.
-- `SCHEDULE_VERSION` et `SYSTEM` sont des contrôles internes, jamais exposés au client ; `SYSTEM` n'est modifiable par aucun point d'accès (seul l'état de maintenance est visible, par `503` et `/bootstrap`).
+- `SCHEDULE_VERSION` et `SYSTEM` sont des contrôles internes, jamais modifiables par le client ; depuis V0.4.3.0 (décision D3), le compteur de `SCHEDULE_VERSION` est lu par `/bootstrap` (`planningVersion`, lecture seule, sans lire les réservations) pour repérer une réservation créée, modifiée ou supprimée par une autre session ; il change aussi à l'entrée et à la sortie d'une maintenance ; `SYSTEM` n'est modifiable par aucun point d'accès (seul l'état de maintenance est visible, par `503` et `/bootstrap`).
 - `428` si `If-Match` est absent, `412` si la version est périmée, `409` pour un conflit métier (chevauchement, élément utilisé, identifiant déjà existant). Pas de joker `*`.
 
 ## Création idempotente

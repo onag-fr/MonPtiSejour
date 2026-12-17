@@ -25,7 +25,7 @@ Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de pa
 | Stockage du navigateur (LocalStorage, clé `lcds-host-manager-v1`) | Toutes les données | Aucune : en clair, lisible par toute personne ayant accès à la session du navigateur |
 | Copie avant migration (`…:avant-migration-format-N`) | Données au format précédent | Idem ; conservée sans limite de durée |
 | Stockage de démonstration (`…:demonstration`) | Données fictives uniquement | Sans objet |
-| Stockage du mode serveur (`…:serveur`, V0.4.2.0) | Réservations saisies en mode serveur et copie des paramètres du serveur, jusqu'au passage des réservations sur le serveur (0.4.3) | Idem stockage du navigateur ; mode de développement, sans donnée réelle ; purge en 0.4.6 |
+| Stockage du mode serveur (`…:serveur`, V0.4.2.0) | Réservations saisies en mode serveur et copie des paramètres du serveur en 0.4.2 ; depuis V0.4.3.0, ni lu ni écrit (aucune donnée métier dans le navigateur en mode serveur), laissé intact | Idem stockage du navigateur ; mode de développement, sans donnée réelle ; purge en 0.4.6 |
 | Sauvegardes JSON téléchargées | Toutes les données | Fichier non chiffré, là où l'utilisateur l'enregistre (y compris dossiers synchronisés OneDrive, Google Drive…) |
 | Export des données brutes (écran de récupération) | Contenu brut du stockage | Fichier non chiffré |
 | Exports CSV, impression, partage, copie, e-mail | Données d'une section, référence et notes incluses (décision du propriétaire, V0.2.8.4) ; montants du détail dans l’impression et le CSV | Aucune ; transitent par le presse-papiers ou la messagerie. Protection contre les formules dans les CSV, y compris les noms de plateformes des exports de revenus (test V0.2.9.7) |
