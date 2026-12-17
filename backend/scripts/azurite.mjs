@@ -5,8 +5,10 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   AZURITE_HOST,
+  AZURITE_BLOB_PORT,
   AZURITE_TABLE_PORT,
   azuriteListening,
+  rejectPartialAzurite,
   startAzurite,
 } from './azurite-process.mjs';
 
@@ -14,10 +16,13 @@ if (await azuriteListening()) {
   console.log(`Azurite répond déjà sur ${AZURITE_HOST}:${AZURITE_TABLE_PORT}.`);
   process.exit(0);
 }
+await rejectPartialAzurite();
 const location = fileURLToPath(new URL('../../.azurite', import.meta.url));
 mkdirSync(location, { recursive: true });
 const child = startAzurite({ location, stdio: 'inherit' });
-console.log(`Azurite (tables) : ${AZURITE_HOST}:${AZURITE_TABLE_PORT}, données dans ${location}`);
+console.log(
+  `Azurite : tables ${AZURITE_HOST}:${AZURITE_TABLE_PORT}, Blob ${AZURITE_HOST}:${AZURITE_BLOB_PORT}, données dans ${location}`,
+);
 const stop = () => child.kill();
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
