@@ -156,6 +156,8 @@ Azurite 3.38.0 (MIT), dépendance de développement du backend (version exacte, 
 
 Traitement : Azurite n'écoute que sur `127.0.0.1`, ne traite que des données fictives (développement et tests) et n'est jamais déployé ; les défauts signalés ne s'exploitent que côté serveur Azurite. **Sa télémétrie, active par défaut, est toujours désactivée** (`--disableTelemetry`, `backend/scripts/azurite-process.mjs`). À réexaminer à chaque mise à jour d'Azurite et au plus tard en V0.9.x.
 
+Avertissements de dépréciation affichés par `npm ci` (relevés le 17 décembre 2026, V0.4.6.0) : `dottie` 2.0.7, `uuid` 8.3.2 et `@azure/ms-rest-js` 2.7.0, dépendances indirectes d'Azurite 3.38.0 (développement uniquement) ; `@opentelemetry/sdk-trace-node`, `@opentelemetry/sdk-trace-base` et `@opentelemetry/propagator-jaeger` 2.10.0, dépendances indirectes de `@azure/monitor-opentelemetry` 1.21.0 (télémétrie, chargée seulement si configurée). Aucun n'est utilisé directement par le code ; Azurite 3.38.0 et `@azure/monitor-opentelemetry` 1.21.0 sont les dernières versions publiées : ces avertissements ne disparaîtront qu'avec une mise à jour de leurs éditeurs. `npm audit` inchangé (7 modérées, 2 avec `--omit=dev`, exceptions ci-dessus). À revoir avec les deux exceptions, au plus tard en V0.9.x.
+
 ## Validation
 
 V0.2.8.0 validée le 5 décembre 2026 (3c22bcc, a350d93). Lots suivants : voir ROADMAP.md.
