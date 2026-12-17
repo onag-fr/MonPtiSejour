@@ -7,7 +7,7 @@
 import { defaults } from '@monptisejour/shared/settings';
 import request from 'supertest';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { backupService, createApp, restoreService } from '../app';
+import { backupService, createApp, privacyService, restoreService } from '../app';
 import { loadConfig } from '../config';
 import type { ItemState } from '../configuration/model';
 import { ConfigurationService } from '../configuration/service';
@@ -333,7 +333,11 @@ describe('restauration : points d’accès', () => {
       config,
       logger,
       persistence: t.persistence,
-      services: { backups: t.backups, restore: t.restore },
+      services: {
+        backups: t.backups,
+        restore: t.restore,
+        privacy: privacyService(t.persistence, logger),
+      },
     });
     const raw = JSON.stringify({
       schemaVersion: 7,

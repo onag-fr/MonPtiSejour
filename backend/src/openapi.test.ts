@@ -20,6 +20,7 @@ describe('description OpenAPI (ADR-040)', () => {
       '/options/{id}',
       '/reservations',
       '/reservations/{id}',
+      '/reservations/{id}/anonymize',
       '/revenues/summary',
       '/revenues/monthly',
       '/revenues/details',

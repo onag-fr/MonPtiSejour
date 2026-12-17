@@ -61,6 +61,9 @@ export default defineConfig({
         'backend/src/backups/routes.ts',
         'backend/src/backups/restore.ts',
         'backend/src/jobs/scheduler.ts',
+        'backend/src/privacy/anonymize.ts',
+        'backend/src/privacy/service.ts',
+        'backend/src/privacy/routes.ts',
       ],
       reporter: ['text', 'html'],
       // Seuil appliqué à chaque fichier, pas seulement en moyenne.

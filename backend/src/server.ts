@@ -24,18 +24,22 @@ try {
   const config = loadConfig(env);
   const logger = createLogger(config.logLevel);
   const telemetry = await startTelemetry(env);
-  const { backupService, createApp, restoreService } = await import('./app');
+  const { backupService, createApp, privacyService, restoreService } = await import('./app');
   const { createPersistence, initializeWithRetry } = await import('./persistence');
   const { Scheduler } = await import('./jobs/scheduler');
   const persistence = createPersistence(config.storage);
   // Tâches planifiées (V0.3.6.0) : après l'initialisation du stockage, puis toutes les 15 min.
   const backups = backupService(persistence, logger);
-  const restore = restoreService(persistence, backups, logger);
-  const app = createApp({ config, logger, persistence, services: { backups, restore } });
+  const privacy = privacyService(persistence, logger);
+  const restore = restoreService(persistence, backups, logger, {
+    anonymize: () => privacy.run({ duringRestore: true }),
+  });
+  const app = createApp({ config, logger, persistence, services: { backups, restore, privacy } });
   const scheduler = new Scheduler(
     [
       { name: 'restore_resume', run: () => restore.resume() },
       { name: 'daily_backup', run: () => backups.runDaily() },
+      { name: 'anonymization', run: () => privacy.run() },
     ],
     logger,
   );

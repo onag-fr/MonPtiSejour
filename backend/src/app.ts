@@ -17,6 +17,8 @@ import { authenticate, type User } from './identity';
 import { requestLogging, type Logger } from './logger';
 import type { Persistence } from './persistence';
 import { reservationsRouter } from './planning/routes';
+import { privacyRouter } from './privacy/routes';
+import { PrivacyService } from './privacy/service';
 import { revenuesRouter } from './revenues/routes';
 import { RevenueService } from './revenues/service';
 import { ReservationService } from './planning/service';
@@ -34,6 +36,15 @@ export const backupService = (persistence: Persistence, logger: Logger, now?: ()
     assets: persistence.assets,
     backups: persistence.backups,
     productVersion: manifest.version,
+    logger,
+    now,
+  });
+
+/** Service d'anonymisation (application et planification, V0.3.6.0). */
+export const privacyService = (persistence: Persistence, logger: Logger, now?: () => Date) =>
+  new PrivacyService({
+    planning: persistence.planning,
+    configuration: persistence.configuration,
     logger,
     now,
   });
@@ -65,7 +76,7 @@ export type AppOptions = {
    * Services partagés avec la planification (V0.3.6.0) : une seule instance par processus, pour
    * qu'une restauration demandée et sa reprise planifiée soient sérialisées.
    */
-  services?: { backups: BackupService; restore: RestoreService };
+  services?: { backups: BackupService; restore: RestoreService; privacy: PrivacyService };
 };
 
 export function createApp({ config, logger, persistence, routers = [], services }: AppOptions) {
@@ -128,8 +139,14 @@ export function createApp({ config, logger, persistence, routers = [], services 
       ),
     );
   if (persistence) {
+    const privacy = services?.privacy ?? privacyService(persistence, logger);
     const backups = services?.backups ?? backupService(persistence, logger);
-    const restore = services?.restore ?? restoreService(persistence, backups, logger);
+    const restore =
+      services?.restore ??
+      restoreService(persistence, backups, logger, {
+        anonymize: () => privacy.run({ duringRestore: true }),
+      });
+    api.use(privacyRouter(privacy, persistence, logger));
     api.use(backupsRouter(backups, restore, persistence, logger));
   }
   routers.forEach((r) => api.use(r));

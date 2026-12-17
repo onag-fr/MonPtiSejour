@@ -377,6 +377,29 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      '/reservations/{id}/anonymize': {
+        post: {
+          summary:
+            'Anonymisation anticipée (droit des personnes, AB13) : nom remplacé, référence, notes et libellés effacés, mode d’accueil réinitialisé ; dates et montants conservés',
+          parameters: [idPath, revisionIfMatch],
+          responses: {
+            '200': {
+              ...json(
+                'Réservation anonymisée (inchangée si elle l’était déjà)',
+                'ReservationResponse',
+              ),
+              headers: revisionTag,
+            },
+            '400': problem('If-Match mal formé (INVALID_IF_MATCH)'),
+            ...authErrors,
+            '404': problem('Réservation inconnue (NOT_FOUND)'),
+            '409': problem('Modification concurrente (CONCURRENT_MODIFICATION)'),
+            '412': problem('Révision périmée (PRECONDITION_FAILED)'),
+            '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
+            ...unavailable,
+          },
+        },
+      },
       '/revenues/summary': {
         get: {
           summary:
