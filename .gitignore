@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-demo/
+dist-server/
 coverage/
 *.local
 # Archives (documents reçus, paquets de déploiement), paquets construits et répertoires temporaires

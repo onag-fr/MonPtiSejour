@@ -4,7 +4,15 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default [
-  { ignores: ['**/dist/**', '**/dist-demo/**', '**/node_modules/**', '**/coverage/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/dist-demo/**',
+      '**/dist-server/**',
+      '**/node_modules/**',
+      '**/coverage/**',
+    ],
+  },
   {
     ...js.configs.recommended,
     files: ['frontend/scripts/**/*.cjs'],

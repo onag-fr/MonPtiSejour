@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   ZIP autonome, sans lien symbolique :
-    public/          frontend compilé (frontend/dist)
+    public/          frontend compilé en mode serveur (frontend/dist-server, V0.4.1.0)
     server/          backend regroupé par Vite (server.js et chunks/ : Express, Helmet, Zod inclus)
     node_modules/    seulement les dépendances non regroupables (télémétrie Azure Monitor),
                      installées par npm au moment de la construction (package-lock.json joint)
@@ -40,8 +40,12 @@ $schema = [regex]::Match((Get-Content -Raw 'shared/src/migrations.ts'), 'SCHEMA_
 $commit = (& git rev-parse HEAD).Trim()
 $dirty = [bool](& git status --porcelain)
 
-if (-not $SkipBuild) { Invoke-Checked 'npm' @('run', 'build') }
-foreach ($required in @('frontend/dist/index.html', 'backend/dist/server.js')) {
+if (-not $SkipBuild) {
+  Invoke-Checked 'npm' @('run', 'build')
+  # Frontend en mode serveur (V0.4.1.0, D3) : surveillance du serveur, puis données sur l'API.
+  Invoke-Checked 'npm' @('run', 'build:server', '--workspace=frontend')
+}
+foreach ($required in @('frontend/dist-server/index.html', 'backend/dist/server.js')) {
   if (-not (Test-Path $required)) { throw "Build manquant : $required" }
 }
 
@@ -51,7 +55,7 @@ $zip = Join-Path $root (Join-Path $OutDir "$name.zip")
 Invoke-Checked 'node' @('scripts/zip.mjs', 'remove', $staging)
 if (Test-Path $zip) { Remove-Item -Force $zip }
 New-Item -ItemType Directory -Force $staging | Out-Null
-Copy-Item -Recurse 'frontend/dist' (Join-Path $staging 'public')
+Copy-Item -Recurse 'frontend/dist-server' (Join-Path $staging 'public')
 Copy-Item -Recurse 'backend/dist' (Join-Path $staging 'server')
 
 # Dépendances externes au regroupement (backend/vite.config.ts : ssr.external), à la version
