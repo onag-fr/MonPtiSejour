@@ -1,4 +1,4 @@
-# MonPtiSéjour — V0.4.3.0
+# MonPtiSéjour — V0.4.4.0
 
 Anciennement LCDS Host Manager. Prototype React / TypeScript / Vite, stockage LocalStorage ; installation vide, données fictives réservées au mode démonstration (`npm run dev:demo`). Backend Azure en préparation : architecture cible dans [docs/](docs/) et roadmap dans [ROADMAP.md](ROADMAP.md) (lot V0.3.0.0 documentaire, aucun code backend à ce jour). Référence graphique historique : reference.html (V0.1.10.4), tableau de bord chronologique depuis V0.2.3. Référence fonctionnelle : V0.2.7.10.
 
@@ -321,3 +321,9 @@ Recette : RECETTE.md, section V0.4.2.0.
 - En mode serveur (`npm run dev:full`), les réservations sont lues et enregistrées sur le serveur : liste, calendrier, Accueil, formulaire, tarification et versements, suppression. Plus aucune donnée n'est gardée dans le navigateur ; les réservations d'essai saisies en 0.4.2 ne sont pas reprises. Une réservation créée, modifiée ou supprimée par une autre session est reprise automatiquement, ou signalée par un bandeau si une saisie est en cours ; un chevauchement apparu entre-temps est refusé sans perdre la saisie.
 
 Recette : RECETTE.md, section V0.4.3.0.
+
+## V0.4.4.0 — Revenus calculés par le serveur
+- En utilisation habituelle (`npm run dev`, démonstration), rien ne change.
+- En mode serveur (`npm run dev:full`), les chiffres de la page Revenus (synthèse, détail, comparaison des plateformes, exports) sont calculés par le serveur. Les chiffres sont identiques à ceux calculés dans le navigateur : les deux utilisent les mêmes fonctions. Pendant la lecture, « Chargement des revenus… » s'affiche ; en cas d'échec, « Réessayer ». L'Accueil ne change pas.
+
+Recette : RECETTE.md, section V0.4.4.0.

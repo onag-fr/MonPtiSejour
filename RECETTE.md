@@ -520,3 +520,17 @@ Contrôles automatiques préalables : `npm run quality` (628 tests), `npm run te
 6. **Chevauchement** : dans le second, commencer une nouvelle réservation sur des dates libres sans l'enregistrer ; dans le premier, créer une réservation sur les mêmes dates ; enregistrer dans le second : refus « Chevauchement avec une réservation enregistrée entre-temps », saisie conservée.
 7. **Suppression** : supprimer une réservation (confirmation) : elle disparaît, y compris après rechargement.
 8. Arrêter `npm run dev:full` (Ctrl+C). La session expirée suivie du rejeu, la maintenance et la suppression déjà faite ailleurs sont vérifiées par `npm run test:browser:server`.
+
+## V0.4.4.0 — Revenus calculés par le serveur
+
+Contrôles automatiques préalables : `npm run quality` (636 tests), `npm run test:browser` et `npm run test:browser:api` (54/54 chacun), `npm run test:browser:server` (54/54 : réservations réelles anonymisées Airbnb 201,54 € et Booking 203,03 €, réservation sans tarification, filtre de plateforme, détail, comparaison des plateformes, mode Encaissements, échec puis « Réessayer », réservation ajoutée par une autre session, Accueil, accessibilité), comparaison des styles en mode local (seul le numéro de version change sur 44 vues), `npm run package`.
+
+**Arrêter tout serveur encore ouvert** avant `npm ci`, puis lancer `npm ci` à la racine depuis un terminal en `C:\` (QUALITE.md).
+
+1. **Mode habituel, inchangé** : `npm run dev`, ouvrir http://localhost:5173/revenue (en-tête « V0.4.4.0 ») : les revenus s'affichent immédiatement, comme avant. Arrêter (Ctrl+C).
+2. **Mode serveur** : `npm run dev:full`, ouvrir http://localhost:5173. Créer deux ou trois réservations avec une tarification (dont une avec une remise), et une sans tarification.
+3. **Revenus** : ouvrir Revenus. « Chargement des revenus… » peut s'afficher brièvement. Vérifier la Synthèse (revenu net, CA brut, commissions, occupation, indicateurs, revenus mensuels, répartition), puis Détail des revenus et Comparaison des plateformes ; la réservation sans tarification est signalée. Changer de plateforme et d'année : les chiffres suivent.
+4. **Exports** : exporter en CSV une section et imprimer une autre : les montants sont ceux affichés.
+5. **Encaissements** (facultatif) : activer « Suivre les versements » (Paramètres → Tarification), saisir un versement sur une réservation, puis choisir le mode Encaissements dans Revenus : le versement apparaît dans son mois.
+6. **Autre session** : dans un second navigateur, ajouter une réservation tarifée ; revenir sur Revenus dans le premier (cliquer dans la page) : les chiffres sont mis à jour, avec le message « Données mises à jour par une autre session. »
+7. Arrêter `npm run dev:full` (Ctrl+C). L'échec de lecture suivi de « Réessayer » est vérifié par `npm run test:browser:server`.
