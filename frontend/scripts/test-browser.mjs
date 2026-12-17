@@ -840,6 +840,48 @@ try {
     ok: !(await textOf()).includes('Dupont') && (await state()).path === '/reservations',
     text: 'suppression d’une réservation : retour à la liste, réservation absente',
   });
+  // Heure de démonstration (V0.4.6.1) : déplacée sur le serveur depuis l'Accueil, puis réinitialisée.
+  const setDemoInput = async (label, value) => {
+    await evaluate(`(() => {
+      const input = document.querySelector('input[aria-label=' + ${JSON.stringify(JSON.stringify(label))} + ']');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await sleep(900);
+  };
+  await goto(base + '/');
+  await sleep(500);
+  await setDemoInput('Date de démonstration', '2031-06-01');
+  const moved = {
+    input: await evaluate(
+      `document.querySelector('input[aria-label="Date de démonstration"]').value`,
+    ),
+    server: (await preview.api('/bootstrap')).propertyClock.date,
+    text: await textOf(),
+  };
+  const demoAxe = await axeViolations();
+  await button('Réinitialiser');
+  await sleep(900);
+  const reset = {
+    input: await evaluate(
+      `document.querySelector('input[aria-label="Date de démonstration"]').value`,
+    ),
+    server: (await preview.api('/bootstrap')).propertyClock.date,
+    text: await textOf(),
+  };
+  results.push({
+    ok:
+      moved.input === '2031-06-01' &&
+      moved.server === '2031-06-01' &&
+      moved.text.includes('Aucune réservation à venir.') &&
+      moved.text.includes('Heure de démonstration modifiée') &&
+      reset.input === '2026-12-03' &&
+      reset.server === '2026-12-03' &&
+      !reset.text.includes('Aucune réservation à venir.') &&
+      demoAxe.length === 0,
+    text: `heure de démonstration : déplacée sur le serveur (${moved.server}), Accueil recalculé, réinitialisée (${reset.server}), axe-core : ${demoAxe.join(', ') || 'aucune violation'}`,
+  });
+
   // Restauration locale, export local et conflit entre deux onglets par le stockage du navigateur :
   // retirés en V0.4.6.0 (décision D6), couverts par test-browser-server.mjs (sauvegardes du
   // serveur, autre session).

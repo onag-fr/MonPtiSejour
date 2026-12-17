@@ -15,6 +15,8 @@ export type ServerState = {
   maintenanceReason: string | null;
   /** Versions de la configuration et du planning lues au dernier contrôle (V0.4.3.0). */
   versions: Versions | null;
+  /** Date et heure de l'hébergement selon le serveur (démonstration, V0.4.6.1). */
+  propertyClock: { date: string; time: string } | null;
 };
 
 export const INITIAL_STATE: ServerState = {
@@ -22,6 +24,7 @@ export const INITIAL_STATE: ServerState = {
   problem: null,
   maintenanceReason: null,
   versions: null,
+  propertyClock: null,
 };
 
 /** Intervalles de vérification (D5, D6). */

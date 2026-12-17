@@ -15,6 +15,7 @@ type Bootstrap = {
   version: number;
   planningVersion: number;
   user: { objectId: string; name: string };
+  propertyClock: { date: string; time: string };
   maintenance: boolean;
   maintenanceReason: string | null;
 };
@@ -64,6 +65,7 @@ export function useServerStatus({
         problem: data.maintenance ? 'maintenance' : null,
         maintenanceReason: data.maintenance ? data.maintenanceReason : null,
         versions,
+        propertyClock: { date: data.propertyClock.date, time: data.propertyClock.time },
       });
       return data.maintenance ? 'maintenance' : null;
     } catch (err) {

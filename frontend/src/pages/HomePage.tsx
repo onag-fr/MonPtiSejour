@@ -1,5 +1,6 @@
 import { useSettings } from '../app/SettingsContext';
-import { DEMO_MODE } from '../app/mode';
+import { DEMO_CLOCK } from '../app/mode';
+import type { WallClock } from '@monptisejour/shared/clock';
 import {
   type Booking,
   formatPreparationDuration,
@@ -18,6 +19,7 @@ export function HomePage({
   now,
   date,
   time,
+  adjustClock,
   open,
 }: {
   all: Booking[];
@@ -26,6 +28,8 @@ export function HomePage({
   now: string;
   date: string;
   time: string;
+  /** Réglage de l'heure de démonstration (mode démonstration uniquement, V0.4.6.1). */
+  adjustClock?: (c: Partial<WallClock>) => void;
   open: (r: Booking) => void;
 }) {
   const config = useSettings();
@@ -53,11 +57,24 @@ export function HomePage({
   return (
     <>
       <h1>Tableau de bord</h1>
-      {DEMO_MODE && (
-        // Horloge de démonstration fixe, alignée sur l'heure simulée du serveur (V0.4.6.0, D3).
-        <p className="muted demo-clock">
-          Date et heure de démonstration : {date.split('-').reverse().join('/')} à {time}
-        </p>
+      {adjustClock && (
+        // Heure de démonstration (V0.4.6.1) : déplace l'heure simulée du serveur.
+        <div className="muted demo-clock">
+          Date et heure de démonstration :{' '}
+          <input
+            type="date"
+            aria-label="Date de démonstration"
+            value={date}
+            onChange={(e) => e.target.value && adjustClock({ date: e.target.value })}
+          />
+          <input
+            type="time"
+            aria-label="Heure de démonstration"
+            value={time}
+            onChange={(e) => e.target.value && adjustClock({ time: e.target.value })}
+          />
+          <button onClick={() => adjustClock(DEMO_CLOCK)}>Réinitialiser</button>
+        </div>
       )}
       <SectionCard
         title="L’hébergement est actuellement"

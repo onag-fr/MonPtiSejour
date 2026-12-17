@@ -27,6 +27,7 @@ import { paths, sectionOf, sectionPaths, type Section } from './paths';
 import { useAppData } from '../hooks/useAppData';
 import { useClock } from '../hooks/useClock';
 import { DEMO_CLOCK, DEMO_MODE } from './mode';
+import type { WallClock } from '@monptisejour/shared/clock';
 import { useBack } from '../hooks/useUnsavedChangesGuard';
 import { HomePage } from '../pages/HomePage';
 import { CalendarPage } from '../pages/CalendarPage';
@@ -61,9 +62,11 @@ export function App({
 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  // Horloge réelle de l'hébergement ; simulée et réglable en démonstration (AUD-04).
-  // Horloge réelle ; fixe en démonstration, alignée sur l'heure simulée du serveur (V0.4.6.0, D3).
-  const { date, time } = useClock(DEMO_MODE ? DEMO_CLOCK : undefined);
+  // Horloge réelle de l'hébergement (AUD-04) ; en démonstration, heure simulée du serveur, relevée
+  // à chaque contrôle et déplaçable depuis l'Accueil (V0.4.6.1, D3).
+  const realClock = useClock();
+  const [demoClock, setDemoClock] = useState<WallClock>(DEMO_CLOCK);
+  const { date, time } = DEMO_MODE ? demoClock : realClock;
   const [month, setMonth] = useState(() => new Date(date.slice(0, 7) + '-01T12:00')),
     // Filtres de plateforme (V0.2.9.5, H1) : null = toutes les plateformes.
     [cf, setCf] = useState<string | null>(null),
@@ -123,6 +126,25 @@ export function App({
       change === 'refresh' ? refresh('Données mises à jour par une autre session.') : markStale(),
   });
   checkServer.current = status.check;
+  // Démonstration : heure de l'interface alignée sur celle du serveur à chaque contrôle.
+  const serverDate = status.propertyClock?.date;
+  const serverTime = status.propertyClock?.time;
+  useEffect(() => {
+    if (DEMO_MODE && serverDate && serverTime) setDemoClock({ date: serverDate, time: serverTime });
+  }, [serverDate, serverTime]);
+  /** Déplace l'heure de démonstration sur le serveur, puis relit toutes les données (D2). */
+  const adjustDemoClock = async (change: Partial<WallClock>) => {
+    const next = { ...demoClock, ...change };
+    try {
+      const { data } = await server.request<{ propertyClock: WallClock }>('PUT', '/demo/clock', {
+        body: { date: next.date, time: next.time },
+      });
+      setDemoClock({ date: data.propertyClock.date, time: data.propertyClock.time });
+      refresh('Heure de démonstration modifiée.');
+    } catch {
+      setToast('Heure de démonstration non modifiée : serveur injoignable.');
+    }
+  };
   /** « Réessayer » : contrôle du serveur, puis rejeu de l'enregistrement en attente (D6). */
   const retry = async () => {
     const problem = await status.check();
@@ -245,7 +267,15 @@ export function App({
           <Route
             path={paths.home}
             element={
-              <HomePage all={all} sorted={sorted} now={now} date={date} time={time} open={open} />
+              <HomePage
+                all={all}
+                sorted={sorted}
+                now={now}
+                date={date}
+                time={time}
+                adjustClock={DEMO_MODE ? (c) => void adjustDemoClock(c) : undefined}
+                open={open}
+              />
             }
           />
           <Route
