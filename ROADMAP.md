@@ -33,7 +33,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.3.6.0 | Backup, Observability & Privacy | 06 | Validée le 2026-12-17 |
 | 0.4.1.0 | Client API et gestion des conflits | 06 | Validée le 2026-12-17 |
 | 0.4.2.0 | Intégration des paramètres | 06 | Validée le 2026-12-17 |
-| 0.4.3.0 | Intégration des réservations et du calendrier | 06 | Réalisée le 2026-12-17, recette en attente |
+| 0.4.3.0 | Intégration des réservations et du calendrier | 06 | Validée le 2026-12-17 |
 | 0.4.4.0 à 0.4.6.0 | Intégration du frontend et suppression du LocalStorage métier | 06 | Planifiée |
 | 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
 | 1.0.0.0 | General Availability | — | Planifiée |
@@ -256,7 +256,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : V0.4.3.0 — Intégration des réservations et du calendrier
+## Lot terminé : V0.4.3.0 — Intégration des réservations et du calendrier
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 (« je valide ») : D1 version 0.4.3.0 ; D2 réservations saisies dans le navigateur en mode serveur (0.4.2) ni lues ni envoyées, laissées jusqu'à la purge de 0.4.6 (AB05) ; D3 compteur du planning ajouté à `/bootstrap` (lecture seule) pour repérer les modifications faites ailleurs ; D4 refus du serveur signalés, saisie conservée (chevauchement apparu entre-temps, réservation modifiée ou supprimée ailleurs, valeurs refusées, maintenance, session expirée puis rejeu) ; D5 création rejouée réussie si le serveur détient la même réservation ; D6 suppression déjà faite ailleurs traitée comme faite ; D7 50 versements au plus à la saisie dans les deux modes, borne de lecture de 100 conservée jusqu'en 0.4.6 ; D8 pied de page « Données enregistrées sur le serveur ».
 - [x] f10771c — version 0.4.3.0.
 - [x] 992bccc — `planningVersion` dans `/bootstrap` (marqueur `SCHEDULE_VERSION` lu seul, sans les réservations), OpenAPI.
@@ -266,7 +266,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Contrôles : `npm run quality` (628 tests, couverture ≥ 90 % par fichier), `npm run test:browser` et `test:browser:api` 54/54, `npm run test:browser:server` 45/45 (axe-core sans violation), comparaison des styles en mode local : seul le numéro de version change sur 44 vues, `npm run package` vérifié. Chargement mesuré en mode serveur (Azurite local, suivi des versements activé) : 1 000 réservations, liste lue en 50 ms et premier rendu à 100 ms ; 5 000 réservations, 313 ms (5 Mo) et 759 ms ; lecture partielle non nécessaire (QUALITE.md).
 - [x] Écart signalé : API_SPECIFICATION.md indiquait `SCHEDULE_VERSION` jamais exposé au client ; son compteur l'est désormais en lecture seule par `/bootstrap` (décision D3), le marqueur restant un contrôle interne (aucune écriture possible).
 - [x] Constat d'environnement : Vitest et le build de Vite chargent des modules en double lorsque le répertoire courant est écrit `c:\` en minuscule (terminal de l'éditeur) : tous les tests échouent (« reading 'config' ») ou l'application construite plante (« SettingsContext absent »). Reproduit, sans lien avec le code ; précaution dans QUALITE.md.
-- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.4.3.0).
+- [x] Recette réussie selon le propriétaire (« tout semble correct ») ; lot validé le 2026-12-17. V0.4.4.0 (intégration du tableau de bord et des revenus) : plan soumis avant implémentation.
 
 ## Lot terminé : V0.4.2.0 — Intégration des paramètres
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 : D1 version 0.4.2.0 ; D2 en mode `api`, paramètres sur le serveur et réservations dans le navigateur sous une clé distincte (`…:serveur`) jusqu'en 0.4.3 ; D3 plateformes et options élément par élément, enregistrement partiel signalé et terminé au clic suivant (pas de nouveau point d'accès) ; D4 logo lu en image `data:` et enregistré en binaire (`/assets/logo`) ; D5 modifications par une autre session branchées (mise à jour sans saisie, bandeau sinon, 412 refusé) ; D6 enregistrement rejoué par « Réessayer » après reconnexion ; D7 restauration désactivée en mode `api` jusqu'en 0.4.5, export conservé ; D8 suppression d'un élément utilisé refusée (navigateur et serveur), maintenance refusée avec saisie conservée.
@@ -637,5 +637,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Réalisation 0.4.2.0 | Plan et décisions D1 à D8 validés ; quatre commits, version 0.4.2.0. Paramètres enregistrés sur le serveur en mode `api` (rubriques, logo, Tarification atomique), modifications par une autre session, rejeu après reconnexion ; 613 tests, 54 + 54 + 29 contrôles navigateur, styles identiques en mode local. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.2.0 | Défaut de recette corrigé (logo copié dans le stockage du navigateur, quota dépassé ; bffad17) ; recette conforme selon le propriétaire (« tout semble correct »). V0.4.3.0 (intégration des réservations et du calendrier) : plan soumis avant implémentation |
 | 2026-12-17 | Réalisation 0.4.3.0 | Plan et décisions D1 à D8 validés ; cinq commits, version 0.4.3.0. Réservations et calendrier sur le serveur en mode `api`, aucune donnée métier dans le navigateur, modifications faites ailleurs repérées par le compteur du planning, 50 versements au plus à la saisie ; 628 tests, 54 + 54 + 45 contrôles navigateur, styles identiques en mode local. Recette et validation propriétaire en attente |
+| 2026-12-17 | Validation 0.4.3.0 | Recette conforme selon le propriétaire (« tout semble correct »). V0.4.4.0 (intégration du tableau de bord et des revenus) : plan soumis avant implémentation |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
