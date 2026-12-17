@@ -3478,6 +3478,11 @@
               "string",
               "null"
             ]
+          },
+          "planningVersion": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -3489,7 +3494,8 @@
           "product",
           "propertyClock",
           "maintenance",
-          "maintenanceReason"
+          "maintenanceReason",
+          "planningVersion"
         ],
         "additionalProperties": false
       },

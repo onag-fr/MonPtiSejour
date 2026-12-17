@@ -179,6 +179,12 @@ export const BootstrapSchema = z.object({
   maintenance: z.boolean(),
   /** Motif de la maintenance (V0.3.6.0 : `restore`) ; null : aucune. */
   maintenanceReason: z.string().nullable(),
+  /**
+   * Compteur du planning (V0.4.3.0) : change à chaque création, modification ou suppression d'une
+   * réservation (et à l'entrée ou à la sortie d'une maintenance) ; sert à repérer une
+   * modification faite par une autre session, sans lire les réservations.
+   */
+  planningVersion: z.number().int(),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;

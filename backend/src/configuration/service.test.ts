@@ -10,6 +10,7 @@ import { CONFIGURATION_PARTITION } from './entities';
 import {
   type ConfigurationChange,
   ConfigurationRepository,
+  NotInitializedError,
   VersionConflictError,
 } from './repository';
 import { ConfigurationService } from './service';
@@ -49,6 +50,26 @@ const problem = (status: number, code: string) =>
   expect.objectContaining({ status, code }) as unknown as HttpProblem;
 
 describe('service de la configuration : concurrence et défaillances', () => {
+  it('bootstrap : compteur du planning (V0.4.3.0) ; planning non initialisé : 503', async () => {
+    const user = { objectId: 'o', name: 'n' };
+    const { service } = await setup({ version: async () => 7 });
+    expect((await service.bootstrap(user)).planningVersion).toBe(7);
+    const missing = await setup({
+      version: async () => {
+        throw new NotInitializedError();
+      },
+    });
+    await expect(missing.service.bootstrap(user)).rejects.toEqual(
+      problem(503, 'SERVICE_UNAVAILABLE'),
+    );
+    const broken = await setup({
+      version: async () => {
+        throw panne;
+      },
+    });
+    await expect(broken.service.bootstrap(user)).rejects.toBe(panne);
+  });
+
   it('lecture : panne propagée telle quelle (jamais déguisée en 503)', async () => {
     const { configuration, service } = await setup();
     configuration.read = async () => {

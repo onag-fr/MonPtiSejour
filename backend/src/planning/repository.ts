@@ -82,6 +82,16 @@ export class PlanningRepository {
     };
   }
 
+  /**
+   * Compteur du marqueur SCHEDULE_VERSION seul, sans lire les réservations (V0.4.3.0, `/bootstrap`) :
+   * le frontend y repère une modification du planning faite par une autre session.
+   */
+  async version(): Promise<number> {
+    const marker = await this.store.get(SCHEDULE_VERSION_KEY);
+    if (!marker || typeof marker.properties.version !== 'number') throw new NotInitializedError();
+    return marker.properties.version;
+  }
+
   /** ETag courant du marqueur SCHEDULE_VERSION (lecture cohérente des sauvegardes). */
   async markerEtag(): Promise<string | null> {
     return (await this.store.get(SCHEDULE_VERSION_KEY))?.etag ?? null;

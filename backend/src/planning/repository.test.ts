@@ -75,6 +75,17 @@ describe('réservations du planning (V0.3.4.0)', () => {
     await expect(
       new PlanningRepository(new MemoryPartition(PLANNING_PARTITION)).read(),
     ).rejects.toBeInstanceOf(NotInitializedError);
+    await expect(
+      new PlanningRepository(new MemoryPartition(PLANNING_PARTITION)).version(),
+    ).rejects.toBeInstanceOf(NotInitializedError);
+  });
+
+  it('compteur du planning lu seul (V0.4.3.0), égal à celui de la lecture complète', async () => {
+    const { repo } = await ready();
+    expect(await repo.version()).toBe(1);
+    await repo.commit({ base: await repo.read(), put: rec('a'), updatedAt: NOW });
+    expect(await repo.version()).toBe(2);
+    expect((await repo.read()).version).toBe(2);
   });
 
   it('création, remplacement et suppression, chacune avec le marqueur', async () => {

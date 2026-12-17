@@ -74,6 +74,17 @@ describe('réservations : lecture et écriture', () => {
     expect(JSON.stringify(lines)).not.toContain('Voyageur fictif');
   });
 
+  it('compteur du planning au bootstrap (V0.4.3.0) : incrémenté à chaque écriture', async () => {
+    const planningVersion = async () =>
+      (await request(app).get('/api/v1/bootstrap').set(read)).body.planningVersion as number;
+    const start = await planningVersion();
+    expect((await create()).status).toBe(201);
+    expect(await planningVersion()).toBe(start + 1);
+    const removed = await request(app).delete(`/api/v1/reservations/${ID}`).set(write(1));
+    expect(removed.status).toBe(204);
+    expect(await planningVersion()).toBe(start + 2);
+  });
+
   it('modification et suppression avec If-Match ; 428, 412, 400', async () => {
     await create();
     const url = `/api/v1/reservations/${ID}`;

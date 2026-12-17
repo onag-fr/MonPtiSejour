@@ -80,6 +80,15 @@ export class ConfigurationService {
     }
   }
 
+  private async planningVersion(): Promise<number> {
+    try {
+      return await this.o.planning.version();
+    } catch (err) {
+      if (err instanceof NotInitializedError) throw new HttpProblem(503, 'SERVICE_UNAVAILABLE');
+      throw err;
+    }
+  }
+
   async bootstrap(user: User): Promise<Bootstrap> {
     const s = await this.read();
     return {
@@ -92,6 +101,7 @@ export class ConfigurationService {
       propertyClock: { ...wallClock(this.now()), timeZone: PROPERTY_TIME_ZONE },
       maintenance: !!s.system.maintenance,
       maintenanceReason: s.system.maintenance?.reason ?? null,
+      planningVersion: await this.planningVersion(),
     };
   }
 
