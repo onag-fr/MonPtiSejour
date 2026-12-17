@@ -27,8 +27,8 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.3.1.0 | Restructuration npm Workspaces | — | Validée le 2026-12-14 |
 | 0.3.2.0 | Backend Foundation | 06 | Validée le 2026-12-14 |
 | 0.3.2.x | POC Azure | — | Validé le 2026-12-15 |
-| 0.3.3.0 | Data Persistence | — | Réalisée le 2026-12-15, validation en attente |
-| 0.3.4.0 | Reservation Management | — | Planifiée |
+| 0.3.3.0 | Data Persistence | — | Validée le 2026-12-17 |
+| 0.3.4.0 | Reservation Management | — | Démarrage autorisé le 2026-12-17, plan à valider |
 | 0.3.5.0 | Revenues & Assets | — | Planifiée |
 | 0.3.6.0 | Backup, Observability & Privacy | 06 | Planifiée |
 | 0.4.1.0 à 0.4.6.0 | Intégration du frontend et suppression du LocalStorage métier | 06 | Planifiée |
@@ -253,7 +253,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : V0.3.3.0 — Data Persistence
+## Lot terminé : V0.3.3.0 — Data Persistence
 - [x] Plan et décisions validés par le propriétaire le 2026-12-15 : D1 Azurite par npm (option a, exception documentée), D2 limites hors éléments supprimés (50 plateformes, 100 options, 500 éléments stockés, nom réutilisable), D3 version exposée par un compteur (ETag `"<n>"`), D4 initialisation au démarrage, D5 `npm run azurite` et `dev:api` sur Azurite (préfixe `dev`), D6 version 0.3.3.0.
 - [x] 6f1e01f — version 0.3.3.0. **Incident** : commit publié alors que `npm run quality` échouait (description OpenAPI versionnée non régénérée ; code de sortie masqué par l'enchaînement des commandes) ; corrigé par 7dec055 (OpenAPI seule). Précaution : commit conditionné au code de sortie réel, `npm run openapi` après tout changement de version.
 - [x] 4f98973 — Azurite 3.38.0 (développement, version exacte), `npm run azurite`, démarrage en mémoire réutilisable, télémétrie d'Azurite toujours désactivée (relevée active par défaut), `.azurite/` exclu de Git, exception de sécurité (QUALITE.md : 5 modérées de développement) ; lockfile : 53 entrées de plateforme réintégrées, `npm ci` vérifié.
@@ -261,7 +261,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] adc46bc — `/bootstrap`, `/settings`, `/settings/pricing`, `/platforms`, `/options` : contrats Zod, `validSettings` de `shared`, 428 et 412, maintenance, suppression logique avec relecture du planning, limites ; OpenAPI enrichie.
 - [x] b6d7021 — test de concurrence entre deux processus (`npm run concurrency`, inclus dans `check`).
 - [x] Contrôles : `npm run quality` (433 tests, couverture ≥ 90 % par fichier, serveur compilé et deux processus sur Azurite), `npm run test:browser:api` 54/54, `npm run package` vérifié, parcours `npm run azurite` et serveur de développement vérifiés ; `npm audit` : 7 modérées (développement), `--omit=dev` : 2 (exception GHSA-3v2p-hm54-8qcq inchangée). Frontend inchangé (aucun test navigateur supplémentaire requis).
-- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.3.3.0).
+- [x] Recette réussie selon le propriétaire (« tout semble bon ») ; lot validé le 2026-12-17. V0.3.4.0 (Reservation Management) : plan soumis avant implémentation.
 
 ## Lot terminé : V0.3.2.x — POC Azure
 - [x] Plan validé par le propriétaire le 2026-12-14 : exécution par Azure CLI phase par phase, chaque phase présentée (commandes comprises) et autorisée avant exécution ; ressources exclusivement dans le groupe de ressources fourni par le propriétaire (abonnement de bac à sable « ICM SBX », France Central, expiration le 13 janvier 2027) ; nomenclature du bac à sable (`sbx-fc-…-mps-001`) ; compte de sauvegarde en West Europe pour le POC seulement, remplacée par North Europe le 2026-12-14 (West Europe refusée par Azure ; France South indisponible pour les comptes de stockage dans cet abonnement, à vérifier sur l'abonnement de production, AB11) ; inscription d'application Entra (et éventuel compte de test non affecté) créées puis supprimées ; dépendances @azure/monitor-opentelemetry 1.21.0, @azure/identity 4.14.1, @azure/data-tables 13.3.2, @azure/storage-blob 12.34.0 ; route de diagnostic de stockage temporaire.
@@ -558,5 +558,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-15 | Décisions issues du POC et clôture | Easy Auth en « anonyme autorisé » (0.4.1.0), France South à vérifier (repli North Europe), Azure CLI autorisée, compte de service de déploiement ; ADR mises à jour ; route de diagnostic retirée ; ressources, groupe et inscription d'application supprimés |
 | 2026-12-15 | Validation 0.3.2.x | POC Azure validé par le propriétaire. V0.3.3.0 (Data Persistence) à démarrer sur accord explicite, plan soumis avant implémentation |
 | 2026-12-15 | Réalisation 0.3.3.0 | Plan et décisions D1 à D6 validés ; Azurite ajouté (exception documentée, télémétrie désactivée) ; persistance de la configuration, contrôle de concurrence, suppression logique, test à deux processus ; 433 tests. Incident : 6f1e01f publié malgré un contrôle en échec, corrigé par 7dec055. Recette et validation propriétaire en attente |
+| 2026-12-17 | Validation 0.3.3.0 | Recette conforme selon le propriétaire. V0.3.4.0 (Reservation Management) : plan soumis avant implémentation |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
