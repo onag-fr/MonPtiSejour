@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, RotateCcw, Save, Upload } from 'lucide-react';
+import { Download, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
 import { LIMITS } from '@monptisejour/shared/limits';
 import { summarize } from '@monptisejour/shared/validation';
-import { download, EXPORT_WARNING } from '../backup';
+import { download, downloadRaw, EXPORT_WARNING } from '../backup';
+import { legacyEntries, removeLegacy } from '../legacy/localData';
 import {
   BACKUP_KINDS,
   type BackupAnalysis,
@@ -32,11 +33,16 @@ type Pending =
 export function ServerBackups({
   api,
   onRestored,
+  onLegacyChanged,
 }: {
   api: BackupApi;
   /** Données restaurées : relecture complète, avec le message donné. */
   onRestored: (message: string) => Promise<void>;
+  /** Anciennes données du navigateur supprimées (bandeau de l'application, V0.4.6.0). */
+  onLegacyChanged?: () => void;
 }) {
+  // Anciennes données du navigateur (V0.4.6.0, décision D5) : téléchargement, import, suppression.
+  const [legacy, setLegacy] = useState(() => legacyEntries());
   const [backups, setBackups] = useState<BackupInfo[] | null>(null);
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -121,6 +127,34 @@ export function ServerBackups({
           (pre ? ` Sauvegarde préalable : ${formatDateTime(pre.createdAt)}.` : ''),
       );
     });
+  };
+
+  const downloadLegacy = (raw: string) => {
+    if (!confirm(EXPORT_WARNING)) return;
+    downloadRaw(raw);
+    setMessage('Téléchargement des anciennes données lancé.');
+  };
+  const importLegacy = (label: string, raw: string) =>
+    run('Analyse…', async () => {
+      setPending(null);
+      const file = new TextEncoder().encode(raw);
+      setPending({ source: 'file', name: label, file, analysis: await api.analyzeFile(file) });
+    });
+  const removeFromBrowser = (key: string, label: string) => {
+    if (
+      !confirm(
+        `Supprimer « ${label} » de ce navigateur ? Téléchargez ces données au préalable si vous souhaitez les conserver.`,
+      ) ||
+      !confirm('Confirmer la suppression ? Cette action est définitive.')
+    )
+      return;
+    setMessage(
+      removeLegacy([key])
+        ? `« ${label} » supprimé de ce navigateur.`
+        : 'Suppression impossible : stockage du navigateur inaccessible.',
+    );
+    setLegacy(legacyEntries());
+    onLegacyChanged?.();
   };
 
   const disabled = !!busy;
@@ -225,6 +259,51 @@ export function ServerBackups({
           }}
         />
       </InfoPanel>
+      {!!legacy.length && (
+        <InfoPanel title="Données d’une ancienne version dans ce navigateur" icon="info">
+          <p>
+            Ces données ont été enregistrées dans ce navigateur par une version antérieure de
+            l’application. Elles ne sont plus utilisées : téléchargez-les, importez-les sur le
+            serveur ou supprimez-les de ce navigateur.
+          </p>
+          <ul className="legacy-data">
+            {legacy.map((e) => (
+              <li key={e.key}>
+                <b>{e.label}</b> —{' '}
+                {e.reservations === null
+                  ? 'contenu illisible'
+                  : `${e.reservations} réservation${e.reservations > 1 ? 's' : ''}`}{' '}
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`Télécharger : ${e.label}`}
+                  onClick={() => downloadLegacy(e.raw)}
+                >
+                  <Download size={16} aria-hidden="true" /> Télécharger
+                </button>{' '}
+                {e.reservations !== null && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label={`Importer sur le serveur : ${e.label}`}
+                    onClick={() => void importLegacy(e.label, e.raw)}
+                  >
+                    <Upload size={16} aria-hidden="true" /> Importer sur le serveur…
+                  </button>
+                )}{' '}
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`Supprimer de ce navigateur : ${e.label}`}
+                  onClick={() => removeFromBrowser(e.key, e.label)}
+                >
+                  <Trash2 size={16} aria-hidden="true" /> Supprimer de ce navigateur
+                </button>
+              </li>
+            ))}
+          </ul>
+        </InfoPanel>
+      )}
       {pending && (
         <InfoPanel
           title={

@@ -6,6 +6,8 @@ export type ServerBackupsAccess = {
   api: BackupApi;
   /** Données restaurées : relecture complète, avec le message donné. */
   onRestored: (message: string) => Promise<void>;
+  /** Anciennes données du navigateur supprimées (V0.4.6.0). */
+  onLegacyChanged?: () => void;
 };
 
 /**
@@ -13,5 +15,11 @@ export type ServerBackupsAccess = {
  * plus d'export ni de restauration depuis le navigateur (décision D4).
  */
 export function BackupSettings({ server }: { server: ServerBackupsAccess }) {
-  return <ServerBackups api={server.api} onRestored={server.onRestored} />;
+  return (
+    <ServerBackups
+      api={server.api}
+      onRestored={server.onRestored}
+      onLegacyChanged={server.onLegacyChanged}
+    />
+  );
 }

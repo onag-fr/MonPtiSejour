@@ -15,6 +15,7 @@ import type { Data } from '../backup';
 import type { DataSource } from '../repositories/dataSource';
 import type { ApiClient } from '../api/client';
 import { apiRevenueSource } from '../api/revenueSource';
+import { legacyEntries } from '../legacy/localData';
 import { backupApi } from '../api/backups';
 import type { ServerProblem } from '../api/status';
 import { useServerStatus } from '../api/useServerStatus';
@@ -80,6 +81,8 @@ export function App({
     }));
   // Revenus lus sur le serveur en mode `api` (V0.4.4.0, D2) ; calculés dans le navigateur sinon.
   const revenueSource = useMemo(() => apiRevenueSource(server), [server]);
+  // Anciennes données du navigateur (V0.4.6.0, D5) : bandeau tant qu'elles existent.
+  const [legacyCount, setLegacyCount] = useState(() => legacyEntries().length);
   // Sauvegardes du serveur en mode `api` (V0.4.5.0).
   const backups = useMemo(() => backupApi(server), [server]);
   // Enregistrement refusé faute de session, rejoué par « Réessayer » après reconnexion (D6).
@@ -217,6 +220,17 @@ export function App({
           onRetry={() => void retry()}
           returnPath={pathname}
         />
+        {legacyCount > 0 && (
+          <div className="notice" role="note">
+            <p>
+              Des données d’une ancienne version sont encore présentes dans ce navigateur. Elles ne
+              sont plus utilisées : téléchargez-les, importez-les sur le serveur ou supprimez-les.
+            </p>
+            <button type="button" onClick={() => navigate(paths.settings('backup'))}>
+              Gérer ces données
+            </button>
+          </div>
+        )}
         {stale && (
           <div className="notice" role="alert">
             <p>
@@ -340,6 +354,7 @@ export function App({
                       await checkServer.current?.();
                       refresh(message);
                     },
+                    onLegacyChanged: () => setLegacyCount(legacyEntries().length),
                   }}
                 />
               }
