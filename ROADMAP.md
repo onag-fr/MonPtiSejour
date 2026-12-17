@@ -35,7 +35,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.4.2.0 | Intégration des paramètres | 06 | Validée le 2026-12-17 |
 | 0.4.3.0 | Intégration des réservations et du calendrier | 06 | Validée le 2026-12-17 |
 | 0.4.4.0 | Intégration du tableau de bord et des revenus | 06 | Validée le 2026-12-17 |
-| 0.4.5.0 | Intégration des sauvegardes | 06 | Réalisée le 2026-12-17, recette en attente |
+| 0.4.5.0 | Intégration des sauvegardes | 06 | Validée le 2026-12-17 |
 | 0.4.6.0 | Tests et suppression du LocalStorage métier | 06 | Planifiée |
 | 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
 | 1.0.0.0 | General Availability | — | Planifiée |
@@ -258,7 +258,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : V0.4.5.0 — Intégration des sauvegardes
+## Lot terminé : V0.4.5.0 — Intégration des sauvegardes
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 : D1 version 0.4.5.0 ; D2 rubrique Sauvegarde en mode `api` (sauvegardes du serveur : état, sauvegarde manuelle, liste, téléchargement, restauration ; import d'un fichier) ; D3 export construit dans le navigateur remplacé, en mode `api`, par « Sauvegarder maintenant » et le téléchargement des sauvegardes du serveur ; D4 avertissement d'ADR-069 avec confirmation avant tout téléchargement, dans les deux modes ; D5 résumé, erreurs bloquantes et avertissements avant confirmation ; D6 opération signalée, données relues ensuite, échecs expliqués ; D7 mode local et démonstration inchangés (hors D4) ; D8 fichiers fictifs des formats 1 à 7 versionnés pour les tests navigateur.
 - [x] Préalable : contrôle des builds contre les modules compilés en double (a3915bf, `npm run bundles`, décision du propriétaire).
 - [x] 4b42ab5 — version 0.4.5.0.
@@ -268,7 +268,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Contrôles : `npm run quality` (642 tests, couverture ≥ 90 % par fichier, aucun module en double), `npm run test:browser` et `test:browser:api` 55/55 (avertissement avant téléchargement ajouté), `npm run test:browser:server` 59/59 (axe-core sans violation), comparaison des styles en mode local : seul le numéro de version change sur 44 vues, `npm run package` vérifié.
 - [x] Incident : redémarrage du poste pendant un test navigateur ; processus du test arrêtés ensuite, aucun port occupé. Le test, relancé, a révélé une réservation de test trop courte (durée minimale portée à 4 nuits plus haut dans le scénario), corrigée.
 - [x] Limite : la copie de sécurité téléchargée automatiquement avant une restauration en mode local n'est pas précédée de l'avertissement (l'utilisateur vient de confirmer la restauration) ; mode local retiré en 0.4.6.
-- [ ] Recette et validation du propriétaire (RECETTE.md, section V0.4.5.0).
+- [x] Recette réussie selon le propriétaire (« tout semble correct ») ; lot validé le 2026-12-17. Désactivation du cache des modules de Vitest : proposée, en attente de décision. V0.4.6.0 (tests et suppression du LocalStorage métier) : plan soumis avant implémentation.
 
 ## Lot terminé : V0.4.4.0 — Intégration du tableau de bord et des revenus
 - [x] Plan et décisions validés par le propriétaire le 2026-12-17 (« je valide ») : D1 version 0.4.4.0 ; D2 option (a), revenus lus sur le serveur en mode `api` (le serveur fait autorité) ; D3 réponses des revenus construites dans `shared` (mêmes chiffres par construction) ; D4 `incomplete` ajouté à `/revenues/platforms` ; D5 « Chargement des revenus… », chiffres précédents conservés pendant une nouvelle lecture, échec avec « Réessayer » ; D6 réponses gardées tant que les données affichées ne changent pas, relues après un enregistrement ou une modification faite ailleurs ; D7 Accueil inchangé.
@@ -667,5 +667,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.4.0 | Recette conforme selon le propriétaire (« tout semble correct »). V0.4.5.0 (intégration des sauvegardes) : plan soumis avant implémentation |
 | 2026-12-17 | Contrôle des builds | Garde-fou contre les modules compilés en double accepté par le propriétaire et ajouté (`npm run bundles`, inclus dans `check` et `package`) |
 | 2026-12-17 | Réalisation 0.4.5.0 | Plan et décisions D1 à D8 validés ; quatre commits, version 0.4.5.0. Sauvegardes du serveur dans l'interface (liste, sauvegarde manuelle, téléchargement, restauration, import des formats 1 à 7), avertissement AB22 avant tout téléchargement ; 642 tests, 55 + 55 + 59 contrôles navigateur, styles identiques en mode local. Recette et validation propriétaire en attente |
+| 2026-12-17 | Validation 0.4.5.0 | Recette conforme selon le propriétaire (« tout semble correct »). V0.4.6.0 (tests et suppression du LocalStorage métier) : plan soumis avant implémentation |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.
