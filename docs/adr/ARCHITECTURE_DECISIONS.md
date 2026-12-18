@@ -189,7 +189,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : séparation des rôles, aucune clé de stockage ni secret client.
 - **Conséquences** : rôles RBAC minimaux (Storage Table Data Contributor, Storage Blob Data Contributor) aux portées nécessaires ; clés partagées des comptes désactivées.
 - **POC (14 décembre 2026)** : fédération Easy Auth par l'UAMI d'authentification et accès aux deux comptes par l'UAMI de données confirmés, sans secret.
-- **V0.9.0.0 (décisions du propriétaire du 18 décembre 2026)** : UAMI de données `mps-fc-id-st-001`, unique pour les deux comptes de stockage (le backend n'utilise qu'un identifiant, `AZURE_CLIENT_ID`) et pour l'ingestion de la télémétrie (Monitoring Metrics Publisher, décision D3) ; UAMI d'authentification `mps-id-auth-001`, créée par le propriétaire, sans rôle Azure. Rôle sur le compte de sauvegarde : Storage Blob Data Contributor, qui permet la suppression (décision D4) ; risque compensé par la suppression réversible et le versionnement (30 jours). Aucun rôle personnalisé.
+- **V0.9.0.0 (décisions du propriétaire du 18 décembre 2026)** : UAMI de données `mps-fc-id-app-001`, unique pour les deux comptes de stockage (le backend n'utilise qu'un identifiant, `AZURE_CLIENT_ID`) et pour l'ingestion de la télémétrie (Monitoring Metrics Publisher, décision D3) ; UAMI d'authentification `mps-fc-id-auth-001`, créée en phase D, sans rôle Azure. Rôle sur le compte de sauvegarde : Storage Blob Data Contributor, qui permet la suppression (décision D4) ; risque compensé par la suppression réversible et le versionnement (30 jours). Aucun rôle personnalisé.
 - **À vérifier** : —
 
 ### ADR-066 — POC Azure anticipé · Validée (AB16)

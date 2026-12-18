@@ -9,7 +9,7 @@ Mise à jour : 17 décembre 2026 (V0.3.6.0 : événements des sauvegardes, de la
 - Niveau INFO en production, DEBUG en local. Rétention de 30 jours.
 - Acheminement des journaux JSON (décision D6, 17 décembre 2026) : réglage de diagnostic d'App Service `AppServiceConsoleLogs` vers l'espace Log Analytics, configuré en 0.9.x avec autorisation (sans dépendance ni code). Constat de V0.3.6.0 : les journaux du serveur (traçabilité comprise) sont écrits sur la sortie standard et n'atteignaient pas Application Insights pendant le POC.
 - Événements (V0.3.6.0, champ `message`) : `backup_succeeded`, `backup_failed` (alerte `BACKUP_FAILED`), `backup_storage_error`, `restore_started`, `restore_resumed`, `restore_succeeded`, `restore_failed`, `maintenance_enabled`, `maintenance_disabled`, `anonymization_completed`, `job_failed` ; traçabilité (`traceability`) : `backup.create`, `backup.download`, `backup.import`, `backup.restore`, `reservation.anonymize`.
-- Ingestion authentifiée par Entra (ADR-045) : `APPLICATIONINSIGHTS_AUTHENTICATION=entra`, identité managée `AZURE_CLIENT_ID` (rôle « Monitoring Metrics Publisher » sur Application Insights, attribué en V0.9.0.0 à `mps-fc-id-st-001`, décision D3).
+- Ingestion authentifiée par Entra (ADR-045) : `APPLICATIONINSIGHTS_AUTHENTICATION=entra`, identité managée `AZURE_CLIENT_ID` (rôle « Monitoring Metrics Publisher » sur Application Insights, attribué en V0.9.0.0 à `mps-fc-id-app-001`, décision D3).
 - Filtrage systématique des données personnelles et financières (SECURITY.md).
 
 ## Échantillonnage et plafond

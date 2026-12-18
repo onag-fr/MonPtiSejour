@@ -28,10 +28,10 @@ Nomenclature définie par le propriétaire le 18 décembre 2026 ; ressources cr�
 | Ressource | Nom | Région | Créée par | Remarques |
 |---|---|---|---|---|
 | Groupe de ressources | `mps-fc-main-rg-001` | France Central | Propriétaire | Budget créé par le propriétaire |
-| Inscription d'application et application d'entreprise (SSO) | `mps-id-sso-001` | — | Propriétaire | Fédérée avec `mps-id-auth-001`, affectation obligatoire des deux propriétaires, MFA (phase G) |
+| Inscription d'application et application d'entreprise (SSO) | `mps-id-sso-001` | — | Propriétaire | Fédérée avec `mps-fc-id-auth-001`, affectation obligatoire des deux propriétaires, MFA (phase G) |
 | Principal de service de déploiement | `mps-id-deploy-001` | — | Propriétaire | Secret temporaire, jamais versionné (ADR-052) |
-| UAMI d'authentification | `mps-id-auth-001` | France Central | V0.9.0.0 (phase D) | Sans rôle Azure |
-| UAMI de données | `mps-fc-id-st-001` | France Central | V0.9.0.0 | Deux comptes de stockage et télémétrie (ADR-014) |
+| UAMI d'authentification | `mps-fc-id-auth-001` | France Central | V0.9.0.0 (phase D) | Sans rôle Azure |
+| UAMI de l'application | `mps-fc-id-app-001` | France Central | V0.9.0.0 (phase D) | Deux comptes de stockage et télémétrie (ADR-014) |
 | VNet | `mps-fc-vnet-001` | France Central | V0.9.0.0 (phase C) | 10.100.0.0/24 |
 | Sous-réseau d'intégration | `mps-fc-snet-app-001` | France Central | V0.9.0.0 (phase C) | 10.100.0.0/28, délégation `Microsoft.Web/serverFarms`, `Microsoft.Storage.Global` |
 | Compte de stockage métier | `mpsfcstapp001` | France Central | V0.9.0.0 (phase C) | Tables `Configuration`, `Planning` ; conteneur `assets` ; deux comptes : Standard LRS, HTTPS, TLS 1.2, sans accès anonyme ni clé partagée, réseau refusé sauf le sous-réseau, sans contournement |
