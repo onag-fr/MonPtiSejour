@@ -36,7 +36,7 @@ Nomenclature définie par le propriétaire le 18 décembre 2026 ; ressources cr�
 | Sous-réseau d'intégration | `mps-fc-snet-app-001` | France Central | V0.9.0.0 (phase C) | 10.100.0.0/28, délégation `Microsoft.Web/serverFarms`, `Microsoft.Storage.Global` |
 | Compte de stockage métier | `mpsfcstapp001` | France Central | V0.9.0.0 (phase C) | Tables `Configuration`, `Planning` ; conteneur `assets` ; deux comptes : Standard LRS, HTTPS, TLS 1.2, sans accès anonyme ni clé partagée, réseau refusé sauf le sous-réseau, sans contournement |
 | Compte de stockage de sauvegarde | `mpsnestappbackup001` | North Europe | V0.9.0.0 (phase C) | Repli d'ADR-009 (France South indisponible) ; conteneur `backups` ; suppression réversible 30 jours (blobs et conteneurs), versionnement ; cycle de vie : `daily/` 30 jours, `monthly/` 365 jours, `manual/`, `pre-restore/` et `import/` 90 jours, anciennes versions 30 jours |
-| Verrou du compte de sauvegarde | `CanNotDelete` | — | Propriétaire | Décision D5 (le principal de service n'en a pas le droit) |
+| Verrou du compte de sauvegarde | `CanNotDelete` | — | Propriétaire | Décision D5 (le principal de service n'en a pas le droit) ; posé le 18 décembre 2026 |
 | Espace Log Analytics | `mps-fc-law-001` | France Central | V0.9.0.0 (phase E) | Rétention 30 jours |
 | Application Insights | `mps-fc-appins-001` | France Central | V0.9.0.0 (phase E) | Basé sur l'espace ; authentification locale désactivée ; plafond 0,1 Go par jour |
 | Groupe d'actions | `mps-fc-ag-001` (nom court `mps-alertes`) | Global | V0.9.0.0 (phase E) | Un destinataire, par e-mail |
