@@ -116,3 +116,5 @@ Environnement de production provisionné, recetté sur des données fictives pui
 | Journalisation | En place : traçabilité technique sans donnée personnelle ni montant, vérifiée sur les journaux de production |
 | Conservation | En place : anonymisation à 24 mois et anticipée ; navigateur sans données métier |
 | Sous-traitance, registre, information des voyageurs | **À faire par les propriétaires avant la première saisie réelle (1.0.0.0)** |
+
+**Mise en service de fait (18 décembre 2026)** : les propriétaires ont saisi l'ensemble de leurs données réelles en production, en limitant l'identité des voyageurs au **prénom** (minimisation). Ces données restent personnelles (prénom associé aux dates, au nombre de voyageurs, aux montants et aux notes). AUD-06 reste ouvert : contrat de sous-traitance, registre des traitements et information des voyageurs à finaliser en priorité ; sauvegardes automatiques et exports manuels contiennent désormais ces données ; anonymisation à 24 mois après le départ applicable aux séjours passés saisis.

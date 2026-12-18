@@ -40,6 +40,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.4.6.1 | Heure de démonstration réglable | — | Validée le 2026-12-17 |
 | 0.9.0.0 | Production Readiness (préparation de la production) | 06 (preuves ; reste ouvert) | Validée le 2026-12-18 (verrou, `az logout` et suppression du secret reportés) |
 | 0.9.1.0 | Déconnexion, rubrique « Apparence et identité », icône par défaut | — | Validée le 2026-12-18 |
+| — | **Mise en service de fait** : données réelles saisies par le propriétaire (prénoms seulement) | 06 (ouvert) | Constatée le 2026-12-18 |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
@@ -734,6 +735,7 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
 | 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.1 | Recette conforme selon le propriétaire (« je valide le tout »). Phase 0.9.x : plan soumis avant tout travail |
+| 2026-12-18 | Mise en service de fait | Le propriétaire a saisi l'ensemble de ses données réelles en production, en se limitant aux prénoms (minimisation). Avant la 1.0.0.0 formelle (tag) : actions de confidentialité d'AUD-06 (contrat de sous-traitance, registre, information des voyageurs), vérification des alertes et activation de l'alerte « sauvegarde absente », suppression du secret du principal de service |
 | 2026-12-18 | Réalisation et validation de V0.9.1.0 | Déconnexion (Easy Auth et Microsoft Entra), rubrique « Apparence et identité », icône du propriétaire ; 638 tests, 56/56 et 70/70 contrôles navigateur ; déployée et recettée sur Azure (« tout est bon ») |
 | 2026-12-18 | Validation de V0.9.0.0 et plan de V0.9.1.0 | V0.9.0.0 validée avec ses actions de clôture reportées ; V0.9.1.0 (déconnexion, rubrique fusionnée, icône) : plan et décisions E1 à E7 validés |
 | 2026-12-18 | Réalisation de V0.9.0.0 (phases B à I) | Production provisionnée (France South indisponible : sauvegardes en North Europe), Easy Auth fédéré sans secret, déploiement, défaut de recette des créations (anti-CSRF d'Easy Auth) corrigé, domaine `monptisejour.fr`, synchronisation des réglages de la plateforme, démarrage accéléré, recette réussie, remise à vide ; décisions C1 à C3 ; verrou, `az logout` et suppression du secret reportés ; lot suivant demandé par le propriétaire |
