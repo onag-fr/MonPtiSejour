@@ -8,8 +8,11 @@ import { ApiError } from './client';
 export type ServerProblem = 'session' | 'forbidden' | 'maintenance' | 'unreachable' | null;
 
 export type ServerState = {
-  /** Utilisateur connecté (nom affiché), null avant la première réponse. */
-  user: { objectId: string; name: string } | null;
+  /**
+   * Utilisateur connecté (nom affiché), null avant la première réponse ; `signOut` : déconnexion
+   * possible (session Easy Auth, V0.9.1.0).
+   */
+  user: { objectId: string; name: string; signOut: boolean } | null;
   problem: ServerProblem;
   /** Motif de la maintenance (`restore`), si active. */
   maintenanceReason: string | null;

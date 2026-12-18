@@ -1,6 +1,6 @@
 import { type ComponentType, useEffect, useState } from 'react';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
-import { BadgeCheck, Clock, Database, Euro, Globe, House, ListChecks, Palette } from 'lucide-react';
+import { Clock, Database, Euro, Globe, House, ListChecks, Palette } from 'lucide-react';
 import { validSettings, type Settings } from '@monptisejour/shared/settings';
 import type { Data } from '../../backup';
 import { SectionCard } from '../../components/SectionCard';
@@ -33,15 +33,20 @@ const OptionsSettings = ({ s, change, data }: RubricProps) => (
   />
 );
 
+/**
+ * Rubrique « Apparence et identité » (V0.9.1.0, décision E5) : anciennes rubriques Identité
+ * visuelle (nom, hébergement, logo) puis Apparence (thèmes, couleurs, aperçu), un seul
+ * enregistrement. L'ancienne adresse `/settings/branding` y redirige (`legacyRubrics`).
+ */
+const AppearanceIdentitySettings = (props: RubricProps) => (
+  <>
+    <BrandingSettings {...props} />
+    <AppearanceSettings {...props} />
+  </>
+);
+
 const BACKUP = 'Sauvegarde et restauration';
 const rubrics: Rubric[] = [
-  {
-    title: 'Identité visuelle',
-    slug: 'branding',
-    Icon: BadgeCheck,
-    description: 'Nom, hébergement et logo',
-    Editor: BrandingSettings,
-  },
   {
     title: 'Configuration de l’hébergement',
     slug: 'accommodation',
@@ -64,11 +69,11 @@ const rubrics: Rubric[] = [
     Editor: PlatformsSettings,
   },
   {
-    title: 'Apparence',
+    title: 'Apparence et identité',
     slug: 'appearance',
     Icon: Palette,
-    description: 'Thèmes et couleurs',
-    Editor: AppearanceSettings,
+    description: 'Nom, logo, thèmes et couleurs',
+    Editor: AppearanceIdentitySettings,
   },
   { title: BACKUP, slug: 'backup', Icon: Database, description: 'Sauvegarde et récupération' },
   {

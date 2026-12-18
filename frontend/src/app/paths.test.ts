@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dateParam, paths, sectionOf, sectionPaths } from './paths';
+import { dateParam, legacyRubrics, paths, sectionOf, sectionPaths } from './paths';
+import { rubricSlugs } from '../pages/settings/SettingsPage';
 import { shouldBlockNavigation } from '../hooks/useUnsavedChangesGuard';
 
 describe('adresses (AUD-11)', () => {
@@ -37,6 +38,21 @@ describe('adresses (AUD-11)', () => {
     expect(sectionOf('/unknown')).toBeUndefined();
     for (const [section, path] of Object.entries(sectionPaths))
       expect(sectionOf(path)).toBe(section);
+  });
+});
+
+describe('rubriques des paramètres (V0.9.1.0, décision E5)', () => {
+  it('sept rubriques ; Identité visuelle fusionnée dans « Apparence et identité »', () => {
+    expect(rubricSlugs).toHaveLength(7);
+    expect(rubricSlugs).not.toContain('branding');
+    expect(legacyRubrics).toEqual({ branding: 'appearance' });
+  });
+
+  it('ancienne adresse : redirigée vers une rubrique existante, jamais vers elle-même', () => {
+    for (const [from, to] of Object.entries(legacyRubrics)) {
+      expect(rubricSlugs).toContain(to);
+      expect(rubricSlugs).not.toContain(from);
+    }
   });
 });
 

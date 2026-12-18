@@ -691,8 +691,104 @@ try {
     await api('DELETE', `/reservations/${r.reservation.id}`, undefined, r.version);
   await goto(base + '/');
 
-  // Identité visuelle : nom enregistré sur le serveur, logo envoyé puis retiré.
-  await goto(base + '/settings/branding');
+  // Déconnexion (V0.9.1.0, décisions E2 à E4) : absente avec l'identité simulée ; présente derrière
+  // Easy Auth (second serveur en mode easyauth, en-têtes d'identité ajoutés par le navigateur comme
+  // le ferait la plateforme). Le clic réel, qui partirait vers Microsoft, est couvert par les tests
+  // unitaires (signOut.test.ts) : ici, seule la confirmation avant de perdre une saisie est vérifiée.
+  await goto(base + '/');
+  check(
+    !(await evaluate(`!!document.querySelector('.sign-out')`)),
+    'déconnexion : bouton absent avec l’identité simulée',
+  );
+  {
+    const PORT2 = PORT + 1;
+    const base2 = `http://localhost:${PORT2}`;
+    const OWNER = '6f1c2a4e-1b2c-4d3e-8f40-123456789abc';
+    const dialogsBefore = dialogs.length;
+    const easy = spawn(process.execPath, [server], {
+      stdio: 'ignore',
+      env: {
+        ...process.env,
+        NODE_ENV: 'development',
+        AUTH_MODE: 'easyauth',
+        ALLOWED_USER_OBJECT_IDS: OWNER,
+        PORT: String(PORT2),
+        PUBLIC_ORIGIN: base2,
+        FRONTEND_DIST: resolve('dist'),
+        STORAGE_BACKEND: 'azurite',
+        TABLE_PREFIX: prefix,
+        LOG_LEVEL: 'warn',
+      },
+    });
+    try {
+      for (let i = 0; i < 80; i++) {
+        try {
+          if ((await fetch(base2 + '/api/v1/health')).ok) break;
+        } catch {
+          // pas encore prêt
+        }
+        await sleep(250);
+      }
+      await send('Network.enable');
+      await send('Network.setExtraHTTPHeaders', {
+        headers: {
+          'X-MS-CLIENT-PRINCIPAL-ID': OWNER,
+          'X-MS-CLIENT-PRINCIPAL-NAME': 'Propriétaire',
+        },
+      });
+      await goto(base2 + '/settings/appearance');
+      for (let i = 0; i < 25 && !(await evaluate(`!!document.querySelector('.sign-out')`)); i++)
+        await sleep(200);
+      check(
+        (await evaluate(`document.querySelector('.sign-out')?.getAttribute('aria-label')`)) ===
+          'Se déconnecter' &&
+          (await evaluate(`document.querySelector('.sign-out').innerText.trim()`)) ===
+            'Se déconnecter',
+        'déconnexion : bouton « Se déconnecter » dans l’en-tête derrière Easy Auth',
+      );
+      const v = await axeViolations();
+      check(
+        !v.length,
+        `accessibilité axe-core, en-tête avec déconnexion : ${v.join(' ; ') || 'aucune violation'}`,
+      );
+      await send('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 800,
+        deviceScaleFactor: 1,
+        mobile: true,
+      });
+      await sleep(300);
+      check(
+        await evaluate(
+          `getComputedStyle(document.querySelector('.sign-out span')).display === 'none' && document.querySelector('.sign-out').getBoundingClientRect().width >= 24`,
+        ),
+        'déconnexion : icône seule sur mobile, zone tactile d’au moins 24 px',
+      );
+      await send('Emulation.clearDeviceMetricsOverride');
+      // Saisie en cours puis clic : confirmation demandée ; « Annuler » laisse sur la page.
+      await evaluate(
+        `(() => { const i = document.querySelector('input[aria-label="Nom de l’hébergement"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Saisie non enregistrée'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+      );
+      await evaluate(
+        `window.__asked = []; window.confirm = (m) => { window.__asked.push(m); return false; }; document.querySelector('.sign-out').click()`,
+      );
+      await sleep(500);
+      check(
+        (await evaluate(`location.href`)).startsWith(base2 + '/settings/appearance') &&
+          (await evaluate(`window.__asked.join(' ')`)).includes('ne sont pas enregistrées'),
+        'déconnexion avec une saisie en cours : confirmation, annulation sans quitter la page',
+      );
+    } finally {
+      await send('Network.setExtraHTTPHeaders', { headers: {} });
+      easy.kill();
+      await goto(base + '/');
+      // Alerte de sortie de la page modifiée ci-dessus : propre à ce contrôle, retirée du compte.
+      dialogs.length = dialogsBefore;
+    }
+  }
+
+  // Apparence et identité (V0.9.1.0) : nom enregistré sur le serveur, logo envoyé puis retiré.
+  await goto(base + '/settings/appearance');
   await setField('Nom de l’application', 'Gîte serveur');
   const { root } = (await send('DOM.getDocument')).result;
   const { nodeId } = (
@@ -722,7 +818,7 @@ try {
       ),
     'après rechargement : nom et logo lus sur le serveur',
   );
-  await goto(base + '/settings/branding');
+  await goto(base + '/settings/appearance');
   await pageButton('Rétablir le logo par défaut');
   await pageButton('Enregistrer');
   remote = await serverSettings();
@@ -800,7 +896,7 @@ try {
   );
 
   // Session expirée pendant l'enregistrement, puis rejeu par « Réessayer » (D6).
-  await goto(base + '/settings/branding');
+  await goto(base + '/settings/appearance');
   await setField('Nom de l’hébergement', 'Après reconnexion');
   simulate = 401;
   await pageButton('Enregistrer');

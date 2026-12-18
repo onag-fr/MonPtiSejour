@@ -10,7 +10,14 @@ import {
   useNavigate,
   useParams,
 } from 'react-router-dom';
-import { CalendarDays, ChartColumn, House, List, Settings as SettingsIcon } from 'lucide-react';
+import {
+  CalendarDays,
+  ChartColumn,
+  House,
+  List,
+  LogOut,
+  Settings as SettingsIcon,
+} from 'lucide-react';
 import type { Data } from '../backup';
 import type { DataSource } from '../repositories/dataSource';
 import type { ApiClient } from '../api/client';
@@ -19,16 +26,17 @@ import { legacyEntries } from '../legacy/localData';
 import { backupApi } from '../api/backups';
 import type { ServerProblem } from '../api/status';
 import { useServerStatus } from '../api/useServerStatus';
+import { signOut } from '../api/signOut';
 import { ServerBanners } from '../components/ServerBanners';
 import { type Booking, canSave, startOf } from '@monptisejour/shared/domain';
 import { newId } from '@monptisejour/shared/ids';
 import { SettingsContext } from './SettingsContext';
-import { paths, sectionOf, sectionPaths, type Section } from './paths';
+import { legacyRubrics, paths, sectionOf, sectionPaths, type Section } from './paths';
 import { useAppData } from '../hooks/useAppData';
 import { useClock } from '../hooks/useClock';
 import { DEMO_CLOCK, DEMO_MODE } from './mode';
 import type { WallClock } from '@monptisejour/shared/clock';
-import { useBack } from '../hooks/useUnsavedChangesGuard';
+import { allowPageUnload, useBack } from '../hooks/useUnsavedChangesGuard';
 import { HomePage } from '../pages/HomePage';
 import { CalendarPage } from '../pages/CalendarPage';
 import { ReservationsPage } from '../pages/ReservationsPage';
@@ -216,6 +224,27 @@ export function App({
             {config.propertyName} · V{productManifest.version}
           </small>
         </div>
+        {status.user?.signOut && (
+          <button
+            type="button"
+            className="sign-out"
+            aria-label="Se déconnecter"
+            title="Se déconnecter"
+            onClick={() => {
+              // Saisie en cours : une seule confirmation, rien n'est déconnecté en cas d'annulation.
+              if (
+                (formDirty || settingsDirty) &&
+                !confirm('Des modifications ne sont pas enregistrées. Se déconnecter quand même ?')
+              )
+                return;
+              allowPageUnload();
+              void signOut();
+            }}
+          >
+            <LogOut size={18} aria-hidden="true" />
+            <span>Se déconnecter</span>
+          </button>
+        )}
       </header>
       <nav aria-label="Navigation principale">
         {menu.map(({ p, I }) => (
@@ -450,6 +479,8 @@ function SettingsRoute({
 }) {
   const navigate = useNavigate();
   const { rubric } = useParams();
+  if (rubric !== undefined && Object.hasOwn(legacyRubrics, rubric))
+    return <Navigate to={paths.settings(legacyRubrics[rubric])} replace />;
   if (rubric !== undefined && !rubricSlugs.includes(rubric))
     return <Navigate to={paths.settings()} replace />;
   return (

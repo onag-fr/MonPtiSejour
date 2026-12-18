@@ -21,6 +21,12 @@ export const paths = {
   settings: (rubric?: string) => '/settings' + (rubric ? '/' + encodeURIComponent(rubric) : ''),
 };
 
+/**
+ * Rubriques renommées ou fusionnées : ancienne adresse → rubrique actuelle, pour que les liens et
+ * favoris existants restent valides (V0.9.1.0, décision E5 : Identité visuelle dans Apparence).
+ */
+export const legacyRubrics: Readonly<Record<string, string>> = { branding: 'appearance' };
+
 /** Date d'arrivée transmise à la création ; ignorée si absente ou invalide. */
 export function dateParam(value: string | null): string | undefined {
   return value && validDate(value) ? value : undefined;

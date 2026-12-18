@@ -31,6 +31,28 @@ header b {
   outline: 2px solid white;
   outline-offset: 3px;
 }
+/* Déconnexion (V0.9.1.0) : à droite du bandeau ; icône seule sur mobile. */
+.sign-out {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sign-out:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.sign-out:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
 header small {
   display: block;
   color: #ddd4bf;
@@ -197,6 +219,13 @@ footer {
   }
   header b {
     font-size: 20px;
+  }
+  /* Icône seule ; le nom accessible reste « Se déconnecter » (aria-label). */
+  .sign-out {
+    padding: 8px 10px;
+  }
+  .sign-out span {
+    display: none;
   }
   .grid {
     grid-template-columns: 1fr;

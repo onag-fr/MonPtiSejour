@@ -225,6 +225,26 @@ try {
   await check('adresse inconnue → Accueil', '/');
   await goto(base + '/settings/unknown');
   await check('rubrique inconnue → menu', '/settings');
+  // V0.9.1.0 (décision E5) : Identité visuelle fusionnée dans « Apparence et identité ».
+  await goto(base + '/settings/branding');
+  await check(
+    'ancienne rubrique Identité visuelle → Apparence et identité',
+    '/settings/appearance',
+  );
+  results.push({
+    ok:
+      (await evaluate(
+        `document.querySelectorAll('input[aria-label="Nom de l’hébergement"]').length`,
+      )) === 1 && (await evaluate(`document.querySelectorAll('.theme-card').length`)) > 0,
+    text: 'rubrique Apparence et identité : nom, logo, thèmes et couleurs réunis',
+  });
+  await goto(base + '/settings');
+  results.push({
+    ok: await evaluate(
+      `!document.body.innerText.includes('Identité visuelle') && document.body.innerText.includes('Apparence et identité')`,
+    ),
+    text: 'menu des paramètres : sept rubriques, « Apparence et identité »',
+  });
 
   // Protection des paramètres (AUD-21). Compteur remis à zéro : la page de thème modifiée
   // ci-dessus a pu déclencher l'alerte de sortie du navigateur.
@@ -301,16 +321,9 @@ try {
     '/revenue/details',
     '/revenue/platforms',
     '/settings',
-    ...[
-      'branding',
-      'accommodation',
-      'schedule',
-      'platforms',
-      'appearance',
-      'backup',
-      'options',
-      'pricing',
-    ].map((r) => '/settings/' + r),
+    ...['accommodation', 'schedule', 'platforms', 'appearance', 'backup', 'options', 'pricing'].map(
+      (r) => '/settings/' + r,
+    ),
   ];
   for (const path of auditedPaths) {
     await goto(base + path);
@@ -338,7 +351,7 @@ try {
     })()`);
   const textOf = (tab = browser) => tab.evaluate('document.body.innerText');
   // Paramètres : enregistrement.
-  await goto(base + '/settings/branding');
+  await goto(base + '/settings/appearance');
   await evaluate(
     `(() => { const i = document.querySelector('input[aria-label="Nom de l’hébergement"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Maison Test'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
   );

@@ -107,16 +107,9 @@ const VIEWS = [
   { name: 'revenus', path: '/revenue' },
   { name: 'revenus-détail', path: '/revenue/details' },
   { name: 'paramètres', path: '/settings' },
-  ...[
-    'branding',
-    'accommodation',
-    'schedule',
-    'platforms',
-    'appearance',
-    'backup',
-    'options',
-    'pricing',
-  ].map((r) => ({ name: 'paramètres-' + r, path: '/settings/' + r })),
+  ...['accommodation', 'schedule', 'platforms', 'appearance', 'backup', 'options', 'pricing'].map(
+    (r) => ({ name: 'paramètres-' + r, path: '/settings/' + r }),
+  ),
 ];
 const PRINT_VIEWS = ['détail', 'calendrier', 'accueil'];
 const VIEWPORTS = [

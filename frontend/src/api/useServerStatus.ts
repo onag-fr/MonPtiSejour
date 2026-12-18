@@ -14,7 +14,7 @@ import {
 type Bootstrap = {
   version: number;
   planningVersion: number;
-  user: { objectId: string; name: string };
+  user: { objectId: string; name: string; signOut: boolean };
   propertyClock: { date: string; time: string };
   maintenance: boolean;
   maintenanceReason: string | null;
