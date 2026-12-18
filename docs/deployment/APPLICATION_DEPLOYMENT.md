@@ -13,7 +13,7 @@ Scripts proposés : `Build-Package.ps1`, `Deploy-Application.ps1`, `Test-Deploym
    - `package.json` (`npm start`).
 3. Manifeste `manifest.json` : application, version du produit, `schemaVersion`, commit Git, copie de travail modifiée ou non (`gitDirty`), date de construction.
 
-En place depuis 0.3.2.0 : `scripts/Build-Package.ps1` (`npm run package`, Windows PowerShell 5.1 et PowerShell 7 ; script en UTF-8 avec BOM) produit `artifacts/MonPtiSejour-v<version>.zip`, entrées en `/` (lisibles sous Linux), puis l'extrait et démarre réellement son serveur (`-Verify`). Un paquet construit depuis une copie de travail modifiée est signalé (`gitDirty`) : ne déployer qu'un paquet construit depuis un commit. Exécution sous Linux confirmée au POC 0.3.2.x ; `Deploy-Application.ps1` et `Test-Deployment.ps1` à venir.
+En place depuis 0.3.2.0 : `scripts/Build-Package.ps1` (`npm run package`, Windows PowerShell 5.1 et PowerShell 7 ; script en UTF-8 avec BOM) produit `artifacts/MonPtiSejour-v<version>.zip`, entrées en `/` (lisibles sous Linux), puis l'extrait et démarre réellement son serveur (`-Verify`). Un paquet construit depuis une copie de travail modifiée est signalé (`gitDirty`) : ne déployer qu'un paquet construit depuis un commit. Exécution sous Linux confirmée au POC 0.3.2.x. Depuis V0.9.0.0 : `scripts/Deploy-Application.ps1` et `scripts/Test-Deployment.ps1` (ADR-053, procédure dans OPERATIONS_GUIDE.md).
 
 ## Versions (AB14, ADR-054)
 
@@ -28,7 +28,7 @@ En place depuis 0.3.2.0 : `scripts/Build-Package.ps1` (`npm run package`, Window
 az webapp deploy --resource-group $ResourceGroup --name $AppServiceName --src-path $PackagePath --type zip
 ```
 
-Le déploiement est effectué avec un compte de service créé à cet effet, jamais avec le compte personnel d'un propriétaire (ADR-052, décision du 15 décembre 2026) ; authentification de base SCM et FTP désactivée. Validé au POC 0.3.2.x (`docs/analysis/POC_0.3.2.x.md`).
+Le déploiement est effectué avec un compte de service créé à cet effet, jamais avec le compte personnel d'un propriétaire (ADR-052, décision du 15 décembre 2026) : principal de service `mps-id-deploy-001` à secret temporaire, session Azure CLI ouverte par le propriétaire (V0.9.0.0) ; authentification de base SCM et FTP désactivée. `Deploy-Application.ps1` refuse de déployer si l'abonnement ou le locataire diffèrent, si le paquet est `gitDirty`, si HTTPS uniquement ou Easy Auth (« anonyme autorisé ») ne sont pas actifs. Validé au POC 0.3.2.x (`docs/analysis/POC_0.3.2.x.md`).
 
 Avant le déploiement :
 

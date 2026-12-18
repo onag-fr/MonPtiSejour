@@ -9,13 +9,13 @@ Mise à jour : 17 décembre 2026 (V0.3.6.0 : événements des sauvegardes, de la
 - Niveau INFO en production, DEBUG en local. Rétention de 30 jours.
 - Acheminement des journaux JSON (décision D6, 17 décembre 2026) : réglage de diagnostic d'App Service `AppServiceConsoleLogs` vers l'espace Log Analytics, configuré en 0.9.x avec autorisation (sans dépendance ni code). Constat de V0.3.6.0 : les journaux du serveur (traçabilité comprise) sont écrits sur la sortie standard et n'atteignaient pas Application Insights pendant le POC.
 - Événements (V0.3.6.0, champ `message`) : `backup_succeeded`, `backup_failed` (alerte `BACKUP_FAILED`), `backup_storage_error`, `restore_started`, `restore_resumed`, `restore_succeeded`, `restore_failed`, `maintenance_enabled`, `maintenance_disabled`, `anonymization_completed`, `job_failed` ; traçabilité (`traceability`) : `backup.create`, `backup.download`, `backup.import`, `backup.restore`, `reservation.anonymize`.
-- Ingestion authentifiée par Entra (ADR-045) : `APPLICATIONINSIGHTS_AUTHENTICATION=entra`, identité managée `AZURE_CLIENT_ID` (rôle « Monitoring Metrics Publisher » sur Application Insights, à attribuer en 0.9.x).
+- Ingestion authentifiée par Entra (ADR-045) : `APPLICATIONINSIGHTS_AUTHENTICATION=entra`, identité managée `AZURE_CLIENT_ID` (rôle « Monitoring Metrics Publisher » sur Application Insights, attribué en V0.9.0.0 à `mps-fc-id-st-001`, décision D3).
 - Filtrage systématique des données personnelles et financières (SECURITY.md).
 
 ## Échantillonnage et plafond
 
 - Les événements de traçabilité et les événements critiques (échec de sauvegarde, restauration, maintenance) ne sont pas échantillonnés. Vu le volume attendu (deux utilisateurs), l'échantillonnage peut être désactivé entièrement.
-- Plafond quotidien d'ingestion proposé : 0,1 Go par jour. Une fois atteint, Application Insights cesse d'ingérer pour la journée, y compris les événements de traçabilité. Une alerte signale le dépassement ; le niveau du plafond est à confirmer selon les coûts réels (revue à J+30).
+- Plafond quotidien d'ingestion : 0,1 Go par jour (décision D8 de V0.9.0.0). Une fois atteint, Application Insights cesse d'ingérer pour la journée, y compris les événements de traçabilité. Une alerte signale le dépassement ; le niveau du plafond est à confirmer selon les coûts réels (revue à J+30).
 
 ## Santé
 
@@ -35,6 +35,6 @@ Mise à jour : 17 décembre 2026 (V0.3.6.0 : événements des sauvegardes, de la
 | CPU | > 85 % pendant 15 min | 3 |
 | Mémoire | > 85 % pendant 15 min | 3 |
 
-L'alerte d'absence de sauvegarde repose sur une requête planifiée dans Log Analytics : elle se déclenche aussi si le processus applicatif est arrêté. Un seul Action Group par e-mail. Budget du groupe de ressources de 25 € avec notifications à 50, 80 et 100 %.
+L'alerte d'absence de sauvegarde repose sur une requête planifiée dans Log Analytics : elle se déclenche aussi si le processus applicatif est arrêté. Un seul Action Group par e-mail : `mps-fc-ag-001` (nom court `mps-alertes`), destinataire unique fourni par le propriétaire, schéma d'alerte commun ; règles nommées `mps-fc-alert-<objet>-001` (décisions du propriétaire du 18 décembre 2026). Le nom de la ressource figure dans chaque notification : ressource visée pour les alertes de métriques, nom de l'application dans le nom, la description et, si Azure le permet, l'objet de l'e-mail des alertes sur les journaux (vérifié en recette). Budget du groupe de ressources de 25 € avec notifications à 50, 80 et 100 %.
 
 Pas de Sentinel, Grafana ou Prometheus, ni d'export exhaustif. Métriques et coûts à vérifier au POC puis à J+30.

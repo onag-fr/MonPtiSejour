@@ -38,7 +38,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.4.5.0 | Intégration des sauvegardes | 06 | Validée le 2026-12-17 |
 | 0.4.6.0 | Tests et suppression du LocalStorage métier | 06 | Validée le 2026-12-17 |
 | 0.4.6.1 | Heure de démonstration réglable | — | Validée le 2026-12-17 |
-| 0.9.x | Production Readiness | 06 (clôture) | Planifiée |
+| 0.9.0.0 | Production Readiness (préparation de la production) | 06 (clôture) | En cours |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
@@ -258,6 +258,16 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.9.0.0 — Préparation de la production
+- [x] Plan et décisions validés par le propriétaire le 2026-12-18 : D1 version 0.9.0.0 ; une seule UAMI de données `mps-fc-id-st-001` pour les deux comptes (backend inchangé ; deux UAMI d'abord envisagées, écartées) ; D3 télémétrie par cette UAMI ; D4 Storage Blob Data Contributor sur le compte de sauvegarde ; D5 verrou `CanNotDelete` posé par le propriétaire sauf droit du principal ; D6 `PUBLIC_ORIGIN` `https://mps-fc-app-001.azurewebsites.net` ; D7 sauvegardes manuelles et `pre-restore` conservées 90 jours ; D8 plafond d'ingestion 0,1 Go par jour ; D9 remise à vide après la recette sur autorisation explicite. Nomenclature, sous-réseau /28, France South, groupe d'actions `mps-fc-ag-001` (destinataire unique) : OPERATIONS_GUIDE.md. Créés par le propriétaire : groupe de ressources, budget, `mps-id-sso-001`, `mps-id-deploy-001` (rôles et fournisseurs de ressources), `mps-id-auth-001`.
+- [x] Déploiement par principal de service à secret temporaire (ADR-052) ; premier secret exposé dans la conversation, supprimé par le propriétaire avant tout usage ; le secret n'est plus jamais communiqué (session Azure CLI ouverte par le propriétaire).
+- [x] Phase A (code et documentation, sans Azure) : 6e909e7 — version 0.9.0.0 ; scripts `Deploy-Application.ps1` et `Test-Deployment.ps1` ; ADR-008, 009, 014, 052, 053, LLD.md, MONITORING.md, BACKUP_RESTORE.md, APPLICATION_DEPLOYMENT.md, inventaire dans OPERATIONS_GUIDE.md. Défaut trouvé en essai et corrigé avant commit : adresses construites avec une double barre oblique dans le script de test.
+- [ ] Phase B : vérifications en lecture seule (session, rôles du principal, fournisseurs, France South, quota B1, noms disponibles).
+- [ ] Phases C à F : réseau et stockage, UAMI et rôles, supervision, App Service sans code (chaque phase autorisée).
+- [ ] Phase G : Entra et Easy Auth avec le propriétaire, avant le premier déploiement du code.
+- [ ] Phase H : déploiement et recette sur Azure sans donnée réelle ; remise à vide (D9).
+- [ ] Phase I : clôture (inventaire, preuves d'AUD-06, `az logout`, suppression du secret), recette et validation du propriétaire.
 
 ## Lot terminé : V0.4.6.1 — Heure de démonstration réglable
 - [x] Demande du propriétaire après la recette de V0.4.6.0 : choisir une date et une heure précises en démonstration ; option (b) retenue (réglage sur l'Accueil, heure du serveur déplacée). Plan et décisions validés le 2026-12-17 (« Je valide ») : D1 version 0.4.6.1 (manifeste ; paquets npm en 0.4.6, SemVer à trois segments) ; D2 `PUT /api/v1/demo/clock`, présent seulement si le serveur a démarré avec une heure simulée ; D3 heure de l'interface = heure du serveur en démonstration ; D4 « Réinitialiser » au 3 décembre 2026, 18 h 30 ; D5 réglage non conservé au redémarrage.
@@ -693,5 +703,6 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
 | 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.1 | Recette conforme selon le propriétaire (« je valide le tout »). Phase 0.9.x : plan soumis avant tout travail |
+| 2026-12-18 | Plan de V0.9.0.0 et phase A | Nomenclature et décisions D1 à D9 validées ; secret exposé supprimé par le propriétaire ; version 0.9.0.0, scripts de déploiement et de tests de fumée, documentation. Aucune action Azure. Phase B (lecture seule) sur autorisation |
 
 À chaque lot : consigner commit, version, commandes et résultats réels, écarts, risques et décision de validation. Commits et push en avance rapide autorisés après contrôles réussis (voir CLAUDE.md) ; aucun tag, incrément de version ni push forcé sans accord du propriétaire.

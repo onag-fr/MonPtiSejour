@@ -1,6 +1,6 @@
 # Operations
 
-Mise à jour : 14 décembre 2026.
+Mise à jour : 18 décembre 2026 (V0.9.0.0 : inventaire).
 
 ## Contrôles courants
 
@@ -20,3 +20,35 @@ Santé (`/api/v1/health`), erreurs, sauvegarde récente, exécution de l'anonymi
 - Tenir l'inventaire des noms, identifiants et paramètres, sans secret.
 - Aucune donnée réelle dans les journaux, la télémétrie ou Git.
 - Toute création ou modification de ressource Azure est soumise à l'autorisation du propriétaire.
+
+## Inventaire de production (V0.9.0.0)
+
+Nomenclature définie par le propriétaire le 18 décembre 2026 ; ressources créées pendant V0.9.0.0, phase par phase, sur autorisation. Valeurs effectives (identifiants, paramètres) complétées au fil des phases, sans aucun secret. « Propriétaire » : ressource créée ou configurée par le propriétaire.
+
+| Ressource | Nom | Région | Créée par | Remarques |
+|---|---|---|---|---|
+| Groupe de ressources | `mps-fc-main-rg-001` | France Central | Propriétaire | Budget créé par le propriétaire |
+| Inscription d'application et application d'entreprise (SSO) | `mps-id-sso-001` | — | Propriétaire | Fédérée avec `mps-id-auth-001`, affectation obligatoire des deux propriétaires, MFA (phase G) |
+| Principal de service de déploiement | `mps-id-deploy-001` | — | Propriétaire | Secret temporaire, jamais versionné (ADR-052) |
+| UAMI d'authentification | `mps-id-auth-001` | — | Propriétaire | Sans rôle Azure |
+| UAMI de données | `mps-fc-id-st-001` | France Central | V0.9.0.0 | Deux comptes de stockage et télémétrie (ADR-014) |
+| VNet | `mps-fc-vnet-001` | France Central | V0.9.0.0 | 10.100.0.0/24 |
+| Sous-réseau d'intégration | `mps-fc-snet-app-001` | France Central | V0.9.0.0 | 10.100.0.0/28, délégation `Microsoft.Web/serverFarms`, `Microsoft.Storage.Global` |
+| Compte de stockage métier | `mpsfcstapp001` | France Central | V0.9.0.0 | Tables `Configuration`, `Planning` ; conteneur `assets` |
+| Compte de stockage de sauvegarde | `mpsfsstappbackup001` | France South | V0.9.0.0 | Conteneur `backups` ; suppression réversible, versionnement, cycle de vie |
+| Verrou du compte de sauvegarde | `CanNotDelete` | — | Propriétaire (sauf droit du principal) | Décision D5 |
+| Espace Log Analytics | `mps-fc-law-001` | France Central | V0.9.0.0 | Rétention 30 jours |
+| Application Insights | `mps-fc-appins-001` | France Central | V0.9.0.0 | Plafond d'ingestion 0,1 Go par jour |
+| Groupe d'actions | `mps-fc-ag-001` (nom court `mps-alertes`) | Global | V0.9.0.0 | Un destinataire, par e-mail |
+| Règles d'alerte | `mps-fc-alert-<objet>-001` | — | V0.9.0.0 | MONITORING.md |
+| Paramètre de diagnostic | `mps-fc-diag-app-001` | — | V0.9.0.0 | `AppServiceConsoleLogs` vers `mps-fc-law-001` |
+| Plan App Service | `mps-fc-asp-001` | France Central | V0.9.0.0 | Linux B1 |
+| Web App | `mps-fc-app-001` | France Central | V0.9.0.0 | Node 24 LTS, `https://mps-fc-app-001.azurewebsites.net` |
+
+## Déploiement d'une version
+
+1. Le propriétaire crée un secret de courte durée pour `mps-id-deploy-001` et ouvre lui-même la session : `az login --service-principal -u <client> -p <secret> --tenant <locataire>` (le secret n'est communiqué à personne).
+2. `npm run package` depuis un commit (paquet sans `gitDirty`).
+3. Sauvegarde manuelle vérifiée dans l'application (sauf premier déploiement).
+4. `scripts/Deploy-Application.ps1 -SubscriptionId <abonnement> -TenantId <locataire>` : contrôles, confirmation, déploiement, tests de fumée (`scripts/Test-Deployment.ps1`).
+5. `az logout`, puis suppression du secret dans Entra.

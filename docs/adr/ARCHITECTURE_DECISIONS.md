@@ -155,6 +155,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : isolement réseau sans coût fixe supplémentaire ; Storage Global couvre l'accès entre régions.
 - **Conséquences** : les opérations d'administration depuis le poste exigent une identité opérateur et une règle réseau temporaire documentée.
 - **POC (14 décembre 2026)** : accès par l'UAMI aux deux comptes confirmé, y compris entre régions (France Central et North Europe) ; accès direct depuis le poste refusé par les règles réseau ; comptes sans contournement (`bypass None`) ni ouverture publique.
+- **V0.9.0.0 (décision du propriétaire du 18 décembre 2026)** : VNet `mps-fc-vnet-001` en 10.100.0.0/24, sous-réseau d'intégration `mps-fc-snet-app-001` en **10.100.0.0/28** (au lieu du /26 proposé) : minimum admis par Azure lorsque le sous-réseau est créé avant l'intégration, 11 adresses utilisables, suffisant pour un plan B1 à une instance ; une montée en nombre d'instances ou de plan pourrait manquer d'adresses (limite acceptée).
 - **À vérifier** : —
 
 ### ADR-009 — Sauvegardes dédiées en France South · Amendée (AB11, POC)
@@ -164,7 +165,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : dépend d'ADR-008 ; revue uniquement si une contrainte technique ou une restriction de souscription empêche le déploiement en France South.
 - **POC** : France South n'accepte pas de comptes de stockage dans l'abonnement de bac à sable, West Europe non plus (« not accepting new customers ») ; North Europe utilisée, accès inter-régions confirmé.
 - **Amendement (décision du propriétaire du 15 décembre 2026)** : France South reste la cible ; sa disponibilité est vérifiée sur l'abonnement de production avant 0.9.x ; à défaut, région de repli North Europe (validée techniquement au POC).
-- **À vérifier** : disponibilité de France South sur l'abonnement de production.
+- **V0.9.0.0 (18 décembre 2026)** : France South confirmée par le propriétaire pour le compte `mpsfsstappbackup001` ; disponibilité vérifiée en lecture seule avant toute création (phase B) ; en cas de refus, arrêt et décision soumise au propriétaire.
+- **À vérifier** : disponibilité de France South sur l'abonnement de production (phase B de V0.9.0.0).
 
 ### ADR-010 — Pas d'infrastructure as code · Validée
 - **Contexte** : infrastructure réduite et stable.
@@ -187,7 +189,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : séparation des rôles, aucune clé de stockage ni secret client.
 - **Conséquences** : rôles RBAC minimaux (Storage Table Data Contributor, Storage Blob Data Contributor) aux portées nécessaires ; clés partagées des comptes désactivées.
 - **POC (14 décembre 2026)** : fédération Easy Auth par l'UAMI d'authentification et accès aux deux comptes par l'UAMI de données confirmés, sans secret.
-- **À vérifier** : rôle de sauvegarde sans droit de suppression (rôle personnalisé, non créé au POC).
+- **V0.9.0.0 (décisions du propriétaire du 18 décembre 2026)** : UAMI de données `mps-fc-id-st-001`, unique pour les deux comptes de stockage (le backend n'utilise qu'un identifiant, `AZURE_CLIENT_ID`) et pour l'ingestion de la télémétrie (Monitoring Metrics Publisher, décision D3) ; UAMI d'authentification `mps-id-auth-001`, créée par le propriétaire, sans rôle Azure. Rôle sur le compte de sauvegarde : Storage Blob Data Contributor, qui permet la suppression (décision D4) ; risque compensé par la suppression réversible et le versionnement (30 jours). Aucun rôle personnalisé.
+- **À vérifier** : —
 
 ### ADR-066 — POC Azure anticipé · Validée (AB16)
 - **Contexte** : plusieurs ADR reposent sur des hypothèses non testées (005, 007, 008, 009, 013, 014, 045, 052).
@@ -571,13 +574,15 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : aucun secret de publication ; séparation entre administration et déploiement.
 - **Conséquences** : script `Deploy-Application.ps1`.
 - **POC (14 décembre 2026)** : déploiement Entra sans authentification de base confirmé (avec le compte du propriétaire dans le bac à sable).
-- **À vérifier** : nature du compte de service (compte utilisateur dédié ou principal de service), protection de ses identifiants sans secret versionné, et rôle minimal sur la Web App (0.9.x).
+- **V0.9.0.0 (décisions du propriétaire du 18 décembre 2026)** : principal de service `mps-id-deploy-001`, créé par le propriétaire, avec ses rôles limités au groupe de ressources `mps-fc-main-rg-001` ; il provisionne les ressources et déploie le code (le propriétaire crée en amont le groupe de ressources, les inscriptions d'application et l'UAMI d'authentification, et configure Entra). Authentification par **secret client temporaire** : la fédération d'identité de charge de travail suppose un émetteur de jetons (pipeline ou ressource Azure) exclu par ADR-010 et par l'absence d'environnement Azure permanent. Le secret est créé par le propriétaire avec une durée courte, jamais communiqué ni versionné : le propriétaire ouvre lui-même la session Azure CLI (`az login --service-principal`) ; à la fin de chaque intervention, `az logout` et suppression du secret. Un premier secret, exposé dans une conversation, a été supprimé par le propriétaire le 18 décembre 2026 avant tout usage.
+- **À vérifier** : rôles effectifs du principal de service (phase B de V0.9.0.0) ; droit de poser un verrou (`Microsoft.Authorization/locks/write`), à défaut verrou posé par le propriétaire (décision D5).
 
 ### ADR-053 — Scripts PowerShell · Validée
 - **Contexte** : poste Windows.
 - **Décision** : `Build-Package.ps1`, `Deploy-Application.ps1`, `Test-Deployment.ps1`.
 - **Justification** : compatibilité Windows PowerShell exigée par AGENTS.md.
 - **Conséquences** : scripts créés en 0.9.x (squelette au POC).
+- **V0.9.0.0** : `Deploy-Application.ps1` (session, abonnement et locataire attendus, paquet sans `gitDirty`, HTTPS uniquement et Easy Auth en « anonyme autorisé » vérifiés avant tout envoi, confirmation, journal local `artifacts/deployments.log`, tests de fumée) et `Test-Deployment.ps1` (requêtes anonymes : santé, en-têtes, HTTPS, 401, en-têtes forgés, redirection des pages, Easy Auth ; option `-Local` pour vérifier le script contre le serveur local). Compatibles Windows PowerShell 5.1 et PowerShell 7.
 - **À vérifier** : —
 
 ### ADR-054 — Versions, paquets et tags · Amendée (AB14)
