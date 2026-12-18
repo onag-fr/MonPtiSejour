@@ -102,3 +102,17 @@ La conservation de 24 mois sera mise en œuvre côté serveur avec le backend (V
 - Droits des personnes (recherche par nom ou référence, export du détail, suppression ou anonymisation anticipée sur demande).
 - Sauvegardes : une sauvegarde peut contenir pendant sa rétention (12 mois au plus pour les mensuelles) des données d'une réservation anonymisée depuis.
 - Restauration et import : risque de réapparition de données personnelles (anonymisation exécutée immédiatement après toute restauration ou import, avant la levée de la maintenance).
+
+## 9. État en production (V0.9.0.0, 18 décembre 2026)
+
+Environnement de production provisionné, recetté sur des données fictives puis remis à vide ; **aucune donnée réelle** à cette date. Preuves détaillées : TECHNICAL_AUDIT.md (AUD-06, qui reste ouvert, décision C2).
+
+| Exigence (section 5) | État |
+|---|---|
+| Authentification, autorisation | En place et vérifiées : Easy Auth Entra ID, MFA, affectation obligatoire, deux identités autorisées (Easy Auth et backend) |
+| Transport | En place : HTTPS, TLS 1.2, HSTS, domaine `monptisejour.fr` avec certificat |
+| Stockage | En place : Azure Storage en France Central, chiffré au repos, sans clé partagée, réseau limité à l'application |
+| Sauvegardes | En place : compte distinct en **North Europe** (France South indisponible pour l'abonnement, ADR-009 ; données hors de France mais dans l'Union européenne), restauration et import vérifiés ; export manuel non chiffré précédé de l'avertissement (AB22) |
+| Journalisation | En place : traçabilité technique sans donnée personnelle ni montant, vérifiée sur les journaux de production |
+| Conservation | En place : anonymisation à 24 mois et anticipée ; navigateur sans données métier |
+| Sous-traitance, registre, information des voyageurs | **À faire par les propriétaires avant la première saisie réelle (1.0.0.0)** |

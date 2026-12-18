@@ -99,4 +99,15 @@ Plan de clôture d'AUD-06 (14 décembre 2026, lot V0.3.0.0, arbitrages de `docs/
 - Sous-traitance, registre et information des voyageurs : actions des propriétaires avant V1.0.0.0.
 Preuves de clôture à réunir en V0.9.x. Les identifiants AUD sont inchangés ; les risques propres au backend sont suivis dans les ADR et dans ROADMAP.md.
 
+Preuves réunies en production (V0.9.0.0, 18 décembre 2026, sans donnée réelle ; décision C2 : AUD-06 **reste ouvert** jusqu'aux actions des propriétaires) :
+- Authentification : Easy Auth Entra ID mono-locataire, fédéré par identité managée sans secret, affectation obligatoire, MFA ; deux propriétaires connectés en recette (MFA et refus d'un compte non affecté déclarés conformes par le propriétaire).
+- Autorisation : trois contrôles cumulés (affectation Entra, politique d'Easy Auth limitée à l'application et aux deux identités, `ALLOWED_USER_OBJECT_IDS` du backend) ; refus tracés (22 `access denied` observés) ; en-têtes d'identité forgés avec les vrais identifiants refusés (401).
+- Transport : HTTPS uniquement, TLS 1.2, HSTS, politique de sécurité du contenu, domaine `monptisejour.fr` avec certificat ; anti-CSRF du backend et d'Easy Auth (défaut de recette corrigé : origines autorisées).
+- Stockage : comptes chiffrés au repos, sans clé partagée ni accès anonyme, réseau limité au sous-réseau de l'application, accès par identité managée seulement.
+- Sauvegardes : quotidiennes et mensuelles automatiques dans un compte distinct en **North Europe** (France South indisponible, ADR-009), suppression réversible et versionnement, cycle de vie ; sauvegarde manuelle, téléchargement avec avertissement, import et restauration sous maintenance vérifiés sur Azure. Verrou `CanNotDelete` à poser par le propriétaire.
+- Journalisation : traçabilité des opérations sensibles ; aucune donnée personnelle, montant ni paramètre d'adresse dans les journaux et la télémétrie (recherche par motifs) ; rétention 30 jours.
+- Conservation : anonymisation à 24 mois en service (tests locaux) ; navigateur sans données métier (V0.4.6.0) ; production remise à vide avant la mise en service (D9).
+- Dépendances : exception GHSA-3v2p-hm54-8qcq renouvelée (décision C1, QUALITE.md), aucune version corrigée publiée.
+- Restent, avant 1.0.0.0 : contrat de sous-traitance avec Microsoft, registre des traitements et information des voyageurs (propriétaires, CONFIDENTIALITE.md) ; vérification de bout en bout des alertes (reprise par le propriétaire).
+
 Pour chaque clôture, ajouter date, commit, tests exécutés et résultat, éventuelles limites et validation utilisateur. Ne pas modifier les identifiants AUD.
