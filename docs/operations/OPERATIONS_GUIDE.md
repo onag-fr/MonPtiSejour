@@ -41,9 +41,13 @@ Nomenclature définie par le propriétaire le 18 décembre 2026 ; ressources cr�
 | Application Insights | `mps-fc-appins-001` | France Central | V0.9.0.0 (phase E) | Basé sur l'espace ; authentification locale désactivée ; plafond 0,1 Go par jour |
 | Groupe d'actions | `mps-fc-ag-001` (nom court `mps-alertes`) | Global | V0.9.0.0 (phase E) | Un destinataire, par e-mail |
 | Règles d'alerte | `mps-fc-alert-<objet>-001` | — | V0.9.0.0 (phases F et H) | availability, http5xx, cpu, memory, backup-failed, restore-failed, backup-missing (activée après la première sauvegarde de 3 h), ingestion (90 Mo sur 24 h) |
-| Paramètre de diagnostic | `mps-fc-diag-app-001` | — | V0.9.0.0 (phase F) | `AppServiceConsoleLogs` vers `mps-fc-law-001` |
+| Paramètre de diagnostic | `mps-fc-diag-app-001` | — | V0.9.0.0 (phases F et H) | `AppServiceConsoleLogs`, `AppServicePlatformLogs`, `AppServiceHTTPLogs`, `AppServiceAuthenticationLogs` vers `mps-fc-law-001` |
 | Plan App Service | `mps-fc-asp-001` | France Central | V0.9.0.0 (phase F) | Linux B1 |
 | Web App | `mps-fc-app-001` | France Central | V0.9.0.0 (phase F) | Node 24 LTS, `https://mps-fc-app-001.azurewebsites.net` |
+
+## Adresse publique ou domaine personnalisé
+
+Toute adresse par laquelle les propriétaires ouvrent l'application (adresse `azurewebsites.net`, domaine personnalisé avec son certificat TLS) doit figurer à quatre endroits, sinon la connexion ou les écritures échouent : `PUBLIC_ORIGIN` (paramètres de l'application, contrôle anti-CSRF du backend, plusieurs adresses séparées par des virgules) ; origines CORS d'App Service ; « Allowed external redirect URLs » d'Easy Auth (`login.allowedExternalRedirectUrls`, sans quoi Easy Auth refuse toute création par un 403 vide, ADR-007) ; adresse de redirection `https://<adresse>/.auth/login/aad/callback` de `mps-id-sso-001` (Entra, par le propriétaire). Valeur actuelle : `https://mps-fc-app-001.azurewebsites.net`.
 
 ## Ajout ou remplacement d'un propriétaire
 
