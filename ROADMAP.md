@@ -38,7 +38,8 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.4.5.0 | Intégration des sauvegardes | 06 | Validée le 2026-12-17 |
 | 0.4.6.0 | Tests et suppression du LocalStorage métier | 06 | Validée le 2026-12-17 |
 | 0.4.6.1 | Heure de démonstration réglable | — | Validée le 2026-12-17 |
-| 0.9.0.0 | Production Readiness (préparation de la production) | 06 (preuves ; reste ouvert) | Réalisée ; clôture partielle (verrou, `az logout` et suppression du secret reportés) |
+| 0.9.0.0 | Production Readiness (préparation de la production) | 06 (preuves ; reste ouvert) | Validée le 2026-12-18 (verrou, `az logout` et suppression du secret reportés) |
+| 0.9.1.0 | Déconnexion, rubrique « Apparence et identité », icône par défaut | — | En cours |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
@@ -259,7 +260,11 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : V0.9.0.0 — Préparation de la production
+## Lot en cours : V0.9.1.0 — Déconnexion, rubrique fusionnée, icône par défaut
+- [x] Plan et décisions validés par le propriétaire le 2026-12-18 (« je valide le tout ») : E1 version 0.9.1.0 ; E2 bouton « Se déconnecter » à droite de l'en-tête ; E3 déconnexion d'Easy Auth et de Microsoft Entra ; E4 bouton affiché seulement derrière Easy Auth (champ de `/api/v1/me`) ; E5 rubriques Apparence et Identité visuelle fusionnées en « Apparence et identité » (`/settings/appearance`, `/settings/branding` redirigée), sept rubriques ; E6 icône par défaut ♜ blanche sur la couleur principale, visuel soumis avant intégration ; E7 déploiement en fin de lot sur autorisation. Aucun changement de règle métier ni de données.
+
+## Lot terminé : V0.9.0.0 — Préparation de la production
+- [x] Lot validé par le propriétaire le 2026-12-18 (« je valide le tout »), avec les actions de clôture reportées : verrou `CanNotDelete` (propriétaire), `az logout`, suppression du secret de `mps-id-deploy-001` (propriétaire).
 - [x] Plan et décisions validés par le propriétaire le 2026-12-18 : D1 version 0.9.0.0 ; une seule UAMI de données `mps-fc-id-app-001` pour les deux comptes (backend inchangé ; deux UAMI d'abord envisagées, écartées) ; D3 télémétrie par cette UAMI ; D4 Storage Blob Data Contributor sur le compte de sauvegarde ; D5 verrou `CanNotDelete` posé par le propriétaire sauf droit du principal ; D6 `PUBLIC_ORIGIN` `https://mps-fc-app-001.azurewebsites.net` ; D7 sauvegardes manuelles et `pre-restore` conservées 90 jours ; D8 plafond d'ingestion 0,1 Go par jour ; D9 remise à vide après la recette sur autorisation explicite. Nomenclature, sous-réseau /28, France South, groupe d'actions `mps-fc-ag-001` (destinataire unique) : OPERATIONS_GUIDE.md. Créés par le propriétaire : groupe de ressources, budget, `mps-id-sso-001`, `mps-id-deploy-001` (rôles et fournisseurs de ressources).
 - [x] Déploiement par principal de service à secret temporaire (ADR-052) ; premier secret exposé dans la conversation, supprimé par le propriétaire avant tout usage ; le secret n'est plus jamais communiqué (session Azure CLI ouverte par le propriétaire).
 - [x] Phase A (code et documentation, sans Azure) : 6e909e7 — version 0.9.0.0 ; scripts `Deploy-Application.ps1` et `Test-Deployment.ps1` ; ADR-008, 009, 014, 052, 053, LLD.md, MONITORING.md, BACKUP_RESTORE.md, APPLICATION_DEPLOYMENT.md, inventaire dans OPERATIONS_GUIDE.md. Défaut trouvé en essai et corrigé avant commit : adresses construites avec une double barre oblique dans le script de test.
@@ -720,6 +725,7 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
 | 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.1 | Recette conforme selon le propriétaire (« je valide le tout »). Phase 0.9.x : plan soumis avant tout travail |
+| 2026-12-18 | Validation de V0.9.0.0 et plan de V0.9.1.0 | V0.9.0.0 validée avec ses actions de clôture reportées ; V0.9.1.0 (déconnexion, rubrique fusionnée, icône) : plan et décisions E1 à E7 validés |
 | 2026-12-18 | Réalisation de V0.9.0.0 (phases B à I) | Production provisionnée (France South indisponible : sauvegardes en North Europe), Easy Auth fédéré sans secret, déploiement, défaut de recette des créations (anti-CSRF d'Easy Auth) corrigé, domaine `monptisejour.fr`, synchronisation des réglages de la plateforme, démarrage accéléré, recette réussie, remise à vide ; décisions C1 à C3 ; verrou, `az logout` et suppression du secret reportés ; lot suivant demandé par le propriétaire |
 | 2026-12-18 | Plan de V0.9.0.0 et phase A | Nomenclature et décisions D1 à D9 validées ; secret exposé supprimé par le propriétaire ; version 0.9.0.0, scripts de déploiement et de tests de fumée, documentation. Aucune action Azure. Phase B (lecture seule) sur autorisation |
 
