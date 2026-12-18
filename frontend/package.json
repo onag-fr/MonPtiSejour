@@ -12,7 +12,8 @@
     "test:browser": "vite build && vite build --mode demo --outDir dist-demo && node scripts/test-browser.mjs && node scripts/test-browser-server.mjs",
     "styles:capture": "vite build --mode demo --outDir dist-demo && node scripts/style-snapshot.mjs capture",
     "styles:compare": "node scripts/style-snapshot.mjs compare",
-    "perf": "vite build && node scripts/perf.mjs"
+    "perf": "vite build && node scripts/perf.mjs",
+    "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@monptisejour/shared": "*",

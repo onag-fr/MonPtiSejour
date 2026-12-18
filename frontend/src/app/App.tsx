@@ -32,6 +32,7 @@ import { type Booking, canSave, startOf } from '@monptisejour/shared/domain';
 import { newId } from '@monptisejour/shared/ids';
 import { SettingsContext } from './SettingsContext';
 import { legacyRubrics, paths, sectionOf, sectionPaths, type Section } from './paths';
+import { faviconFor } from './favicon';
 import { useAppData } from '../hooks/useAppData';
 import { useClock } from '../hooks/useClock';
 import { DEMO_CLOCK, DEMO_MODE } from './mode';
@@ -176,8 +177,11 @@ export function App({
       icon.rel = 'icon';
       document.head.append(icon);
     }
-    if (config.logo) icon.href = config.logo;
-    else icon.remove();
+    // Logo personnalisé, sinon icône du produit (V0.9.1.0) : plus jamais d’onglet sans icône.
+    const { href, type } = faviconFor(config.logo);
+    icon.href = href;
+    if (type) icon.type = type;
+    else icon.removeAttribute('type');
   }, [config]);
   useEffect(() => {
     // Corps entre accolades : scrollTo renvoie une Promise dans les navigateurs récents, que

@@ -818,11 +818,30 @@ try {
       ),
     'après rechargement : nom et logo lus sur le serveur',
   );
+  check(
+    (await evaluate(`document.querySelector('link[rel=icon]')?.href ?? ''`)).startsWith(
+      'data:image/png;base64,',
+    ),
+    'icône de l’onglet : logo personnalisé (V0.9.1.0)',
+  );
   await goto(base + '/settings/appearance');
   await pageButton('Rétablir le logo par défaut');
   await pageButton('Enregistrer');
   remote = await serverSettings();
   check(remote.settings.logoContentType === null, 'logo retiré sur le serveur');
+  // Icône du produit (V0.9.1.0, décision E6) : de retour sans logo, fichiers servis en images.
+  await goto(base + '/');
+  const icons = await evaluate(
+    `Promise.all(['/favicon.svg', '/favicon.ico', '/apple-touch-icon.png'].map((p) => fetch(p).then((r) => r.status + ' ' + r.headers.get('content-type'))))`,
+  );
+  check(
+    (await evaluate(`document.querySelector('link[rel=icon]')?.getAttribute('href')`)) ===
+      '/favicon.svg' &&
+      icons[0] === '200 image/svg+xml' &&
+      /^200 image\/(x-icon|vnd\.microsoft\.icon)/.test(icons[1]) &&
+      icons[2] === '200 image/png',
+    `icône du produit sans logo, fichiers servis en images : ${icons.join(' ; ')}`,
+  );
 
   // Tarification : une seule requête (enregistrement atomique).
   await goto(base + '/settings/pricing');
