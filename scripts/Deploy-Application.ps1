@@ -11,8 +11,13 @@
     - session Azure CLI ouverte sur l'abonnement et le locataire attendus ;
     - paquet présent, manifeste lisible, construit depuis un commit (gitDirty refusé) ;
     - Web App présente, HTTPS uniquement, Easy Auth actif (jamais de code exposé sans Easy Auth) ;
+    - plateforme alignée sur PUBLIC_ORIGIN et ALLOWED_USER_OBJECT_IDS (Sync-PlatformSettings.ps1
+      -Check : origines CORS, redirections et identités d'Easy Auth) ;
     - confirmation : saisie du nom de la Web App, ou -Confirmed après autorisation explicite
       du propriétaire.
+  Déploiement sans le suivi de démarrage d'Azure CLI (--track-status false) : au premier
+  déploiement, ce suivi a signalé un échec alors que le site démarrait (constat de V0.9.0.0) ;
+  Test-Deployment.ps1, qui attend que la santé réponde, fait foi.
   Après le déploiement : ligne ajoutée à artifacts/deployments.log (sans secret), puis
   Test-Deployment.ps1 sur l'adresse de la Web App.
 
@@ -87,6 +92,9 @@ if ($auth.properties.globalValidation.unauthenticatedClientAction -ne 'AllowAnon
   throw "$AppName : Easy Auth doit être en mode « anonyme autorisé » (ADR-007)."
 }
 Write-Output "Cible : $AppName ($($site.host)), état $($site.state), Easy Auth actif"
+& (Join-Path $PSScriptRoot 'Sync-PlatformSettings.ps1') -SubscriptionId $SubscriptionId -TenantId $TenantId `
+  -ResourceGroup $ResourceGroup -AppName $AppName -Check
+if ($LASTEXITCODE -ne 0) { throw 'Plateforme non alignée : lancer Sync-PlatformSettings.ps1 avant de déployer.' }
 
 # 4. Confirmation.
 if (-not $Confirmed) {
@@ -96,7 +104,7 @@ if (-not $Confirmed) {
 
 # 5. Déploiement (Entra ID, sans authentification de base) et journal local.
 Invoke-Az @('webapp', 'deploy', '--resource-group', $ResourceGroup, '--name', $AppName,
-  '--src-path', $PackagePath, '--type', 'zip', '--output', 'none') | Out-Null
+  '--src-path', $PackagePath, '--type', 'zip', '--track-status', 'false', '--output', 'none') | Out-Null
 $logLine = '{0}	{1}	{2}	{3}	{4}' -f (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'),
   $AppName, $manifest.version, $manifest.gitCommit, (Split-Path -Leaf $PackagePath)
 New-Item -ItemType Directory -Force (Join-Path $root 'artifacts') | Out-Null
