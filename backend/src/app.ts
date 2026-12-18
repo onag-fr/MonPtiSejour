@@ -112,9 +112,11 @@ export function createApp({
   api.use((req, res, next) =>
     RAW_BACKUP_PATHS.includes(req.path) ? next() : json(req, res, next),
   );
+  // Déconnexion proposée seulement derrière Easy Auth (V0.9.1.0, décision E4).
+  const signOut = config.authMode === 'easyauth';
   api.get('/me', (_req, res) => {
     const user = res.locals.user as User;
-    const body: Me = { objectId: user.objectId, name: user.name };
+    const body: Me = { objectId: user.objectId, name: user.name, signOut };
     res.json(body);
   });
   if (persistence)
@@ -125,6 +127,7 @@ export function createApp({
           planning: persistence.planning,
           assets: persistence.assets,
           productVersion: manifest.version,
+          signOut,
           now,
         }),
         persistence,

@@ -53,6 +53,8 @@ export type ConfigurationServiceOptions = {
   configuration: ConfigurationRepository;
   planning: PlanningRepository;
   productVersion: string;
+  /** Déconnexion possible (session Easy Auth, V0.9.1.0) ; faux par défaut. */
+  signOut?: boolean;
   /** Conteneur du logo (V0.3.5.0) ; absent : opérations sur le logo indisponibles. */
   assets?: BlobStore;
   now?: () => Date;
@@ -96,7 +98,7 @@ export class ConfigurationService {
       settings: publicSettings(s.settings),
       platforms: notDeleted(s.platforms).map(toPlatformConfig),
       options: notDeleted(s.options).map(toOption),
-      user: { objectId: user.objectId, name: user.name },
+      user: { objectId: user.objectId, name: user.name, signOut: !!this.o.signOut },
       product: { version: this.o.productVersion },
       propertyClock: { ...wallClock(this.now()), timeZone: PROPERTY_TIME_ZONE },
       maintenance: !!s.system.maintenance,

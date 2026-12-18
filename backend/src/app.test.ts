@@ -105,14 +105,23 @@ describe('identité et autorisation (AB10)', () => {
     const { app } = setup();
     const res = await request(app).get('/api/v1/me').set(asOwner);
     expect(res.status).toBe(200);
-    expect(MeSchema.parse(res.body)).toEqual({ objectId: OWNER, name: 'Propriétaire' });
+    // Déconnexion proposée derrière Easy Auth (V0.9.1.0, décision E4).
+    expect(MeSchema.parse(res.body)).toEqual({
+      objectId: OWNER,
+      name: 'Propriétaire',
+      signOut: true,
+    });
     expect(res.headers['cache-control']).toBe('no-store');
   });
 
   it('identifiant en majuscules accepté ; nom absent remplacé par l’identifiant', async () => {
     const { app } = setup();
     const res = await request(app).get('/api/v1/me').set(PRINCIPAL_ID_HEADER, OWNER.toUpperCase());
-    expect(res.body).toEqual({ objectId: OWNER.toUpperCase(), name: OWNER.toUpperCase() });
+    expect(res.body).toEqual({
+      objectId: OWNER.toUpperCase(),
+      name: OWNER.toUpperCase(),
+      signOut: true,
+    });
   });
 
   it('403 pour une identité non autorisée, tracé sans autre donnée', async () => {
@@ -141,6 +150,8 @@ describe('identité et autorisation (AB10)', () => {
     const res = await request(app).get('/api/v1/me').set(PRINCIPAL_ID_HEADER, STRANGER);
     expect(res.status).toBe(200);
     expect(res.body.name).toBe('Utilisateur local');
+    // Aucune déconnexion possible avec l'identité simulée (V0.9.1.0, décision E4).
+    expect(res.body.signOut).toBe(false);
   });
 });
 

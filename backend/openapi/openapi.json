@@ -3182,11 +3182,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "signOut": {
+            "type": "boolean"
           }
         },
         "required": [
           "objectId",
-          "name"
+          "name",
+          "signOut"
         ],
         "additionalProperties": false
       },
@@ -3497,11 +3501,15 @@
               },
               "name": {
                 "type": "string"
+              },
+              "signOut": {
+                "type": "boolean"
               }
             },
             "required": [
               "objectId",
-              "name"
+              "name",
+              "signOut"
             ],
             "additionalProperties": false
           },

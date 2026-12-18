@@ -54,6 +54,8 @@ describe('service de la configuration : concurrence et défaillances', () => {
     const user = { objectId: 'o', name: 'n' };
     const { service } = await setup({ version: async () => 7 });
     expect((await service.bootstrap(user)).planningVersion).toBe(7);
+    // Option absente : aucune déconnexion proposée (V0.9.1.0, décision E4).
+    expect((await service.bootstrap(user)).user).toEqual({ ...user, signOut: false });
     const missing = await setup({
       version: async () => {
         throw new NotInitializedError();

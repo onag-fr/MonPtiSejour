@@ -89,7 +89,7 @@ describe('bootstrap et paramètres', () => {
     expect(body.platforms.map((p) => p.id)).toEqual(['Airbnb', 'Booking', 'Direct']);
     expect(body.platforms[0]).toEqual({ ...defaults.platforms[0] });
     expect(body.options).toEqual([]);
-    expect(body.user).toEqual({ objectId: OWNER, name: 'Propriétaire' });
+    expect(body.user).toEqual({ objectId: OWNER, name: 'Propriétaire', signOut: true });
     expect(body.product.version).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
     expect(body.propertyClock.timeZone).toBe('Europe/Paris');
     expect(body.propertyClock.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);

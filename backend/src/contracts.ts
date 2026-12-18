@@ -33,8 +33,11 @@ export const ProblemSchema = z.object({
 /** Santé publique minimale (AB12) : `unavailable` (503) tant que le stockage n'est pas prêt. */
 export const HealthSchema = z.object({ status: z.enum(['ok', 'unavailable']) });
 
-/** Utilisateur courant : identifiant d'objet Entra ID et nom affiché. */
-export const MeSchema = z.object({ objectId: z.string(), name: z.string() });
+/**
+ * Utilisateur courant : identifiant d'objet Entra ID et nom affiché ; `signOut` (V0.9.1.0,
+ * décision E4) : déconnexion possible, c'est-à-dire session Easy Auth (faux avec l'identité simulée).
+ */
+export const MeSchema = z.object({ objectId: z.string(), name: z.string(), signOut: z.boolean() });
 
 export type Problem = z.infer<typeof ProblemSchema>;
 export type Health = z.infer<typeof HealthSchema>;
