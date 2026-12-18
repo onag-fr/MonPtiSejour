@@ -268,7 +268,8 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Identité de données renommée `mps-fc-id-app-001` (au lieu de `mps-fc-id-st-001`) par le propriétaire avant sa création (2026-12-18) : UAMI attachée à l'App Service.
 - [x] Identité d'authentification renommée `mps-fc-id-auth-001` par le propriétaire avant sa création (région ajoutée).
 - [x] Phase D (autorisée et réalisée le 2026-12-18) : UAMI `mps-fc-id-app-001` (Storage Table Data Contributor et Storage Blob Data Contributor sur `mpsfcstapp001`, Storage Blob Data Contributor sur `mpsnestappbackup001`) et `mps-fc-id-auth-001` (aucun rôle) ; rôles relus. Identifiants client lus sur Azure (`az identity show`), non versionnés.
-- [ ] Phases E et F : supervision, App Service sans code (chaque phase autorisée).
+- [x] Phase E (autorisée et réalisée le 2026-12-18) : `mps-fc-law-001` (30 jours) ; `mps-fc-appins-001` basé sur l'espace, authentification locale désactivée (ingestion par Entra seulement), plafond 0,1 Go par jour, échantillonnage à 100 % ; Monitoring Metrics Publisher pour `mps-fc-id-app-001` ; groupe d'actions `mps-fc-ag-001` (un destinataire, schéma commun). Paramètre de diagnostic et alertes déplacés en phase F (ils visent l'App Service). Règle « Failure Anomalies » non créée automatiquement cette fois.
+- [ ] Phase F : App Service sans code, paramètre de diagnostic, alertes (autorisation).
 - [ ] Phase G : Entra et Easy Auth avec le propriétaire, avant le premier déploiement du code.
 - [ ] Phase H : déploiement et recette sur Azure sans donnée réelle ; remise à vide (D9).
 - [ ] Phase I : clôture (inventaire, preuves d'AUD-06, `az logout`, suppression du secret), recette et validation du propriétaire.
