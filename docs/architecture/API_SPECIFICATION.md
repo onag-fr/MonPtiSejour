@@ -15,7 +15,7 @@ Mise à jour : 15 décembre 2026 (V0.3.3.0 : points d'accès de la configuration
 | Méthodes | Chemin | Remarques |
 |---|---|---|
 | GET | `/health` | Public, exclu d'Easy Auth ; renvoie uniquement `{ "status": "ok" }`, ou 503 `{ "status": "unavailable" }` tant que le stockage n'est pas initialisé, sans détail (AB12) |
-| GET | `/me` | Utilisateur courant (nom affiché, identifiant d'objet) |
+| GET | `/me` | Utilisateur courant (nom affiché, identifiant d'objet ; `signOut` depuis V0.9.1.0 : déconnexion possible, vrai derrière Easy Auth, faux avec l'identité simulée ; même champ dans `user` de `/bootstrap`) |
 | PUT | `/demo/clock` | Démonstration uniquement (V0.4.6.1) : `{ date, time }` (heure de l'hébergement) déplace l'heure simulée du serveur ; présent seulement si le serveur a démarré avec `SIMULATED_NOW` (refusée en production), 404 sinon ; sans version, opération tracée |
 | GET | `/bootstrap` | Démarrage du frontend : configuration complète sans réservations, version de la configuration, utilisateur, version du produit, date et heure de l'hébergement (ADR-041) ; depuis V0.4.3.0, compteur du planning `planningVersion` |
 | GET, PUT | `/settings` | Entité `SETTINGS` (AB03). GET : tous les paramètres ; PUT : paramètres généraux seulement (nom du produit et de l'hébergement, capacités, durée minimale, horaires, temps de préparation, couleurs), les champs de tarification passant par `/settings/pricing` |

@@ -572,3 +572,14 @@ Contrôles automatiques préalables : `npm run quality` (632 tests), `npm run te
 4. Dans un second onglet de démonstration, revenir sur l'onglet (cliquer dans la page) : il affiche la même heure.
 5. « Réinitialiser » revient au 3 décembre 2026 à 18 h 30. Arrêter (Ctrl+C) : au prochain `npm run dev:demo`, l'heure repart du 3 décembre.
 6. `npm run dev` (hors démonstration) : aucun réglage d'heure sur l'Accueil.
+
+## V0.9.1.0 — Déconnexion, « Apparence et identité », icône
+
+Contrôles automatiques préalables : `npm run quality` (638 tests), `npm run test:browser` (56/56 sur la démonstration et le mode normal ; 70/70 en mode serveur, dont la déconnexion derrière Easy Auth simulé, la rubrique fusionnée et l'icône), comparaison des styles (voir ROADMAP.md).
+
+Recette sur Azure, après le déploiement (`https://monptisejour.fr`) :
+1. **Icône** : l'onglet affiche la maison verte dès le chargement de la page de connexion de l'application ; sur smartphone, « Ajouter à l'écran d'accueil » affiche la même icône, carrée et pleine.
+2. **Logo** : dans « Apparence et identité », choisir un logo et enregistrer : l'onglet l'affiche ; « Rétablir le logo par défaut » puis enregistrer : la maison verte revient.
+3. **Rubrique fusionnée** : Paramètres compte sept rubriques ; « Apparence et identité » réunit le nom de l'application, le nom de l'hébergement, le logo, les thèmes, les couleurs et l'aperçu ; un seul « Enregistrer ». L'ancienne adresse `/settings/branding` ouvre cette rubrique.
+4. **Déconnexion** : « Se déconnecter » à droite de l'en-tête (icône seule sur smartphone). Avec une saisie non enregistrée, une confirmation s'affiche ; « Annuler » laisse sur la page. Sans saisie : page de déconnexion de Microsoft ; en revenant sur l'application, la connexion redemande le compte, le mot de passe et la MFA.
+5. En développement (`npm run dev`) et en démonstration : aucun bouton « Se déconnecter ».
