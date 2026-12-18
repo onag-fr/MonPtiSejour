@@ -585,6 +585,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Décision** : `Build-Package.ps1`, `Deploy-Application.ps1`, `Test-Deployment.ps1`.
 - **Justification** : compatibilité Windows PowerShell exigée par AGENTS.md.
 - **Conséquences** : scripts créés en 0.9.x (squelette au POC).
+- **V0.9.0.0 (complément du 18 décembre 2026, décision du propriétaire)** : `Sync-PlatformSettings.ps1` aligne les réglages de la plateforme (origines CORS, redirections et identités d'Easy Auth) sur `PUBLIC_ORIGIN` et `ALLOWED_USER_OBJECT_IDS` (écarts affichés, confirmation, relecture ; `-Check` sans modification) ; `Deploy-Application.ps1` l'appelle en `-Check` avant tout envoi et ne suit plus le démarrage par Azure CLI (`--track-status false`, faux négatif constaté au premier déploiement). Limite : l'application d'un écart n'a pas été exercée (plateforme déjà alignée).
 - **V0.9.0.0** : `Deploy-Application.ps1` (session, abonnement et locataire attendus, paquet sans `gitDirty`, HTTPS uniquement et Easy Auth en « anonyme autorisé » vérifiés avant tout envoi, confirmation, journal local `artifacts/deployments.log`, tests de fumée) et `Test-Deployment.ps1` (requêtes anonymes : santé, en-têtes, HTTPS, 401, en-têtes forgés, redirection des pages, Easy Auth ; option `-Local` pour vérifier le script contre le serveur local). Compatibles Windows PowerShell 5.1 et PowerShell 7.
 - **À vérifier** : —
 

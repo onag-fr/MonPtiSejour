@@ -47,6 +47,8 @@ Nomenclature définie par le propriétaire le 18 décembre 2026 ; ressources cr�
 
 ## Adresse publique ou domaine personnalisé
 
+Depuis le 18 décembre 2026, `PUBLIC_ORIGIN` et `ALLOWED_USER_OBJECT_IDS` sont la source unique : après leur modification, `scripts/Sync-PlatformSettings.ps1 -SubscriptionId <abonnement> -TenantId <locataire>` affiche les écarts et aligne les origines CORS, les redirections autorisées et les identités d'Easy Auth (`-Check` : vérification seule, faite aussi par `Deploy-Application.ps1`). Seule l'adresse de redirection Entra reste à ajouter à la main.
+
 Toute adresse par laquelle les propriétaires ouvrent l'application (adresse `azurewebsites.net`, domaine personnalisé avec son certificat TLS) doit figurer à quatre endroits, sinon la connexion ou les écritures échouent : `PUBLIC_ORIGIN` (paramètres de l'application, contrôle anti-CSRF du backend, plusieurs adresses séparées par des virgules) ; origines CORS d'App Service ; « Allowed external redirect URLs » d'Easy Auth (`login.allowedExternalRedirectUrls`, sans quoi Easy Auth refuse toute création par un 403 vide, ADR-007) ; adresse de redirection `https://<adresse>/.auth/login/aad/callback` de `mps-id-sso-001` (Entra, par le propriétaire). Valeurs actuelles (18 décembre 2026) : `https://mps-fc-app-001.azurewebsites.net` et `https://monptisejour.fr` (certificat TLS lié en SNI par le propriétaire ; `www.monptisejour.fr` pointe vers l'application sans y être rattaché).
 
 ## Ajout ou remplacement d'un propriétaire
