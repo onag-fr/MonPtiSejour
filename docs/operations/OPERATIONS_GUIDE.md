@@ -62,3 +62,5 @@ Trois endroits, dans cet ordre : affectation à l'application d'entreprise `mps-
 3. Sauvegarde manuelle vérifiée dans l'application (sauf premier déploiement).
 4. `scripts/Deploy-Application.ps1 -SubscriptionId <abonnement> -TenantId <locataire>` : contrôles, confirmation, déploiement, tests de fumée (`scripts/Test-Deployment.ps1`).
 5. `az logout`, puis suppression du secret dans Entra.
+
+Précautions (V0.9.0.0) : ne pas déployer juste après un changement des paramètres de l'application (Kudu redémarre et peut répondre 502) ; l'application s'exécute depuis le paquet (`WEBSITE_RUN_FROM_PACKAGE=1`, démarrage `node server/server.js`) ; le démarrage complet prend environ deux minutes sur B1 : relancer `Test-Deployment.ps1` une fois « Site started » visible dans `AppServicePlatformLogs`, les tests lancés par le script pouvant encore toucher l'instance précédente.

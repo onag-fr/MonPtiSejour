@@ -71,7 +71,8 @@ Configuration technique dans les App Settings :
 - `ALLOWED_USER_OBJECT_IDS` ;
 - `APPLICATIONINSIGHTS_CONNECTION_STRING` et, depuis V0.3.6.0, `APPLICATIONINSIGHTS_AUTHENTICATION=entra` (ingestion par l'identité managée `AZURE_CLIENT_ID`) ;
 - planification des sauvegardes fixée dans le code (3 h, Europe/Paris, D7) : les réglages `BACKUP_ENABLED`, `BACKUP_SCHEDULE` et `BACKUP_TIMEZONE` envisagés n'ont pas été retenus ;
-- `LOG_LEVEL`.
+- `LOG_LEVEL` ;
+- plateforme (V0.9.0.0) : `WEBSITE_RUN_FROM_PACKAGE=1` (exécution depuis le paquet ZIP monté en lecture seule, le backend n'écrivant rien sur le disque), commande de démarrage `node server/server.js`, `SCM_DO_BUILD_DURING_DEPLOYMENT=false`.
 
 Les paramètres métier sont dans la table Configuration.
 
