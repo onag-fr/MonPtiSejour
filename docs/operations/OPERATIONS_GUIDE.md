@@ -40,10 +40,10 @@ Nomenclature définie par le propriétaire le 18 décembre 2026 ; ressources cr�
 | Espace Log Analytics | `mps-fc-law-001` | France Central | V0.9.0.0 (phase E) | Rétention 30 jours |
 | Application Insights | `mps-fc-appins-001` | France Central | V0.9.0.0 (phase E) | Basé sur l'espace ; authentification locale désactivée ; plafond 0,1 Go par jour |
 | Groupe d'actions | `mps-fc-ag-001` (nom court `mps-alertes`) | Global | V0.9.0.0 (phase E) | Un destinataire, par e-mail |
-| Règles d'alerte | `mps-fc-alert-<objet>-001` | — | V0.9.0.0 | MONITORING.md |
-| Paramètre de diagnostic | `mps-fc-diag-app-001` | — | V0.9.0.0 | `AppServiceConsoleLogs` vers `mps-fc-law-001` |
-| Plan App Service | `mps-fc-asp-001` | France Central | V0.9.0.0 | Linux B1 |
-| Web App | `mps-fc-app-001` | France Central | V0.9.0.0 | Node 24 LTS, `https://mps-fc-app-001.azurewebsites.net` |
+| Règles d'alerte | `mps-fc-alert-<objet>-001` | — | V0.9.0.0 (phase F) | availability (désactivée jusqu'en phase H), http5xx, cpu, memory, backup-failed, restore-failed, backup-missing (désactivée jusqu'en phase H) ; plafond d'ingestion en attente (MONITORING.md) |
+| Paramètre de diagnostic | `mps-fc-diag-app-001` | — | V0.9.0.0 (phase F) | `AppServiceConsoleLogs` vers `mps-fc-law-001` |
+| Plan App Service | `mps-fc-asp-001` | France Central | V0.9.0.0 (phase F) | Linux B1 |
+| Web App | `mps-fc-app-001` | France Central | V0.9.0.0 (phase F) | Node 24 LTS, `https://mps-fc-app-001.azurewebsites.net` |
 
 ## Déploiement d'une version
 
