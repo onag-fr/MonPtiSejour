@@ -13,7 +13,7 @@ Mise à jour : 18 décembre 2026 (V0.9.0.0). **Nomenclature des ressources défi
   - conteneur privé `assets` ;
   - accès limité au sous-réseau, HTTPS uniquement, TLS 1.2 ;
   - accès anonyme et clés partagées désactivés.
-- **Stockage de sauvegarde (France South, repli North Europe si France South est indisponible sur l'abonnement de production, ADR-009)** : compte GPv2 Standard LRS, niveau Hot, mêmes protections réseau ; suppression réversible, versionnement, verrou `CanNotDelete`, cycle de vie (BACKUP_RESTORE.md).
+- **Stockage de sauvegarde (North Europe : France South indisponible sur l'abonnement de production, ADR-009)** : compte GPv2 Standard LRS, niveau Hot, mêmes protections réseau ; suppression réversible, versionnement, verrou `CanNotDelete`, cycle de vie (BACKUP_RESTORE.md).
 - **Identités** : UAMI d'authentification (fédération Easy Auth, sans rôle Azure) et UAMI du backend, unique pour les deux comptes (Storage Table Data Contributor et Storage Blob Data Contributor sur le compte métier ; Storage Blob Data Contributor sur le compte de sauvegarde, décision D4 de V0.9.0.0 ; Monitoring Metrics Publisher sur Application Insights pour l'ingestion par Entra). Le runtime n'a jamais le rôle Contributor de gestion.
 - **Entra ID** :
   - Easy Auth en mode « anonyme autorisé », `/api/v1/health` exclu ; le backend refuse les requêtes sans identité (401) et redirige les pages HTML vers la connexion (ADR-007, ADR-065) ; Easy Auth configuré avant le premier déploiement du code ;
@@ -40,7 +40,7 @@ Résultats (14 décembre 2026) : `docs/analysis/POC_0.3.2.x.md`. Confirmés : No
 Ces points ouverts sont **bloquants pour la mise en production**. État au 18 décembre 2026 (V0.9.0.0) entre parenthèses.
 
 - Valider la plage d'adresses, les noms, les portées RBAC et les permissions d'initialisation (plage, noms et rôles décidés ; tables et conteneurs créés par Azure Resource Manager au provisionnement, l'initialisation de l'application restant idempotente).
-- Disponibilité de France South et quotas App Service sur l'abonnement de production (vérifiés en phase B).
+- Disponibilité de France South et quotas App Service sur l'abonnement de production (France South indisponible, North Europe retenue ; B1 proposé en France Central, quota confirmé à la création).
 - Compte de service de déploiement (décidé : principal de service à secret temporaire, ADR-052 ; rôles effectifs vérifiés en phase B).
 - Refus d'un utilisateur non affecté et MFA sur le locataire des propriétaires.
 - Vérifier les coûts régionaux, les licences Entra, les alertes et les limites de rétention et de plafond.

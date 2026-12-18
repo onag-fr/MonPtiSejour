@@ -30,13 +30,13 @@ Nomenclature définie par le propriétaire le 18 décembre 2026 ; ressources cr�
 | Groupe de ressources | `mps-fc-main-rg-001` | France Central | Propriétaire | Budget créé par le propriétaire |
 | Inscription d'application et application d'entreprise (SSO) | `mps-id-sso-001` | — | Propriétaire | Fédérée avec `mps-id-auth-001`, affectation obligatoire des deux propriétaires, MFA (phase G) |
 | Principal de service de déploiement | `mps-id-deploy-001` | — | Propriétaire | Secret temporaire, jamais versionné (ADR-052) |
-| UAMI d'authentification | `mps-id-auth-001` | — | Propriétaire | Sans rôle Azure |
+| UAMI d'authentification | `mps-id-auth-001` | France Central | V0.9.0.0 (phase D) | Sans rôle Azure |
 | UAMI de données | `mps-fc-id-st-001` | France Central | V0.9.0.0 | Deux comptes de stockage et télémétrie (ADR-014) |
-| VNet | `mps-fc-vnet-001` | France Central | V0.9.0.0 | 10.100.0.0/24 |
-| Sous-réseau d'intégration | `mps-fc-snet-app-001` | France Central | V0.9.0.0 | 10.100.0.0/28, délégation `Microsoft.Web/serverFarms`, `Microsoft.Storage.Global` |
-| Compte de stockage métier | `mpsfcstapp001` | France Central | V0.9.0.0 | Tables `Configuration`, `Planning` ; conteneur `assets` |
-| Compte de stockage de sauvegarde | `mpsfsstappbackup001` | France South | V0.9.0.0 | Conteneur `backups` ; suppression réversible, versionnement, cycle de vie |
-| Verrou du compte de sauvegarde | `CanNotDelete` | — | Propriétaire (sauf droit du principal) | Décision D5 |
+| VNet | `mps-fc-vnet-001` | France Central | V0.9.0.0 (phase C) | 10.100.0.0/24 |
+| Sous-réseau d'intégration | `mps-fc-snet-app-001` | France Central | V0.9.0.0 (phase C) | 10.100.0.0/28, délégation `Microsoft.Web/serverFarms`, `Microsoft.Storage.Global` |
+| Compte de stockage métier | `mpsfcstapp001` | France Central | V0.9.0.0 (phase C) | Tables `Configuration`, `Planning` ; conteneur `assets` ; deux comptes : Standard LRS, HTTPS, TLS 1.2, sans accès anonyme ni clé partagée, réseau refusé sauf le sous-réseau, sans contournement |
+| Compte de stockage de sauvegarde | `mpsnestappbackup001` | North Europe | V0.9.0.0 (phase C) | Repli d'ADR-009 (France South indisponible) ; conteneur `backups` ; suppression réversible 30 jours (blobs et conteneurs), versionnement ; cycle de vie : `daily/` 30 jours, `monthly/` 365 jours, `manual/`, `pre-restore/` et `import/` 90 jours, anciennes versions 30 jours |
+| Verrou du compte de sauvegarde | `CanNotDelete` | — | Propriétaire | Décision D5 (le principal de service n'en a pas le droit) |
 | Espace Log Analytics | `mps-fc-law-001` | France Central | V0.9.0.0 | Rétention 30 jours |
 | Application Insights | `mps-fc-appins-001` | France Central | V0.9.0.0 | Plafond d'ingestion 0,1 Go par jour |
 | Groupe d'actions | `mps-fc-ag-001` (nom court `mps-alertes`) | Global | V0.9.0.0 | Un destinataire, par e-mail |

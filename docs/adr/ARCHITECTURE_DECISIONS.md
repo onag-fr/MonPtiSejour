@@ -165,8 +165,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : dépend d'ADR-008 ; revue uniquement si une contrainte technique ou une restriction de souscription empêche le déploiement en France South.
 - **POC** : France South n'accepte pas de comptes de stockage dans l'abonnement de bac à sable, West Europe non plus (« not accepting new customers ») ; North Europe utilisée, accès inter-régions confirmé.
 - **Amendement (décision du propriétaire du 15 décembre 2026)** : France South reste la cible ; sa disponibilité est vérifiée sur l'abonnement de production avant 0.9.x ; à défaut, région de repli North Europe (validée techniquement au POC).
-- **V0.9.0.0 (18 décembre 2026)** : France South confirmée par le propriétaire pour le compte `mpsfsstappbackup001` ; disponibilité vérifiée en lecture seule avant toute création (phase B) ; en cas de refus, arrêt et décision soumise au propriétaire.
-- **À vérifier** : disponibilité de France South sur l'abonnement de production (phase B de V0.9.0.0).
+- **V0.9.0.0 (18 décembre 2026)** : France South indisponible pour les comptes de stockage sur l'abonnement de production (validation Azure Resource Manager sans création : `LocationNotAvailableForResourceType`, région à accès restreint) ; repli **North Europe** retenu par le propriétaire, compte `mpsnestappbackup001` créé en phase C (accès par `Microsoft.Storage.Global` depuis le sous-réseau de France Central).
+- **À vérifier** : —
 
 ### ADR-010 — Pas d'infrastructure as code · Validée
 - **Contexte** : infrastructure réduite et stable.
@@ -575,7 +575,8 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Conséquences** : script `Deploy-Application.ps1`.
 - **POC (14 décembre 2026)** : déploiement Entra sans authentification de base confirmé (avec le compte du propriétaire dans le bac à sable).
 - **V0.9.0.0 (décisions du propriétaire du 18 décembre 2026)** : principal de service `mps-id-deploy-001`, créé par le propriétaire, avec ses rôles limités au groupe de ressources `mps-fc-main-rg-001` ; il provisionne les ressources et déploie le code (le propriétaire crée en amont le groupe de ressources, les inscriptions d'application et l'UAMI d'authentification, et configure Entra). Authentification par **secret client temporaire** : la fédération d'identité de charge de travail suppose un émetteur de jetons (pipeline ou ressource Azure) exclu par ADR-010 et par l'absence d'environnement Azure permanent. Le secret est créé par le propriétaire avec une durée courte, jamais communiqué ni versionné : le propriétaire ouvre lui-même la session Azure CLI (`az login --service-principal`) ; à la fin de chaque intervention, `az logout` et suppression du secret. Un premier secret, exposé dans une conversation, a été supprimé par le propriétaire le 18 décembre 2026 avant tout usage.
-- **À vérifier** : rôles effectifs du principal de service (phase B de V0.9.0.0) ; droit de poser un verrou (`Microsoft.Authorization/locks/write`), à défaut verrou posé par le propriétaire (décision D5).
+- **Phase B de V0.9.0.0** : rôles effectifs Contributor et Role Based Access Control Administrator, limités au groupe de ressources ; attribution RBAC sans condition (le principal peut attribuer tout rôle dans le groupe, risque limité par la durée de vie du secret) ; aucun droit de verrou (`Microsoft.Authorization/*/Write` exclu de Contributor) : verrou posé par le propriétaire (D5).
+- **À vérifier** : —
 
 ### ADR-053 — Scripts PowerShell · Validée
 - **Contexte** : poste Windows.
