@@ -45,6 +45,10 @@ Nomenclature définie par le propriétaire le 18 décembre 2026 ; ressources cr�
 | Plan App Service | `mps-fc-asp-001` | France Central | V0.9.0.0 (phase F) | Linux B1 |
 | Web App | `mps-fc-app-001` | France Central | V0.9.0.0 (phase F) | Node 24 LTS, `https://mps-fc-app-001.azurewebsites.net` |
 
+## Ajout ou remplacement d'un propriétaire
+
+Trois endroits, dans cet ordre : affectation à l'application d'entreprise `mps-id-sso-001` (Entra) ; identité ajoutée à la politique d'autorisation d'Easy Auth (`authsettingsV2`, `defaultAuthorizationPolicy.allowedPrincipals.identities`) ; Object ID ajouté à `ALLOWED_USER_OBJECT_IDS` (paramètres de l'application, redémarrage). Retrait : dans l'ordre inverse. Deux identités au plus prévues (mono-locataire, deux propriétaires).
+
 ## Déploiement d'une version
 
 1. Le propriétaire crée un secret de courte durée pour `mps-id-deploy-001` et ouvre lui-même la session : `az login --service-principal -u <client> -p <secret> --tenant <locataire>` (le secret n'est communiqué à personne).
