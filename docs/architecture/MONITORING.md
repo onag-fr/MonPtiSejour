@@ -15,7 +15,7 @@ Mise à jour : 17 décembre 2026 (V0.3.6.0 : événements des sauvegardes, de la
 ## Échantillonnage et plafond
 
 - Les événements de traçabilité et les événements critiques (échec de sauvegarde, restauration, maintenance) ne sont pas échantillonnés. Vu le volume attendu (deux utilisateurs), l'échantillonnage peut être désactivé entièrement.
-- Plafond quotidien d'ingestion : 0,1 Go par jour (décision D8 de V0.9.0.0). Une fois atteint, Application Insights cesse d'ingérer pour la journée, y compris les événements de traçabilité. Une alerte signale le dépassement ; le niveau du plafond est à confirmer selon les coûts réels (revue à J+30).
+- Plafond quotidien d'ingestion : 0,1 Go par jour (décision D8 de V0.9.0.0). Aucun signal fiable n'indiquant que le plafond d'Application Insights est atteint, l'alerte est préventive (décision du propriétaire du 18 décembre 2026) : `mps-fc-alert-ingestion-001`, données d'Application Insights (tables `App*` de `Usage`) au-delà de 90 Mo sur 24 h, évaluée toutes les heures. Une fois atteint, Application Insights cesse d'ingérer pour la journée, y compris les événements de traçabilité. Une alerte signale le dépassement ; le niveau du plafond est à confirmer selon les coûts réels (revue à J+30).
 
 ## Santé
 
