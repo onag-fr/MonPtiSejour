@@ -39,7 +39,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.4.6.0 | Tests et suppression du LocalStorage métier | 06 | Validée le 2026-12-17 |
 | 0.4.6.1 | Heure de démonstration réglable | — | Validée le 2026-12-17 |
 | 0.9.0.0 | Production Readiness (préparation de la production) | 06 (preuves ; reste ouvert) | Validée le 2026-12-18 (verrou, `az logout` et suppression du secret reportés) |
-| 0.9.1.0 | Déconnexion, rubrique « Apparence et identité », icône par défaut | — | En cours |
+| 0.9.1.0 | Déconnexion, rubrique « Apparence et identité », icône par défaut | — | Validée le 2026-12-18 |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
@@ -260,7 +260,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : V0.9.1.0 — Déconnexion, rubrique fusionnée, icône par défaut
+## Lot terminé : V0.9.1.0 — Déconnexion, rubrique fusionnée, icône par défaut
 - [x] Plan et décisions validés par le propriétaire le 2026-12-18 (« je valide le tout ») : E1 version 0.9.1.0 ; E2 bouton « Se déconnecter » à droite de l'en-tête ; E3 déconnexion d'Easy Auth et de Microsoft Entra ; E4 bouton affiché seulement derrière Easy Auth (champ de `/api/v1/me`) ; E5 rubriques Apparence et Identité visuelle fusionnées en « Apparence et identité » (`/settings/appearance`, `/settings/branding` redirigée), sept rubriques ; E6 icône par défaut ♜ blanche sur la couleur principale, visuel soumis avant intégration ; E7 déploiement en fin de lot sur autorisation. Aucun changement de règle métier ni de données.
 - [x] 82e048f — version 0.9.1.0.
 - [x] 40a98d1 — champ `signOut` de l'utilisateur dans `/me` et `/bootstrap` (vrai derrière Easy Auth), OpenAPI.
@@ -268,7 +268,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Icône : première proposition (♜) refusée par le propriétaire, qui a fourni la sienne (maison et arbre sur vert `#24735F`) ; 9e632fd — `favicon.svg`, `favicon.ico` (16, 32, 48 px) et `apple-touch-icon.png` (180 px, fond plein) produits par `scripts/build-icons.mjs` (Chrome headless, sans dépendance) ; logo personnalisé prioritaire, icône rétablie sans logo.
 - [x] Contrôles : `npm run quality` (638 tests), `npm run test:browser` 56/56 et 70/70 (axe-core sans violation, déconnexion derrière Easy Auth simulé par des en-têtes ajoutés par le navigateur, rubrique fusionnée, icône) ; comparaison des styles avec 82e048f : seules les vues des Paramètres (menu, `branding` disparue, `appearance` enrichie, bureau et mobile) changent, 38 vues identiques. Limite : le clic réel de déconnexion, qui part vers Microsoft, n'est vérifiable que sur Azure (tests unitaires de la séquence).
 - [x] Déploiement autorisé et réalisé le 2026-12-18 : paquet 0.9.1.0 construit depuis a9300db, `Deploy-Application.ps1` (session du principal vérifiée, plateforme alignée), nouvelle version active à 16:23 UTC (`/favicon.svg`, `/favicon.ico` et `/apple-touch-icon.png` servis en images), tests de fumée 13/13 sur `monptisejour.fr`.
-- [ ] Recette du propriétaire (RECETTE.md, section V0.9.1.0) et validation.
+- [x] Recette réussie sur Azure selon le propriétaire (« tout est bon ») ; lot validé le 2026-12-18. Restent ouverts (V0.9.0.0) : verrou `CanNotDelete`, `az logout` et suppression du secret du principal de service, alertes, actions des propriétaires d'AUD-06 avant 1.0.0.0.
 
 ## Lot terminé : V0.9.0.0 — Préparation de la production
 - [x] Lot validé par le propriétaire le 2026-12-18 (« je valide le tout »), avec les actions de clôture reportées : verrou `CanNotDelete` (propriétaire), `az logout`, suppression du secret de `mps-id-deploy-001` (propriétaire).
@@ -732,6 +732,7 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
 | 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.1 | Recette conforme selon le propriétaire (« je valide le tout »). Phase 0.9.x : plan soumis avant tout travail |
+| 2026-12-18 | Réalisation et validation de V0.9.1.0 | Déconnexion (Easy Auth et Microsoft Entra), rubrique « Apparence et identité », icône du propriétaire ; 638 tests, 56/56 et 70/70 contrôles navigateur ; déployée et recettée sur Azure (« tout est bon ») |
 | 2026-12-18 | Validation de V0.9.0.0 et plan de V0.9.1.0 | V0.9.0.0 validée avec ses actions de clôture reportées ; V0.9.1.0 (déconnexion, rubrique fusionnée, icône) : plan et décisions E1 à E7 validés |
 | 2026-12-18 | Réalisation de V0.9.0.0 (phases B à I) | Production provisionnée (France South indisponible : sauvegardes en North Europe), Easy Auth fédéré sans secret, déploiement, défaut de recette des créations (anti-CSRF d'Easy Auth) corrigé, domaine `monptisejour.fr`, synchronisation des réglages de la plateforme, démarrage accéléré, recette réussie, remise à vide ; décisions C1 à C3 ; verrou, `az logout` et suppression du secret reportés ; lot suivant demandé par le propriétaire |
 | 2026-12-18 | Plan de V0.9.0.0 et phase A | Nomenclature et décisions D1 à D9 validées ; secret exposé supprimé par le propriétaire ; version 0.9.0.0, scripts de déploiement et de tests de fumée, documentation. Aucune action Azure. Phase B (lecture seule) sur autorisation |
