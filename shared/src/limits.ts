@@ -30,6 +30,14 @@ export const LIMITS = {
   paymentLabel: 200,
   /** Règles annuelles de taxe de séjour (V0.2.9.3). */
   taxRules: 50,
+  /**
+   * Préparation de l'hébergement (V0.9.2.0) : catégories et tâches du modèle et de chaque
+   * checklist, longueur d'un libellé. Une checklist au maximum tient dans une propriété du service
+   * de tables (environ 27 000 caractères sur 32 000).
+   */
+  checklistCategories: 30,
+  checklistTasks: 100,
+  checklistLabel: 150,
 } as const;
 
 /** Versements au plus par réservation (AB21, ADR-062) : saisie, import et serveur (V0.4.6.0). */

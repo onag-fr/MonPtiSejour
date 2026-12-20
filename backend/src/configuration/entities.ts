@@ -5,6 +5,11 @@
  * (écrite hors de l'application) lève une erreur plutôt que d'être interprétée.
  */
 import type { TaxCollector, TouristTaxRule } from '@monptisejour/shared/finance';
+import {
+  type ChecklistTemplate,
+  pickTemplate,
+  templateErrors,
+} from '@monptisejour/shared/checklist';
 import type { EntityProperties, EntityValue } from '../storage/partitionStore';
 import {
   ITEM_STATES,
@@ -24,6 +29,8 @@ export const CONFIG_VERSION_KEY = 'CONFIG_VERSION';
 export const SYSTEM_KEY = 'SYSTEM';
 export const PLATFORM_PREFIX = 'PLATFORM_';
 export const OPTION_PREFIX = 'OPTION_';
+/** Checklist par défaut de la préparation de l'hébergement (V0.9.2.0) ; créée à la première écriture. */
+export const CHECKLIST_TEMPLATE_KEY = 'CHECKLIST_TEMPLATE';
 
 type Props = Record<string, EntityValue>;
 
@@ -122,6 +129,33 @@ export function settingsFromEntity(p: Props): SettingsRecord {
     createdAt: str(k, p, 'createdAt'),
     updatedAt: str(k, p, 'updatedAt'),
   };
+}
+
+export function templateToEntity(t: ChecklistTemplate, updatedAt: string): EntityProperties {
+  return {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    enabled: t.enabled,
+    categoriesJson: JSON.stringify(t.categories),
+    tasksJson: JSON.stringify(t.tasks),
+    updatedAt,
+  };
+}
+
+export function templateFromEntity(p: Props): ChecklistTemplate {
+  const k = CHECKLIST_TEMPLATE_KEY;
+  let t: ChecklistTemplate;
+  try {
+    t = {
+      enabled: bool(k, p, 'enabled'),
+      categories: JSON.parse(str(k, p, 'categoriesJson')) as ChecklistTemplate['categories'],
+      tasks: JSON.parse(str(k, p, 'tasksJson')) as ChecklistTemplate['tasks'],
+    };
+  } catch (err) {
+    if (err instanceof EntityFormatError) throw err;
+    throw new EntityFormatError(k, 'categoriesJson/tasksJson');
+  }
+  if (templateErrors(t).length) throw new EntityFormatError(k, 'contenu');
+  return pickTemplate(t);
 }
 
 export function platformToEntity(r: PlatformRecord): EntityProperties {

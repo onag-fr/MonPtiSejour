@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "settings": {
     "appName": "MonPtiSéjour",
     "options": [],
@@ -58,7 +58,109 @@
         "commissionVatBp": 0,
         "taxCollector": "host"
       }
-    ]
+    ],
+    "preparation": {
+      "enabled": true,
+      "categories": [
+        {
+          "id": "demo-bain",
+          "name": "Salle de bain et WC"
+        },
+        {
+          "id": "demo-chambres",
+          "name": "Chambres"
+        },
+        {
+          "id": "demo-cuisine",
+          "name": "Cuisine"
+        },
+        {
+          "id": "demo-exterieurs",
+          "name": "Extérieurs"
+        },
+        {
+          "id": "demo-verifications",
+          "name": "Vérifications générales"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "demo-bain-1",
+          "categoryId": "demo-bain",
+          "label": "Nettoyer le lavabo"
+        },
+        {
+          "id": "demo-bain-2",
+          "categoryId": "demo-bain",
+          "label": "Nettoyer la douche"
+        },
+        {
+          "id": "demo-bain-3",
+          "categoryId": "demo-bain",
+          "label": "Nettoyer les WC"
+        },
+        {
+          "id": "demo-bain-4",
+          "categoryId": "demo-bain",
+          "label": "Mettre en place les serviettes"
+        },
+        {
+          "id": "demo-bain-5",
+          "categoryId": "demo-bain",
+          "label": "Vérifier le papier toilette"
+        },
+        {
+          "id": "demo-chambres-1",
+          "categoryId": "demo-chambres",
+          "label": "Changer le linge de lit"
+        },
+        {
+          "id": "demo-chambres-2",
+          "categoryId": "demo-chambres",
+          "label": "Nettoyer les sols"
+        },
+        {
+          "id": "demo-chambres-3",
+          "categoryId": "demo-chambres",
+          "label": "Vider les poubelles"
+        },
+        {
+          "id": "demo-cuisine-1",
+          "categoryId": "demo-cuisine",
+          "label": "Nettoyer le plan de travail et l’évier"
+        },
+        {
+          "id": "demo-cuisine-2",
+          "categoryId": "demo-cuisine",
+          "label": "Vérifier le réfrigérateur et la vaisselle"
+        },
+        {
+          "id": "demo-exterieurs-1",
+          "categoryId": "demo-exterieurs",
+          "label": "Vérifier la terrasse et le stationnement"
+        },
+        {
+          "id": "demo-verifications-1",
+          "categoryId": "demo-verifications",
+          "label": "Vérifier le chauffage et les éclairages"
+        },
+        {
+          "id": "demo-verifications-2",
+          "categoryId": "demo-verifications",
+          "label": "Préparer les clés"
+        },
+        {
+          "id": "demo-verifications-3",
+          "categoryId": "demo-verifications",
+          "label": "Réinitialiser la chasse au trésor"
+        },
+        {
+          "id": "demo-aerer",
+          "categoryId": null,
+          "label": "Aérer l’hébergement"
+        }
+      ]
+    }
   },
   "bookings": [
     {
@@ -145,6 +247,198 @@
       "notes": "",
       "vehicleCount": null,
       "optionIds": []
+    }
+  ],
+  "checklists": [
+    {
+      "reservationId": "1",
+      "initializedAt": "2026-12-03T13:00:00.000Z",
+      "updatedAt": "2026-12-03T14:00:00.000Z",
+      "revision": 9,
+      "categories": [
+        {
+          "id": "chk-demo-bain",
+          "name": "Salle de bain et WC"
+        },
+        {
+          "id": "chk-demo-chambres",
+          "name": "Chambres"
+        },
+        {
+          "id": "chk-demo-cuisine",
+          "name": "Cuisine"
+        },
+        {
+          "id": "chk-demo-exterieurs",
+          "name": "Extérieurs"
+        },
+        {
+          "id": "chk-demo-verifications",
+          "name": "Vérifications générales"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "chk-demo-bain-1",
+          "categoryId": "chk-demo-bain",
+          "section": "general",
+          "label": "Nettoyer le lavabo",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-bain-2",
+          "categoryId": "chk-demo-bain",
+          "section": "general",
+          "label": "Nettoyer la douche",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-bain-3",
+          "categoryId": "chk-demo-bain",
+          "section": "general",
+          "label": "Nettoyer les WC",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-bain-4",
+          "categoryId": "chk-demo-bain",
+          "section": "general",
+          "label": "Mettre en place les serviettes",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-bain-5",
+          "categoryId": "chk-demo-bain",
+          "section": "general",
+          "label": "Vérifier le papier toilette",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-chambres-1",
+          "categoryId": "chk-demo-chambres",
+          "section": "general",
+          "label": "Changer le linge de lit",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-chambres-2",
+          "categoryId": "chk-demo-chambres",
+          "section": "general",
+          "label": "Nettoyer les sols",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-chambres-3",
+          "categoryId": "chk-demo-chambres",
+          "section": "general",
+          "label": "Vider les poubelles",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-cuisine-1",
+          "categoryId": "chk-demo-cuisine",
+          "section": "general",
+          "label": "Nettoyer le plan de travail et l’évier",
+          "done": true,
+          "completedAt": "2026-12-03T14:00:00.000Z",
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-cuisine-2",
+          "categoryId": "chk-demo-cuisine",
+          "section": "general",
+          "label": "Vérifier le réfrigérateur et la vaisselle",
+          "done": false,
+          "completedAt": null,
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-exterieurs-1",
+          "categoryId": "chk-demo-exterieurs",
+          "section": "general",
+          "label": "Vérifier la terrasse et le stationnement",
+          "done": false,
+          "completedAt": null,
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-verifications-1",
+          "categoryId": "chk-demo-verifications",
+          "section": "general",
+          "label": "Vérifier le chauffage et les éclairages",
+          "done": false,
+          "completedAt": null,
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-verifications-2",
+          "categoryId": "chk-demo-verifications",
+          "section": "general",
+          "label": "Préparer les clés",
+          "done": false,
+          "completedAt": null,
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-verifications-3",
+          "categoryId": "chk-demo-verifications",
+          "section": "general",
+          "label": "Réinitialiser la chasse au trésor",
+          "done": false,
+          "completedAt": null,
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-demo-aerer",
+          "categoryId": null,
+          "section": "general",
+          "label": "Aérer l’hébergement",
+          "done": false,
+          "completedAt": null,
+          "custom": false,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        },
+        {
+          "id": "chk-lit-bebe",
+          "categoryId": null,
+          "section": "specific",
+          "label": "Installer le lit bébé",
+          "done": false,
+          "completedAt": null,
+          "custom": true,
+          "updatedAt": "2026-12-03T14:00:00.000Z"
+        }
+      ]
     }
   ]
 }

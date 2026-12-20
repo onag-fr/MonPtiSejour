@@ -5,6 +5,7 @@ import {
   migrateSettings,
   type Settings,
 } from './settings';
+import { EMPTY_TEMPLATE } from './checklist';
 
 /**
  * Version du format des données (LocalStorage et sauvegardes JSON), indépendante de la
@@ -23,8 +24,10 @@ import {
  * - 6 : taxe de séjour calculée et commission réelle TTC (V0.2.9.3, C3 à C6) : règles annuelles
  *   initiales (2026, à vérifier) ; tarifications existantes inchangées (taxe non recalculée).
  * - 7 : réglage « Suivre les versements » (V0.2.9.6, E1, E2), désactivé ; versements conservés.
+ * - 8 : préparation de l'hébergement (V0.9.2.0) : checklist par défaut vide et désactivée dans les
+ *   paramètres, checklists des réservations (`checklists`, aucune pour les données existantes).
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 type Rec = Record<string, unknown>;
 export const isRecord = (v: unknown): v is Rec =>
@@ -104,6 +107,14 @@ const steps: Record<number, (d: Rec) => Rec> = {
             : b,
         )
       : d.bookings,
+  }),
+  7: (d) => ({
+    ...d,
+    settings:
+      isRecord(d.settings) && d.settings.preparation === undefined
+        ? { ...d.settings, preparation: structuredClone(EMPTY_TEMPLATE) }
+        : d.settings,
+    checklists: d.checklists === undefined ? [] : d.checklists,
   }),
   6: (d) =>
     isRecord(d.settings) && d.settings.trackPayments === undefined

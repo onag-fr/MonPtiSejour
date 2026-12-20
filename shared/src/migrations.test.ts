@@ -46,7 +46,11 @@ describe('migrate', () => {
     settings.platforms[0].managementUrl = 'https://example.com/';
     const booking = { ...legacyBooking(7), optionIds: ['bed'], vehicleCount: 0, notes: 'Note' };
     const m = migrate({ schemaVersion: 1, settings, bookings: [booking] });
-    expect(m.ok && m.value).toEqual({ settings, bookings: [{ ...booking, id: '7' }] });
+    expect(m.ok && m.value).toEqual({
+      settings,
+      bookings: [{ ...booking, id: '7' }],
+      checklists: [],
+    });
   });
 
   it('est idempotente et ne modifie pas les données reçues', () => {
@@ -62,7 +66,11 @@ describe('migrate', () => {
 
   it('laisse les éléments invalides à la validation', () => {
     const m = migrate({ schemaVersion: 1, settings: null, bookings: [null, { id: -1 }] });
-    expect(m.ok && m.value).toEqual({ settings: null, bookings: [null, { id: -1 }] });
+    expect(m.ok && m.value).toEqual({
+      settings: null,
+      bookings: [null, { id: -1 }],
+      checklists: [],
+    });
   });
 
   it('refuse les versions absentes, invalides ou futures', () => {

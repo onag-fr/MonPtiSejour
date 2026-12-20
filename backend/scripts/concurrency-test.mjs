@@ -4,6 +4,8 @@
 // reçoit 412, sans écriture partielle ; une plateforme utilisée n'est jamais supprimée.
 // V0.3.4.0 : deux réservations qui se chevauchent ne sont jamais créées toutes les deux, et une
 // réservation ne référence jamais une plateforme supprimée, même en concurrence (AB19, ADR-067).
+// V0.9.2.0 : checklists de préparation : une seule initialisée malgré deux demandes simultanées,
+// aucune case cochée perdue entre les deux processus, aucune checklist orpheline (ADR-070).
 // Usage : node scripts/concurrency-test.mjs (npm run build au préalable ; inclus dans npm run check).
 import { TableClient } from '@azure/data-tables';
 import { spawn } from 'node:child_process';
@@ -87,7 +89,13 @@ try {
 
   // Paramètres modifiés simultanément par les deux processus à partir de la même version.
   const general = { ...start.settings };
-  for (const key of ['pricing', 'touristTaxRules', 'trackPayments', 'logoContentType'])
+  for (const key of [
+    'pricing',
+    'touristTaxRules',
+    'trackPayments',
+    'logoContentType',
+    'preparation',
+  ])
     delete general[key];
   for (let round = 0; round < 5; round++) {
     const { version } = await bootstrap();
@@ -217,6 +225,88 @@ try {
     check(
       !exists || platform !== undefined,
       `suppression concurrente, tour ${round + 1} : suppression ${deleted.status}, création ${created.status}, ${exists ? 'plateforme conservée' : 'aucune réservation'}`,
+    );
+  }
+
+  // Préparation de l'hébergement (V0.9.2.0) : checklist par défaut de 50 tâches, activée.
+  {
+    const { version } = await bootstrap();
+    const tasks = Array.from({ length: 50 }, (_, i) => ({
+      id: `m${i}`,
+      categoryId: null,
+      label: `Tâche ${i}`,
+    }));
+    await call(0, 'PUT', '/settings/preparation', version, {
+      enabled: true,
+      categories: [],
+      tasks,
+    });
+    await call(
+      0,
+      'POST',
+      '/reservations',
+      undefined,
+      reservation('prep-1', {
+        start: '2027-09-01',
+        end: '2027-09-04',
+      }),
+    );
+    const inits = await Promise.all(
+      [0, 1].map((i) => call(i, 'POST', '/reservations/prep-1/checklist')),
+    );
+    const bodies = await Promise.all(inits.map((r) => r.json()));
+    check(
+      inits
+        .map((r) => r.status)
+        .sort()
+        .join() === '200,201' &&
+        JSON.stringify(bodies[0].checklist) === JSON.stringify(bodies[1].checklist),
+      `initialisations simultanées : une seule checklist (${inits.map((r) => r.status).join(', ')})`,
+    );
+    const ids = bodies[0].checklist.tasks.map((t) => t.id);
+    const patches = await Promise.all(
+      ids.map((id, n) =>
+        call(n % 2, 'PATCH', `/reservations/prep-1/checklist/tasks/${id}`, undefined, {
+          done: true,
+        }),
+      ),
+    );
+    const final = await (await call(1, 'GET', '/reservations/prep-1/checklist')).json();
+    check(
+      patches.every((r) => r.status === 200) &&
+        final.checklist.tasks.length === 50 &&
+        final.checklist.tasks.every((t) => t.done),
+      `50 tâches cochées par les deux processus en même temps : aucune perte (${final.checklist.tasks.filter((t) => t.done).length}/50)`,
+    );
+    await call(
+      0,
+      'POST',
+      '/reservations',
+      undefined,
+      reservation('prep-2', {
+        start: '2027-10-01',
+        end: '2027-10-04',
+      }),
+    );
+    const c2 = await (await call(0, 'POST', '/reservations/prep-2/checklist')).json();
+    const [removed] = await Promise.all([
+      call(0, 'DELETE', '/reservations/prep-2', 1),
+      ...c2.checklist.tasks.slice(0, 10).map((t) =>
+        call(1, 'PATCH', `/reservations/prep-2/checklist/tasks/${t.id}`, undefined, {
+          done: true,
+        }),
+      ),
+    ]);
+    const orphan = await table('Planning')
+      .getEntity('PLANNING', 'CHECKLIST_prep-2')
+      .then(
+        (e) => e.tombstone !== true,
+        () => false,
+      );
+    const kept = (await call(1, 'GET', '/reservations/prep-2')).status === 200;
+    check(
+      removed.status === 204 && !kept && !orphan,
+      `suppression pendant des cases cochées : réservation ${removed.status}, aucune checklist orpheline`,
     );
   }
 } finally {

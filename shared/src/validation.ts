@@ -12,8 +12,18 @@ import {
 } from './settings';
 import { LIMITS } from './limits';
 import { isRecord } from './migrations';
+import {
+  checklistErrors,
+  pickChecklist,
+  pickTemplate,
+  type ReservationChecklist,
+} from './checklist';
 
-export type ValidatedData = { settings: Settings; bookings: Booking[] };
+export type ValidatedData = {
+  settings: Settings;
+  bookings: Booking[];
+  checklists: ReservationChecklist[];
+};
 export type ValidationReport = {
   /** Données nettoyées (champs connus uniquement), présentes seulement sans erreur. */
   data?: ValidatedData;
@@ -64,6 +74,7 @@ function pickSettings(s: Settings): Settings {
       }),
     ),
     touristTaxRules: pickRules(s.touristTaxRules),
+    preparation: pickTemplate(s.preparation),
     options: s.options.map(
       (o): AccommodationOption => ({ id: o.id, name: o.name, active: o.active }),
     ),
@@ -358,6 +369,20 @@ export function validateData(input: unknown): ValidationReport {
   });
   if (errors.length) return { errors, warnings: [] };
   const bookings = (raw as Record<string, unknown>[]).map(pickBooking);
+  const checklists = input.checklists === undefined ? [] : input.checklists;
+  if (!Array.isArray(checklists))
+    return { errors: ['Liste des checklists de préparation invalide.'], warnings: [] };
+  const ids = new Set(bookings.map((b) => b.id));
+  const owners = new Set<unknown>();
+  checklists.forEach((c, i) => {
+    const e = checklistErrors(c);
+    const owner = isRecord(c) ? c.reservationId : undefined;
+    if (!e.length && !ids.has(owner as string)) e.push('réservation absente');
+    if (!e.length && owners.has(owner)) e.push('deux checklists pour la même réservation');
+    owners.add(owner);
+    if (e.length) errors.push(`Checklist de préparation n° ${i + 1} : ${e.join(', ')}.`);
+  });
+  if (errors.length) return { errors, warnings: [] };
   const warnings = [
     ...bookings.flatMap((r, i) => {
       const w = bookingWarnings(r, s);
@@ -365,5 +390,13 @@ export function validateData(input: unknown): ValidationReport {
     }),
     ...overlapWarnings(bookings),
   ];
-  return { data: { settings: pickSettings(s), bookings }, errors, warnings };
+  return {
+    data: {
+      settings: pickSettings(s),
+      bookings,
+      checklists: (checklists as ReservationChecklist[]).map(pickChecklist),
+    },
+    errors,
+    warnings,
+  };
 }

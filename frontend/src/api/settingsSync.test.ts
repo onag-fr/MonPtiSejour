@@ -65,6 +65,17 @@ describe('planification des requêtes des paramètres', () => {
     expect(summary(base(), after)).toEqual(['PUT /settings/pricing']);
   });
 
+  it('checklist par défaut (V0.9.2.0) : une requête dédiée, rien d’autre', () => {
+    const after = base();
+    after.preparation = {
+      enabled: true,
+      categories: [{ id: 'c', name: 'Chambres' }],
+      tasks: [{ id: 't', categoryId: 'c', label: 'Changer le linge' }],
+    };
+    expect(summary(base(), after)).toEqual(['PUT /settings/preparation']);
+    expect(replay(base(), after)).toEqual(after);
+  });
+
   it('plateformes : suppression, puis modification et création dans l’ordre ; taux conservés', () => {
     const before = base();
     const after = base();

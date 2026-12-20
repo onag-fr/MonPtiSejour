@@ -19,6 +19,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import type { ReservationChecklist } from '@monptisejour/shared/checklist';
 import type { Booking } from '@monptisejour/shared/domain';
 import { summarize, validateData } from '@monptisejour/shared/validation';
 import {
@@ -225,7 +226,7 @@ export class RestoreService {
   /** Étape 4 : écriture idempotente du contenu ; renvoie la version de configuration écrite. */
   private async apply(content: BackupContent): Promise<number> {
     const at = this.at();
-    const { platforms, options, logo: _logo, ...general } = content.data.settings;
+    const { platforms, options, logo: _logo, preparation, ...general } = content.data.settings;
     let logoBlob: string | null = null;
     if (content.logo) {
       logoBlob = LOGO_PREFIX + randomUUID();
@@ -254,7 +255,7 @@ export class RestoreService {
       })),
     ].map((o, position) => ({ ...o, position, ...stamp }));
     const version = await this.o.configuration.replaceAll(
-      { settings, platforms: platformRecords, options: optionRecords },
+      { settings, platforms: platformRecords, options: optionRecords, preparation },
       at,
     );
     const current = new Map(
@@ -272,7 +273,8 @@ export class RestoreService {
       if (anonymizedAt) record.anonymizedAt = anonymizedAt;
       return record;
     });
-    await this.o.planning.replaceAll(records, at);
+    // Checklists de préparation (V0.9.2.0) : celles du fichier, les autres supprimées.
+    await this.o.planning.replaceAll(records, at, content.data.checklists ?? []);
     return version;
   }
 
@@ -285,6 +287,7 @@ export class RestoreService {
       config.settings,
       config.platforms.filter(visible),
       config.options.filter(visible),
+      config.preparation,
     );
     // Adresse de gestion vide : non stockée (comme à l'enregistrement d'une plateforme).
     const expected = {
@@ -296,6 +299,10 @@ export class RestoreService {
     };
     const byId = (a: Booking, b: Booking) => a.id.localeCompare(b.id);
     const bookings = planning.reservations.map((r) => r.booking).sort(byId);
+    // Checklists indexées par réservation : comparaison indépendante de l'ordre de lecture.
+    const byOwner = (list: ReservationChecklist[]) =>
+      Object.fromEntries(list.map((c) => [c.reservationId, c]));
+    const checklists = planning.checklists.map((c) => c.checklist);
     const deleted =
       config.platforms.length - settings.platforms.length === content.deletedPlatforms.length &&
       config.options.length - settings.options.length === content.deletedOptions.length;
@@ -304,9 +311,10 @@ export class RestoreService {
     if (
       !isDeepStrictEqual(settings, expected) ||
       !isDeepStrictEqual(bookings, [...content.data.bookings].sort(byId)) ||
+      !isDeepStrictEqual(byOwner(checklists), byOwner(content.data.checklists ?? [])) ||
       !deleted ||
       !sameLogo ||
-      validateData({ settings, bookings }).errors.length
+      validateData({ settings, bookings, checklists }).errors.length
     )
       throw new Error('RESTORE_INTEGRITY');
   }

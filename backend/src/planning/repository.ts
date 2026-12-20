@@ -5,6 +5,13 @@
  * écriture est une transaction de la partition qui met aussi à jour le marqueur, conditionnée par
  * son ETag lu (ADR-018) : une écriture concurrente fait échouer la transaction, sans rien écrire.
  */
+import type { ReservationChecklist } from '@monptisejour/shared/checklist';
+import {
+  CHECKLIST_PREFIX,
+  checklistFromEntity,
+  checklistToEntity,
+  type StoredChecklist,
+} from '../checklist/model';
 import { NotInitializedError } from '../configuration/repository';
 import {
   type PartitionStore,
@@ -32,14 +39,26 @@ export type PlanningSnapshot = {
   version: number;
   markerEtag: string;
   reservations: StoredReservation[];
+  /** Checklists de préparation (V0.9.2.0), une au plus par réservation. */
+  checklists: StoredChecklist[];
 };
+
+/** Création de checklist refusée : réservation absente ou modifiée pendant l'opération. */
+export class ChecklistGuardError extends Error {
+  constructor(readonly reason: 'exists' | 'reservation-changed' | 'reservation-missing') {
+    super(`Création de checklist refusée : ${reason}`);
+  }
+}
 
 /** Modification du planning : écriture ou suppression d'une réservation, sur la base lue. */
 export type PlanningChange = {
   base: PlanningSnapshot;
   /** Réservation créée (sans ETag) ou remplacée (ETag de l'entité lue). */
   put?: { record: ReservationRecord; etag?: string };
-  remove?: { id: string; etag: string };
+  /** Suppression ; `checklistEtag` : checklist supprimée dans la même transaction (V0.9.2.0). */
+  remove?: { id: string; etag: string; checklistEtag?: string };
+  /** Checklist supprimée dans la même transaction (anonymisation, P11, V0.9.2.0). */
+  dropChecklist?: { reservationId: string; etag: string };
   updatedAt: string;
 };
 
@@ -79,7 +98,60 @@ export class PlanningRepository {
       reservations: entities
         .filter((e) => e.rowKey.startsWith(RESERVATION_PREFIX))
         .map((e) => reservationFromEntity(e.rowKey, e.properties, e.etag)),
+      checklists: entities
+        .filter((e) => e.rowKey.startsWith(CHECKLIST_PREFIX))
+        .map((e) => checklistFromEntity(e.rowKey, e.properties, e.etag)),
     };
+  }
+
+  /** Checklist d'une réservation (V0.9.2.0) ; null si elle n'a pas été initialisée. */
+  async getChecklist(reservationId: string): Promise<StoredChecklist | null> {
+    const e = await this.store.get(CHECKLIST_PREFIX + reservationId);
+    return e ? checklistFromEntity(e.rowKey, e.properties, e.etag) : null;
+  }
+
+  /**
+   * Création atomique de la checklist (P2) : création conditionnelle (une seule même en cas
+   * d'accès simultanés) et réécriture à l'identique de la réservation conditionnée par son ETag,
+   * pour ne jamais créer de checklist orpheline d'une réservation supprimée entre-temps. La
+   * révision visible de la réservation ne change pas (seul l'ETag interne change).
+   */
+  async createChecklist(checklist: ReservationChecklist) {
+    const rowKey = RESERVATION_PREFIX + checklist.reservationId;
+    const reservation = await this.store.get(rowKey);
+    if (!reservation) throw new ChecklistGuardError('reservation-missing');
+    try {
+      await this.store.transact([
+        {
+          kind: 'create',
+          rowKey: CHECKLIST_PREFIX + checklist.reservationId,
+          properties: checklistToEntity(checklist),
+        },
+        { kind: 'replace', rowKey, properties: reservation.properties, etag: reservation.etag },
+      ]);
+    } catch (err) {
+      if (err instanceof StorageConflictError)
+        throw new ChecklistGuardError(
+          err.reason === 'exists'
+            ? 'exists'
+            : err.reason === 'not-found'
+              ? 'reservation-missing'
+              : 'reservation-changed',
+        );
+      throw err;
+    }
+  }
+
+  /** Remplacement conditionné par l'ETag lu ; lève StorageConflictError si elle a changé. */
+  async replaceChecklist(checklist: ReservationChecklist, etag: string) {
+    await this.store.transact([
+      {
+        kind: 'replace',
+        rowKey: CHECKLIST_PREFIX + checklist.reservationId,
+        properties: checklistToEntity(checklist),
+        etag,
+      },
+    ]);
   }
 
   /**
@@ -114,6 +186,18 @@ export class PlanningRepository {
         kind: 'delete',
         rowKey: RESERVATION_PREFIX + change.remove.id,
         etag: change.remove.etag,
+      });
+    if (change.remove?.checklistEtag)
+      operations.push({
+        kind: 'delete',
+        rowKey: CHECKLIST_PREFIX + change.remove.id,
+        etag: change.remove.checklistEtag,
+      });
+    if (change.dropChecklist)
+      operations.push({
+        kind: 'delete',
+        rowKey: CHECKLIST_PREFIX + change.dropChecklist.reservationId,
+        etag: change.dropChecklist.etag,
       });
     operations.push({
       kind: 'replace',
@@ -157,20 +241,37 @@ export class PlanningRepository {
    * Remplace toutes les réservations (restauration sous maintenance, ADR-043) : écriture
    * idempotente, suppression des réservations absentes, puis marqueur incrémenté.
    */
-  async replaceAll(records: ReservationRecord[], at: string) {
+  async replaceAll(
+    records: ReservationRecord[],
+    at: string,
+    checklists: ReservationChecklist[] = [],
+  ) {
     const current = await this.store.list();
     const marker = current.find((e) => e.rowKey === SCHEDULE_VERSION_KEY);
     if (!marker || typeof marker.properties.version !== 'number') throw new NotInitializedError();
-    const writes = records.map(
-      (r): TransactionOperation => ({
-        kind: 'replace',
-        rowKey: RESERVATION_PREFIX + r.booking.id,
-        properties: reservationToEntity(r),
-      }),
-    );
+    const writes = [
+      ...records.map(
+        (r): TransactionOperation => ({
+          kind: 'replace',
+          rowKey: RESERVATION_PREFIX + r.booking.id,
+          properties: reservationToEntity(r),
+        }),
+      ),
+      ...checklists.map(
+        (c): TransactionOperation => ({
+          kind: 'replace',
+          rowKey: CHECKLIST_PREFIX + c.reservationId,
+          properties: checklistToEntity(c),
+        }),
+      ),
+    ];
     const kept = new Set(writes.map((w) => w.rowKey));
     const deletes = current
-      .filter((e) => e.rowKey.startsWith(RESERVATION_PREFIX) && !kept.has(e.rowKey))
+      .filter(
+        (e) =>
+          (e.rowKey.startsWith(RESERVATION_PREFIX) || e.rowKey.startsWith(CHECKLIST_PREFIX)) &&
+          !kept.has(e.rowKey),
+      )
       .map((e): TransactionOperation => ({ kind: 'delete', rowKey: e.rowKey, etag: e.etag }));
     await transactInChunks(this.store, [...writes, ...deletes]);
     await this.store.transact([

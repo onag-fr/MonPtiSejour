@@ -178,6 +178,16 @@ export function planSettings(before: Settings, after: Settings): PlannedOperatio
       }),
     });
 
+  // Préparation de l'hébergement (V0.9.2.0) : checklist par défaut et activation, en une requête.
+  if (!same(before.preparation, after.preparation))
+    ops.push({
+      kind: 'json',
+      method: 'PUT',
+      path: '/settings/preparation',
+      body: after.preparation,
+      apply: (s) => ({ ...s, preparation: after.preparation }),
+    });
+
   if (before.logo !== after.logo)
     ops.push(
       after.logo

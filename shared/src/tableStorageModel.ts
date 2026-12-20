@@ -74,7 +74,7 @@ const PRICING_PREFIX = 'pricing_';
 const PAYMENT_PREFIX = 'payment_';
 
 function settingsEntity(s: Settings, partition: string): TableEntity {
-  const { logo, platforms, options, pricing, touristTaxRules, ...scalars } = s;
+  const { logo, platforms, options, pricing, touristTaxRules, preparation, ...scalars } = s;
   return {
     PartitionKey: partition,
     RowKey: SETTINGS_ROW,
@@ -83,6 +83,7 @@ function settingsEntity(s: Settings, partition: string): TableEntity {
     platformsJson: JSON.stringify(platforms),
     optionsJson: JSON.stringify(options),
     touristTaxRulesJson: JSON.stringify(touristTaxRules),
+    preparationJson: JSON.stringify(preparation),
     ...compact({
       pricing_weekdayNightCents: pricing.weekdayNightCents,
       pricing_weekendNightCents: pricing.weekendNightCents,
@@ -167,6 +168,7 @@ export function fromEntities(entities: TableEntity[], logo = ''): Data {
     platformsJson,
     optionsJson,
     touristTaxRulesJson,
+    preparationJson,
     pricing_weekdayNightCents,
     pricing_weekendNightCents,
     pricing_cleaningCents,
@@ -178,6 +180,7 @@ export function fromEntities(entities: TableEntity[], logo = ''): Data {
     platforms: JSON.parse(String(platformsJson)),
     options: JSON.parse(String(optionsJson)),
     touristTaxRules: JSON.parse(String(touristTaxRulesJson)),
+    preparation: JSON.parse(String(preparationJson)),
     pricing: {
       weekdayNightCents: nullable(pricing_weekdayNightCents),
       weekendNightCents: nullable(pricing_weekendNightCents),

@@ -11,6 +11,11 @@ import { randomUUID } from 'node:crypto';
 import { PROPERTY_TIME_ZONE, wallClock } from '@monptisejour/shared/clock';
 import { LIMITS } from '@monptisejour/shared/limits';
 import { safeManagementUrl, validSettings } from '@monptisejour/shared/settings';
+import {
+  type ChecklistTemplate,
+  pickTemplate,
+  templateErrors,
+} from '@monptisejour/shared/checklist';
 import type {
   Bootstrap,
   GeneralSettings,
@@ -47,7 +52,18 @@ import {
 } from './repository';
 
 type Change = Omit<ConfigurationChange, 'base' | 'updatedAt'>;
-type Draft = { settings: SettingsRecord; platforms: PlatformRecord[]; options: OptionRecord[] };
+type Draft = {
+  settings: SettingsRecord;
+  platforms: PlatformRecord[];
+  options: OptionRecord[];
+  preparation: ChecklistTemplate;
+};
+
+/** Paramètres publics avec la checklist par défaut (V0.9.2.0). */
+const withPreparation = (s: SettingsRecord, preparation: ChecklistTemplate) => ({
+  ...publicSettings(s),
+  preparation,
+});
 
 export type ConfigurationServiceOptions = {
   configuration: ConfigurationRepository;
@@ -95,7 +111,7 @@ export class ConfigurationService {
     const s = await this.read();
     return {
       version: s.version,
-      settings: publicSettings(s.settings),
+      settings: withPreparation(s.settings, s.preparation),
       platforms: notDeleted(s.platforms).map(toPlatformConfig),
       options: notDeleted(s.options).map(toOption),
       user: { objectId: user.objectId, name: user.name, signOut: !!this.o.signOut },
@@ -109,7 +125,7 @@ export class ConfigurationService {
 
   async settings() {
     const s = await this.read();
-    return { version: s.version, settings: publicSettings(s.settings) };
+    return { version: s.version, settings: withPreparation(s.settings, s.preparation) };
   }
 
   /**
@@ -148,6 +164,7 @@ export class ConfigurationService {
       settings: change.settings ?? s.settings,
       platforms: merge(s.platforms, change.platforms),
       options: merge(s.options, change.options),
+      preparation: change.preparation ?? s.preparation,
     };
     if (
       notDeleted(next.platforms).length > LIMITS.platforms ||
@@ -156,16 +173,29 @@ export class ConfigurationService {
       next.options.length > MAX_STORED_ITEMS
     )
       throw new HttpProblem(409, 'LIMIT_REACHED');
-    if (!validSettings(toSettings(next.settings, next.platforms, next.options)))
+    if (templateErrors(next.preparation).length) throw new HttpProblem(400, 'INVALID_SETTINGS');
+    if (!validSettings(toSettings(next.settings, next.platforms, next.options, next.preparation)))
       throw new HttpProblem(400, 'INVALID_SETTINGS');
   }
 
   async updateSettings(expectedVersion: number, input: GeneralSettings) {
     const { version, result } = await this.write(expectedVersion, async (s, at) => {
       const settings: SettingsRecord = { ...s.settings, ...input, updatedAt: at };
-      return { change: { settings }, result: settings };
+      return { change: { settings }, result: { settings, preparation: s.preparation } };
     });
-    return { version, settings: publicSettings(result) };
+    return { version, settings: withPreparation(result.settings, result.preparation) };
+  }
+
+  /**
+   * Checklist par défaut et activation (V0.9.2.0, rubrique « Préparation de l'hébergement ») en
+   * une transaction ; sans effet sur les checklists déjà créées (indépendance, P1).
+   */
+  async updatePreparation(expectedVersion: number, input: ChecklistTemplate) {
+    const { version, result } = await this.write(expectedVersion, async () => {
+      const preparation = pickTemplate(input);
+      return { change: { preparation }, result: preparation };
+    });
+    return { version, preparation: result };
   }
 
   async updatePricing(expectedVersion: number, input: PricingUpdate) {
@@ -185,11 +215,14 @@ export class ConfigurationService {
         updatedAt: at,
       };
       const all = s.platforms.map((p) => platforms.find((c) => c.record.id === p.id)?.record ?? p);
-      return { change: { settings, platforms }, result: { settings, platforms: all } };
+      return {
+        change: { settings, platforms },
+        result: { settings, platforms: all, preparation: s.preparation },
+      };
     });
     return {
       version,
-      settings: publicSettings(result.settings),
+      settings: withPreparation(result.settings, result.preparation),
       platforms: notDeleted(result.platforms).map(toPlatformConfig),
     };
   }

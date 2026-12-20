@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 8,
+  "settings": {
+    "appName": "MonPtiSéjour",
+    "options": [],
+    "propertyName": "Les Chambres des Secrets",
+    "logo": "",
+    "capacity": 8,
+    "adults": 7,
+    "children": 8,
+    "babies": 7,
+    "vehicles": 5,
+    "minNights": 2,
+    "arrival": "16:00",
+    "departure": "11:00",
+    "prep": 180,
+    "primary": "#52715f",
+    "nav": "#24332c",
+    "pricing": {
+      "weekdayNightCents": 12900,
+      "weekendNightCents": 14900,
+      "cleaningCents": 7000
+    },
+    "touristTaxRules": [
+      {
+        "year": 2026,
+        "communalRateBp": 500,
+        "surchargeBp": 1000,
+        "capCents": 460
+      }
+    ],
+    "trackPayments": true,
+    "platforms": [
+      {
+        "id": "Airbnb",
+        "name": "Airbnb",
+        "color": "#ff5a5f",
+        "active": true,
+        "commissionRateBp": 1550,
+        "commissionVatBp": 2000,
+        "taxCollector": null
+      },
+      {
+        "id": "Booking",
+        "name": "Booking",
+        "color": "#003580",
+        "active": true,
+        "commissionRateBp": 1500,
+        "commissionVatBp": 2000,
+        "taxCollector": null
+      },
+      {
+        "id": "Direct",
+        "name": "Direct",
+        "color": "#52715f",
+        "active": true,
+        "commissionRateBp": 0,
+        "commissionVatBp": 0,
+        "taxCollector": "host"
+      }
+    ],
+    "preparation": {
+      "enabled": false,
+      "categories": [],
+      "tasks": []
+    }
+  },
+  "bookings": [
+    {
+      "id": "reservation-airbnb",
+      "name": "Voyageur fictif",
+      "platform": "Airbnb",
+      "start": "2026-11-27",
+      "end": "2026-11-29",
+      "arrival": "16:00",
+      "departure": "11:00",
+      "adults": 2,
+      "children": 0,
+      "babies": 0,
+      "reference": "",
+      "welcome": "À définir",
+      "notes": "Note fictive",
+      "vehicleCount": null,
+      "optionIds": [],
+      "pricing": {
+        "mode": "auto",
+        "weekdayRateCents": 11100,
+        "weekdayRateSource": "manual",
+        "weekendRateCents": 11100,
+        "weekendRateSource": "manual",
+        "actualNightsCents": null,
+        "discountKind": "percent",
+        "discountValue": 2000,
+        "cleaningCents": 7000,
+        "cleaningSource": "auto",
+        "extrasCents": 0,
+        "otherFeesCents": 0,
+        "commissionRateBp": 1550,
+        "commissionRateSource": "auto",
+        "commissionCents": null,
+        "commissionSource": "auto",
+        "commissionVatBp": 2000,
+        "commissionVatSource": "auto",
+        "commissionVatCents": null,
+        "commissionVatAmountSource": "auto",
+        "commissionTtcCents": null,
+        "commissionTtcSource": "auto",
+        "taxStatus": "none",
+        "taxCents": null,
+        "taxCollector": "platform",
+        "taxRules": null,
+        "taxExemptCount": null
+      },
+      "payments": [
+        {
+          "id": "versement-1",
+          "date": "2026-11-30",
+          "amountCents": 20154,
+          "taxCents": 0,
+          "label": "Solde"
+        }
+      ]
+    }
+  ]
+}

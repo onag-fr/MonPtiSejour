@@ -54,6 +54,11 @@ export class PrivacyService {
         },
         etag: fresh.etag,
       },
+      // Checklist de préparation supprimée avec l'anonymisation (P11, V0.9.2.0) : les tâches
+      // spécifiques sont du texte libre.
+      dropChecklist: base.checklists
+        .filter((c) => c.checklist.reservationId === fresh.booking.id)
+        .map((c) => ({ reservationId: c.checklist.reservationId, etag: c.etag }))[0],
       updatedAt: at,
     });
     return revision;

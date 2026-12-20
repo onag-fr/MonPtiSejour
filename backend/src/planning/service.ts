@@ -213,7 +213,16 @@ export class ReservationService {
                   etag: current?.etag,
                 }
               : undefined,
-            remove: booking ? undefined : { id, etag: (current as StoredReservation).etag },
+            // Checklist de préparation supprimée dans la même transaction (V0.9.2.0) : aucun
+            // orphelin ; une case cochée entre-temps fait échouer puis recommencer la suppression.
+            remove: booking
+              ? undefined
+              : {
+                  id,
+                  etag: (current as StoredReservation).etag,
+                  checklistEtag: planning.checklists.find((x) => x.checklist.reservationId === id)
+                    ?.etag,
+                },
             updatedAt: at,
           });
         } catch (err) {

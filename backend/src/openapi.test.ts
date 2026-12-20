@@ -15,12 +15,16 @@ describe('description OpenAPI (ADR-040)', () => {
       '/bootstrap',
       '/settings',
       '/settings/pricing',
+      '/settings/preparation',
       '/platforms',
       '/platforms/{id}',
       '/options',
       '/options/{id}',
       '/reservations',
       '/reservations/{id}',
+      '/reservations/{id}/checklist',
+      '/reservations/{id}/checklist/tasks',
+      '/reservations/{id}/checklist/tasks/{taskId}',
       '/reservations/{id}/anonymize',
       '/revenues/summary',
       '/revenues/monthly',
@@ -45,6 +49,12 @@ describe('description OpenAPI (ADR-040)', () => {
       'SettingsResponse',
       'PricingUpdate',
       'PricingResponse',
+      'ChecklistTemplate',
+      'PreparationResponse',
+      'ChecklistView',
+      'ChecklistResponse',
+      'ChecklistTaskCreate',
+      'ChecklistTaskUpdate',
       'PlatformCreate',
       'PlatformUpdate',
       'PlatformResponse',
@@ -81,6 +91,13 @@ describe('description OpenAPI (ADR-040)', () => {
       'post /backups/{id}/restore',
       // Heure de démonstration (V0.4.6.1) : ni stockée ni versionnée, absente hors démonstration.
       'put /demo/clock',
+      // Checklists de préparation (V0.9.2.0, ADR-070) : initialisation idempotente et opérations
+      // ciblées par tâche, fusionnées par le serveur (un If-Match ferait échouer la case cochée
+      // par l'autre propriétaire).
+      'post /reservations/{id}/checklist',
+      'post /reservations/{id}/checklist/tasks',
+      'patch /reservations/{id}/checklist/tasks/{taskId}',
+      'delete /reservations/{id}/checklist/tasks/{taskId}',
     ]);
     for (const [path, item] of Object.entries(doc.paths))
       for (const [method, op] of Object.entries(

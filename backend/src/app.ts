@@ -23,6 +23,8 @@ import { PrivacyService } from './privacy/service';
 import { revenuesRouter } from './revenues/routes';
 import { RevenueService } from './revenues/service';
 import { ReservationService } from './planning/service';
+import { checklistRouter } from './checklist/routes';
+import { ChecklistService } from './checklist/service';
 import { apiNotFound, errorHandler } from './problem';
 import { csrfProtection, noStore, securityHeaders } from './security';
 
@@ -137,6 +139,18 @@ export function createApp({
     api.use(
       reservationsRouter(
         new ReservationService({
+          planning: persistence.planning,
+          configuration: persistence.configuration,
+          now,
+        }),
+        persistence,
+        logger,
+      ),
+    );
+  if (persistence)
+    api.use(
+      checklistRouter(
+        new ChecklistService({
           planning: persistence.planning,
           configuration: persistence.configuration,
           now,

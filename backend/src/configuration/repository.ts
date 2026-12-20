@@ -10,7 +10,9 @@ import {
   transactInChunks,
   type TransactionOperation,
 } from '../storage/partitionStore';
+import { type ChecklistTemplate, EMPTY_TEMPLATE } from '@monptisejour/shared/checklist';
 import {
+  CHECKLIST_TEMPLATE_KEY,
   CONFIG_VERSION_KEY,
   markerToEntity,
   markerVersion,
@@ -26,6 +28,8 @@ import {
   SYSTEM_KEY,
   systemFromEntity,
   systemToEntity,
+  templateFromEntity,
+  templateToEntity,
 } from './entities';
 import {
   type ConfigurationSnapshot,
@@ -56,6 +60,8 @@ export type ConfigurationChange = {
   settings?: SettingsRecord;
   platforms?: { record: PlatformRecord; create: boolean }[];
   options?: { record: OptionRecord; create: boolean }[];
+  /** Checklist par défaut (V0.9.2.0), écrite en entier. */
+  preparation?: ChecklistTemplate;
   updatedAt: string;
 };
 
@@ -101,6 +107,7 @@ export class ConfigurationRepository {
     const settings = row(SETTINGS_KEY);
     const system = row(SYSTEM_KEY);
     if (!marker || !settings || !system) throw new NotInitializedError();
+    const template = row(CHECKLIST_TEMPLATE_KEY);
     return {
       version: markerVersion(marker.properties),
       markerEtag: marker.etag,
@@ -113,6 +120,9 @@ export class ConfigurationRepository {
         .filter((e) => e.rowKey.startsWith(OPTION_PREFIX))
         .map((e) => optionFromEntity(e.rowKey, e.properties))
         .sort(byPosition),
+      preparation: template
+        ? templateFromEntity(template.properties)
+        : structuredClone(EMPTY_TEMPLATE),
       system: systemFromEntity(system.properties),
     };
   }
@@ -144,6 +154,12 @@ export class ConfigurationRepository {
         rowKey: OPTION_PREFIX + record.id,
         properties: optionToEntity(record),
       });
+    if (change.preparation)
+      operations.push({
+        kind: 'replace',
+        rowKey: CHECKLIST_TEMPLATE_KEY,
+        properties: templateToEntity(change.preparation, change.updatedAt),
+      });
     operations.push({
       kind: 'replace',
       rowKey: CONFIG_VERSION_KEY,
@@ -166,7 +182,12 @@ export class ConfigurationRepository {
    * nouvelle version.
    */
   async replaceAll(
-    content: { settings: SettingsRecord; platforms: PlatformRecord[]; options: OptionRecord[] },
+    content: {
+      settings: SettingsRecord;
+      platforms: PlatformRecord[];
+      options: OptionRecord[];
+      preparation: ChecklistTemplate;
+    },
     at: string,
   ): Promise<number> {
     const current = await this.store.list();
@@ -174,6 +195,11 @@ export class ConfigurationRepository {
     if (!marker) throw new NotInitializedError();
     const writes: TransactionOperation[] = [
       { kind: 'replace', rowKey: SETTINGS_KEY, properties: settingsToEntity(content.settings) },
+      {
+        kind: 'replace',
+        rowKey: CHECKLIST_TEMPLATE_KEY,
+        properties: templateToEntity(content.preparation, at),
+      },
       ...content.platforms.map(
         (p): TransactionOperation => ({
           kind: 'replace',

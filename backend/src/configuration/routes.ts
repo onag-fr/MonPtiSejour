@@ -16,6 +16,7 @@ import {
   PlatformCreateSchema,
   PlatformUpdateSchema,
   PricingUpdateSchema,
+  ChecklistTemplateSchema,
 } from '../contracts';
 import type { User } from '../identity';
 import type { Persistence } from '../persistence';
@@ -73,6 +74,11 @@ export function configurationRouter(service: ConfigurationService, persistence: 
   r.put('/settings/pricing', async (req, res) => {
     const v = expectedVersion(req);
     withVersion(res, 200, await service.updatePricing(v, parseBody(PricingUpdateSchema, req)));
+  });
+  r.put('/settings/preparation', async (req, res) => {
+    const v = expectedVersion(req);
+    const body = parseBody(ChecklistTemplateSchema, req);
+    withVersion(res, 200, await service.updatePreparation(v, body));
   });
 
   r.post('/platforms', async (req, res) => {

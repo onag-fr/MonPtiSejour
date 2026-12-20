@@ -66,7 +66,7 @@ async function setup(at = '2026-12-17T10:00:00.000Z') {
 }
 
 describe('fichier de sauvegarde', () => {
-  it('format 7 restaurable par le prototype, section serveur, logo encodé', async () => {
+  it('format 8 (checklists comprises), section serveur, logo encodé', async () => {
     const { service } = await setup();
     const state = await service.consistentState();
     const raw = buildBackup(state.config, state.planning, state.logo, {
@@ -79,7 +79,8 @@ describe('fichier de sauvegarde', () => {
     expect(proto.data.bookings.map((b) => b.id)).toEqual(['r-1', 'r-2']);
     expect(proto.data.settings.logo).toBe(`data:image/png;base64,${PNG.toString('base64')}`);
     const parsed = JSON.parse(raw);
-    expect(parsed.schemaVersion).toBe(7);
+    expect(parsed.schemaVersion).toBe(8);
+    expect(parsed.checklists).toEqual([]);
     expect(parsed.server).toMatchObject({
       format: 1,
       kind: 'manual',
@@ -94,7 +95,7 @@ describe('fichier de sauvegarde', () => {
     const analysis = analyzeBackup(raw);
     expect(analysis.valid).toBe(true);
     expect(analysis.summary).toEqual({
-      format: 7,
+      format: 8,
       createdAt: '2026-12-17T10:00:00.000Z',
       reservations: 2,
       platforms: 3,

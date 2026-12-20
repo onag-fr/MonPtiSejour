@@ -90,12 +90,26 @@ export const GeneralSettingsSchema = z.strictObject({
   nav: color,
 });
 
+/** Checklist par défaut de la préparation de l'hébergement (V0.9.2.0) ; règles : `shared`. */
+const checklistLabel = z.string().max(LIMITS.checklistLabel);
+export const ChecklistTemplateSchema = z.strictObject({
+  enabled: z.boolean(),
+  categories: z
+    .array(z.strictObject({ id: IdSchema, name: checklistLabel }))
+    .max(LIMITS.checklistCategories),
+  tasks: z
+    .array(z.strictObject({ id: IdSchema, categoryId: IdSchema.nullable(), label: checklistLabel }))
+    .max(LIMITS.checklistTasks),
+});
+
 export const SettingsSchema = GeneralSettingsSchema.extend({
   pricing: PricingDefaultsSchema,
   touristTaxRules: z.array(TouristTaxRuleSchema),
   trackPayments: z.boolean(),
   /** Type du logo (Blob Storage, V0.3.5.0) ; null : aucun logo. */
   logoContentType: z.string().nullable(),
+  /** Checklist par défaut et activation (V0.9.2.0). */
+  preparation: ChecklistTemplateSchema,
 });
 
 export const PlatformSchema = z.object({
@@ -167,6 +181,10 @@ export const PricingResponseSchema = z.object({
   platforms: z.array(PlatformSchema),
 });
 export const VersionResponseSchema = z.object({ version: z.number().int() });
+export const PreparationResponseSchema = z.object({
+  version: z.number().int(),
+  preparation: ChecklistTemplateSchema,
+});
 
 /** Démarrage du frontend (ADR-041) : configuration complète sans réservations. */
 export const BootstrapSchema = z.object({
@@ -198,6 +216,52 @@ export type PlatformUpdate = z.infer<typeof PlatformUpdateSchema>;
 export type OptionCreate = z.infer<typeof OptionCreateSchema>;
 export type OptionUpdate = z.infer<typeof OptionUpdateSchema>;
 export type Bootstrap = z.infer<typeof BootstrapSchema>;
+export type ChecklistTemplateInput = z.infer<typeof ChecklistTemplateSchema>;
+
+// --- Checklists de préparation des réservations (V0.9.2.0) : structure ; règles de `shared`.
+
+const section = z.enum(['general', 'specific']);
+export const ReservationChecklistSchema = z.object({
+  reservationId: z.string(),
+  initializedAt: z.string(),
+  updatedAt: z.string(),
+  revision: z.number().int(),
+  categories: z.array(z.object({ id: z.string(), name: z.string() })),
+  tasks: z.array(
+    z.object({
+      id: z.string(),
+      categoryId: z.string().nullable(),
+      section,
+      label: z.string(),
+      done: z.boolean(),
+      completedAt: z.string().nullable(),
+      custom: z.boolean(),
+      updatedAt: z.string(),
+    }),
+  ),
+});
+/** Lecture seule : checklist initialisée ou non (aucune création à l'affichage). */
+export const ChecklistViewSchema = z.object({
+  initialized: z.boolean(),
+  checklist: ReservationChecklistSchema.optional(),
+});
+export const ChecklistResponseSchema = z.object({ checklist: ReservationChecklistSchema });
+/** Ajout d'une tâche spécifique : identifiant fourni par le client (nouvel essai sans doublon). */
+export const ChecklistTaskCreateSchema = z.strictObject({
+  id: IdSchema,
+  label: checklistLabel,
+  categoryId: IdSchema.nullable(),
+  section,
+});
+/** Modification partielle d'une tâche (fusion entre appareils, ADR-070). */
+export const ChecklistTaskUpdateSchema = z.strictObject({
+  done: z.boolean().optional(),
+  label: checklistLabel.optional(),
+  categoryId: IdSchema.nullable().optional(),
+  section: section.optional(),
+  /** Placée avant cette tâche (même regroupement) ; null : à la fin de son groupe. */
+  beforeTaskId: IdSchema.nullable().optional(),
+});
 
 // --- Réservations (V0.3.4.0) : structure seule ; invariants et règles de `shared` (bookingErrors,
 // saveIssues, pricingErrors, paymentErrors), jamais réimplémentés ici (AB06).

@@ -26,6 +26,12 @@ import {
   PlatformUpdateSchema,
   PricingResponseSchema,
   PricingUpdateSchema,
+  ChecklistTemplateSchema,
+  PreparationResponseSchema,
+  ChecklistViewSchema,
+  ChecklistResponseSchema,
+  ChecklistTaskCreateSchema,
+  ChecklistTaskUpdateSchema,
   LOGO_MAX_BYTES,
   LOGO_TYPES,
   LogoResponseSchema,
@@ -123,6 +129,16 @@ const reservationWriteErrors = {
   ...authErrors,
   '409': problem(
     'Chevauchement (OVERLAP, réservations concernées dans conflicts, sans nom) ou modifications concurrentes répétées (CONCURRENT_MODIFICATION)',
+  ),
+  ...unavailable,
+};
+/** Checklists de préparation (V0.9.2.0) : opérations ciblées sans If-Match (ADR-070). */
+const checklistWriteErrors = {
+  '400': problem('Corps invalide (VALIDATION_ERROR) ou tâche invalide (INVALID_TASK)'),
+  ...authErrors,
+  '404': problem('Réservation (NOT_FOUND) ou tâche (TASK_NOT_FOUND) inconnue'),
+  '409': problem(
+    'Préparation désactivée (CHECKLIST_DISABLED), séjour terminé (STAY_ENDED), checklist non initialisée (CHECKLIST_NOT_INITIALIZED), limite (LIMIT_REACHED) ou modifications concurrentes répétées (CONCURRENT_MODIFICATION)',
   ),
   ...unavailable,
 };
@@ -239,6 +255,18 @@ export function buildOpenApiDocument() {
           responses: {
             '200': versioned('Tarification enregistrée', 'PricingResponse'),
             '404': problem('Plateforme inconnue ou supprimée (NOT_FOUND)'),
+            ...writeErrors,
+          },
+        },
+      },
+      '/settings/preparation': {
+        put: {
+          summary:
+            'Préparation de l’hébergement : checklist par défaut et activation en une transaction ; sans effet sur les checklists déjà créées',
+          parameters: [ifMatch],
+          requestBody: body('ChecklistTemplate'),
+          responses: {
+            '200': versioned('Checklist par défaut enregistrée', 'PreparationResponse'),
             ...writeErrors,
           },
         },
@@ -389,6 +417,67 @@ export function buildOpenApiDocument() {
             '412': problem('Révision périmée (PRECONDITION_FAILED)'),
             '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
             ...unavailable,
+          },
+        },
+      },
+      '/reservations/{id}/checklist': {
+        get: {
+          summary:
+            'Checklist de préparation (V0.9.2.0), en lecture seule : ne crée jamais de checklist',
+          parameters: [idPath],
+          responses: {
+            '200': json('Checklist initialisée, ou initialized: false', 'ChecklistView'),
+            '404': problem('Réservation inconnue (NOT_FOUND)'),
+            ...authErrors,
+            ...unavailable,
+          },
+        },
+        post: {
+          summary:
+            'Initialisation idempotente : copie de la checklist par défaut (201) ou checklist existante (200)',
+          parameters: [idPath],
+          responses: {
+            '200': json('Checklist déjà initialisée', 'ChecklistResponse'),
+            '201': json('Checklist créée', 'ChecklistResponse'),
+            ...checklistWriteErrors,
+          },
+        },
+      },
+      '/reservations/{id}/checklist/tasks': {
+        post: {
+          summary:
+            'Ajout d’une tâche spécifique (identifiant fourni par le client : un nouvel essai ne crée pas de doublon)',
+          parameters: [idPath],
+          requestBody: body('ChecklistTaskCreate'),
+          responses: {
+            '200': json('Checklist à jour', 'ChecklistResponse'),
+            ...checklistWriteErrors,
+          },
+        },
+      },
+      '/reservations/{id}/checklist/tasks/{taskId}': {
+        patch: {
+          summary:
+            'Modification partielle d’une tâche (réalisée, libellé, regroupement, position), sans If-Match : fusionnée par le serveur (ADR-070)',
+          parameters: [
+            idPath,
+            { name: 'taskId', in: 'path', required: true, schema: { type: 'string' } },
+          ],
+          requestBody: body('ChecklistTaskUpdate'),
+          responses: {
+            '200': json('Checklist à jour', 'ChecklistResponse'),
+            ...checklistWriteErrors,
+          },
+        },
+        delete: {
+          summary: 'Suppression d’une tâche (sans effet si elle est déjà supprimée)',
+          parameters: [
+            idPath,
+            { name: 'taskId', in: 'path', required: true, schema: { type: 'string' } },
+          ],
+          responses: {
+            '200': json('Checklist à jour', 'ChecklistResponse'),
+            ...checklistWriteErrors,
           },
         },
       },
@@ -613,6 +702,12 @@ export function buildOpenApiDocument() {
         SettingsResponse: schema(SettingsResponseSchema),
         PricingUpdate: schema(PricingUpdateSchema),
         PricingResponse: schema(PricingResponseSchema),
+        ChecklistTemplate: schema(ChecklistTemplateSchema),
+        PreparationResponse: schema(PreparationResponseSchema),
+        ChecklistView: schema(ChecklistViewSchema),
+        ChecklistResponse: schema(ChecklistResponseSchema),
+        ChecklistTaskCreate: schema(ChecklistTaskCreateSchema),
+        ChecklistTaskUpdate: schema(ChecklistTaskUpdateSchema),
         PlatformCreate: schema(PlatformCreateSchema),
         PlatformUpdate: schema(PlatformUpdateSchema),
         PlatformResponse: schema(PlatformResponseSchema),

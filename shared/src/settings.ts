@@ -1,5 +1,6 @@
 import { LIMITS } from './limits';
 import type { TaxCollector, TouristTaxRule } from './finance';
+import { EMPTY_TEMPLATE, validTemplate, type ChecklistTemplate } from './checklist';
 export type PlatformConfig = {
   id: string;
   name: string;
@@ -95,6 +96,9 @@ export const defaults = {
   // Suivi des versements et encaissements (E1, V0.2.9.6) : désactivé par défaut, réactivable ;
   // les versements saisis sont conservés et seulement masqués.
   trackPayments: false,
+  // Préparation de l'hébergement (V0.9.2.0, P8) : désactivée, checklist par défaut vide ; aucune
+  // donnée métier préremplie.
+  preparation: structuredClone(EMPTY_TEMPLATE) as ChecklistTemplate,
   platforms: [
     {
       id: 'Airbnb',
@@ -167,6 +171,7 @@ export function validSettings(s: Settings) {
     validPricingDefaults(s.pricing) &&
     validTouristTaxRules(s.touristTaxRules) &&
     typeof s.trackPayments === 'boolean' &&
+    validTemplate(s.preparation) &&
     Array.isArray(s.platforms) &&
     s.platforms.length <= LIMITS.platforms &&
     s.platforms.every(

@@ -2,8 +2,8 @@
  * Fichier de sauvegarde du serveur (V0.3.6.0, BACKUP_RESTORE.md, décision D2 du 17 décembre
  * 2026) : format de données 7 de l'application (paramètres avec le logo en `data:`, réservations),
  * complété d'une section facultative `server` (manifeste, plateformes et options supprimées,
- * dates d'anonymisation). Le fichier reste restaurable par le prototype, qui ignore les champs
- * inconnus ; le format 8 d'ADR-025 est reporté en 0.4.5.0.
+ * dates d'anonymisation). Depuis V0.9.2.0, format de données 8 : checklists de préparation
+ * (`checklists`) et checklist par défaut dans les paramètres.
  *
  * L'analyse d'un fichier (sauvegarde du serveur ou fichier importé) réutilise les migrations et
  * validations de `shared` (formats 1 à 7, AB06), puis applique les limites propres au serveur
@@ -25,6 +25,7 @@ import {
   toSettings,
 } from '../configuration/model';
 import { reservationToEntity, RESERVATION_PREFIX } from '../planning/model';
+import { CHECKLIST_PREFIX, checklistToEntity } from '../checklist/model';
 import type { PlanningSnapshot } from '../planning/repository';
 import type { StoredBlob } from '../storage/blobStore';
 import { definedProperties } from '../storage/partitionStore';
@@ -72,7 +73,7 @@ export type BackupContent = {
 };
 
 export type BackupSummary = {
-  /** Format du fichier analysé (1 à 7 ; 0 : données sans version, refusées). */
+  /** Format du fichier analysé (1 à 8 ; 0 : données sans version, refusées). */
   format: number;
   createdAt: string | null;
   reservations: number;
@@ -100,6 +101,7 @@ function backupSettings(config: ConfigurationSnapshot, logo: StoredBlob | null) 
     config.settings,
     config.platforms.filter((p) => p.state !== 'deleted'),
     config.options.filter((o) => o.state !== 'deleted'),
+    config.preparation,
   );
   return {
     ...settings,
@@ -135,6 +137,10 @@ export function buildBackup(
     createdAt: meta.createdAt,
     settings: backupSettings(config, logo),
     bookings,
+    // Checklists de préparation (format 8, V0.9.2.0), par réservation.
+    checklists: planning.checklists
+      .map((c) => c.checklist)
+      .sort((a, b) => a.reservationId.localeCompare(b.reservationId)),
     server,
   });
 }
@@ -204,6 +210,17 @@ export function analyzeBackup(raw: string): BackupAnalysis {
       ),
     });
     if (issues.length) errors.push(`${where} : trop volumineuse pour le stockage du serveur.`);
+  });
+  (data.checklists ?? []).forEach((c, i) => {
+    const issues = entityErrors({
+      PartitionKey: 'PLANNING',
+      RowKey: CHECKLIST_PREFIX + c.reservationId,
+      ...definedProperties(checklistToEntity(c)),
+    });
+    if (issues.length)
+      errors.push(
+        `Checklist de préparation n° ${i + 1} : trop volumineuse pour le stockage du serveur.`,
+      );
   });
   const summary: BackupSummary = {
     format: from,

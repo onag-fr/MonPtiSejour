@@ -10,6 +10,7 @@ import {
   type PlatformConfig,
   type Settings,
 } from '@monptisejour/shared/settings';
+import { type ChecklistTemplate, EMPTY_TEMPLATE } from '@monptisejour/shared/checklist';
 
 /** Version du schéma des entités du serveur : prolonge les formats de données 1 à 7 (ADR-025). */
 export const STORAGE_SCHEMA_VERSION = 8;
@@ -23,8 +24,11 @@ export const MAX_STORED_ITEMS = 500;
 
 export type Timestamps = { createdAt: string; updatedAt: string };
 
-/** Paramètres de l'entité SETTINGS : `Settings` sans plateformes, options ni logo (Blob Storage). */
-export type SettingsRecord = Omit<Settings, 'platforms' | 'options' | 'logo'> & {
+/**
+ * Paramètres de l'entité SETTINGS : `Settings` sans plateformes, options, logo (Blob Storage) ni
+ * checklist par défaut (entité CHECKLIST_TEMPLATE, V0.9.2.0).
+ */
+export type SettingsRecord = Omit<Settings, 'platforms' | 'options' | 'logo' | 'preparation'> & {
   /** Type du logo stocké dans Blob Storage (V0.3.5.0) ; null : aucun logo. */
   logoContentType: string | null;
   /**
@@ -79,6 +83,8 @@ export type ConfigurationSnapshot = {
   /** Toutes les plateformes, supprimées comprises, par position. */
   platforms: PlatformRecord[];
   options: OptionRecord[];
+  /** Checklist par défaut (V0.9.2.0) ; entité absente : modèle vide et désactivé. */
+  preparation: ChecklistTemplate;
   system: SystemRecord;
 };
 
@@ -123,6 +129,7 @@ export function toSettings(
   settings: SettingsRecord,
   platforms: PlatformRecord[],
   options: OptionRecord[],
+  preparation: ChecklistTemplate = EMPTY_TEMPLATE,
 ): Settings {
   const s = publicSettings(settings);
   const { logoContentType: _logo, ...rest } = s;
@@ -131,6 +138,7 @@ export function toSettings(
     logo: '',
     platforms: visible(platforms).map(toPlatformConfig),
     options: visible(options).map(toOption),
+    preparation: structuredClone(preparation),
   };
 }
 
@@ -140,6 +148,7 @@ export function initialConfiguration(now: string) {
     platforms,
     options: _options,
     logo: _logo,
+    preparation: _preparation,
     ...settings
   } = structuredClone(defaults) as Settings;
   return {

@@ -35,7 +35,7 @@ describe('sauvegardes', () => {
       settings: defaults,
       bookings: seed,
     });
-    expect(parseBackup(raw)).toEqual({ settings: defaults, bookings: seed });
+    expect(parseBackup(raw)).toEqual({ settings: defaults, bookings: seed, checklists: [] });
   });
 
   it('refuse une sauvegarde sans version ou avec identifiants en double', () => {
