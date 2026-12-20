@@ -19,10 +19,14 @@ import {
 import { AzurePartition, createTableClient } from './storage/azurePartition';
 import { MemoryPartition } from './storage/memoryPartition';
 import type { PartitionStore } from './storage/partitionStore';
+import { TASKS_PARTITION } from './tasks/model';
+import { TaskRepository } from './tasks/repository';
 
 export type Persistence = {
   configuration: ConfigurationRepository;
   planning: PlanningRepository;
+  /** Tâches de l'hébergement (V0.9.3.0) : partition TASKS de la table Planning. */
+  tasks: TaskRepository;
   /** Conteneur privé des fichiers (logo, V0.3.5.0). */
   assets: BlobStore;
   /**
@@ -45,6 +49,7 @@ export function createPersistence(storage: StorageConfig): Persistence {
     partition(CONFIGURATION_TABLE, CONFIGURATION_PARTITION),
   );
   const planning = new PlanningRepository(partition(PLANNING_TABLE, PLANNING_PARTITION));
+  const tasks = new TaskRepository(partition(PLANNING_TABLE, TASKS_PARTITION));
   const assets: BlobStore =
     storage.kind === 'memory'
       ? new MemoryBlobStore()
@@ -57,6 +62,7 @@ export function createPersistence(storage: StorageConfig): Persistence {
   return {
     configuration,
     planning,
+    tasks,
     assets,
     backups,
     isReady: () => ready,
@@ -64,6 +70,7 @@ export function createPersistence(storage: StorageConfig): Persistence {
       const at = now().toISOString();
       await configuration.initialize(at);
       await planning.initialize(at);
+      await tasks.initialize();
       await assets.ensureContainer();
       ready = true;
     },

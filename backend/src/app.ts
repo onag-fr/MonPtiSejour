@@ -25,6 +25,8 @@ import { RevenueService } from './revenues/service';
 import { ReservationService } from './planning/service';
 import { checklistRouter } from './checklist/routes';
 import { ChecklistService } from './checklist/service';
+import { tasksRouter } from './tasks/routes';
+import { TaskService } from './tasks/service';
 import { apiNotFound, errorHandler } from './problem';
 import { csrfProtection, noStore, securityHeaders } from './security';
 
@@ -36,6 +38,7 @@ export const backupService = (persistence: Persistence, logger: Logger, now?: ()
   new BackupService({
     configuration: persistence.configuration,
     planning: persistence.planning,
+    tasks: persistence.tasks,
     assets: persistence.assets,
     backups: persistence.backups,
     productVersion: manifest.version,
@@ -62,6 +65,7 @@ export const restoreService = (
   new RestoreService({
     configuration: persistence.configuration,
     planning: persistence.planning,
+    tasks: persistence.tasks,
     assets: persistence.assets,
     backups,
     logger,
@@ -127,6 +131,7 @@ export function createApp({
         new ConfigurationService({
           configuration: persistence.configuration,
           planning: persistence.planning,
+          tasks: persistence.tasks,
           assets: persistence.assets,
           productVersion: manifest.version,
           signOut,
@@ -152,6 +157,18 @@ export function createApp({
       checklistRouter(
         new ChecklistService({
           planning: persistence.planning,
+          configuration: persistence.configuration,
+          now,
+        }),
+        persistence,
+        logger,
+      ),
+    );
+  if (persistence)
+    api.use(
+      tasksRouter(
+        new TaskService({
+          tasks: persistence.tasks,
           configuration: persistence.configuration,
           now,
         }),

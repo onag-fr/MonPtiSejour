@@ -32,6 +32,12 @@ import {
   ChecklistResponseSchema,
   ChecklistTaskCreateSchema,
   ChecklistTaskUpdateSchema,
+  TaskCreateSchema,
+  TaskResponseSchema,
+  TaskSettingsResponseSchema,
+  TaskSettingsSchema,
+  TasksResponseSchema,
+  TaskUpdateSchema,
   LOGO_MAX_BYTES,
   LOGO_TYPES,
   LogoResponseSchema,
@@ -142,6 +148,23 @@ const checklistWriteErrors = {
   ),
   ...unavailable,
 };
+/** Tâches de l'hébergement (V0.9.3.0, ADR-071). */
+const taskWriteErrors = {
+  '400': problem('Corps invalide (VALIDATION_ERROR) ou saisie invalide (INVALID_TASK)'),
+  ...authErrors,
+  '409': problem(
+    'Gestion des tâches désactivée (TASKS_DISABLED), catégorie supprimée entre-temps (UNKNOWN_CATEGORY), limite (LIMIT_REACHED), identifiant déjà utilisé pour un autre contenu (ID_CONFLICT) ou modifications concurrentes répétées (CONCURRENT_MODIFICATION)',
+  ),
+  ...unavailable,
+};
+const taskRevisionIfMatch = {
+  ...ifMatch,
+  description: 'Révision de la tâche lue, "<n>" (pas de joker)',
+};
+const taskEtag = (description: string) => ({
+  ...json(description, 'TaskResponse'),
+  headers: { ETag: { description: 'Révision de la tâche, "<n>"', schema: { type: 'string' } } },
+});
 const query = (name: string, description: string, schema: object) => ({
   name,
   in: 'query',
@@ -267,6 +290,18 @@ export function buildOpenApiDocument() {
           requestBody: body('ChecklistTemplate'),
           responses: {
             '200': versioned('Checklist par défaut enregistrée', 'PreparationResponse'),
+            ...writeErrors,
+          },
+        },
+      },
+      '/settings/tasks': {
+        put: {
+          summary:
+            'Gestion des tâches (V0.9.3.0) : activation et catégories en une transaction ; une catégorie supprimée vaut « Sans catégorie » pour ses tâches',
+          parameters: [ifMatch],
+          requestBody: body('TaskSettings'),
+          responses: {
+            '200': versioned('Gestion des tâches enregistrée', 'TaskSettingsResponse'),
             ...writeErrors,
           },
         },
@@ -504,6 +539,86 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      '/tasks': {
+        get: {
+          summary:
+            'Tâches de l’hébergement (V0.9.3.0), à réaliser et terminées ; lecture permise même désactivée',
+          responses: {
+            '200': json('Toutes les tâches', 'TasksResponse'),
+            ...authErrors,
+            ...unavailable,
+          },
+        },
+        post: {
+          summary:
+            'Création (identifiant fourni par le client) : renvoyée avec le même contenu, la tâche existante est rendue (200, aucun doublon)',
+          requestBody: body('TaskCreate'),
+          responses: {
+            '201': taskEtag('Tâche créée'),
+            '200': taskEtag('Tâche déjà créée (nouvelle tentative)'),
+            ...taskWriteErrors,
+          },
+        },
+      },
+      '/tasks/{id}': {
+        get: {
+          summary: 'Une tâche, avec sa révision dans l’ETag',
+          parameters: [idPath],
+          responses: {
+            '200': taskEtag('Tâche'),
+            '404': problem('Tâche inconnue (NOT_FOUND)'),
+            ...authErrors,
+            ...unavailable,
+          },
+        },
+        patch: {
+          summary:
+            'Modification de la fiche : intitulé, description, catégorie et état ; champs absents inchangés',
+          parameters: [idPath, taskRevisionIfMatch],
+          requestBody: body('TaskUpdate'),
+          responses: {
+            '200': taskEtag('Tâche modifiée'),
+            '404': problem('Tâche inconnue (NOT_FOUND)'),
+            '412': problem('Révision périmée (PRECONDITION_FAILED)'),
+            '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
+            ...taskWriteErrors,
+          },
+        },
+        delete: {
+          summary: 'Suppression définitive confirmée, y compris d’une tâche terminée',
+          parameters: [idPath, taskRevisionIfMatch],
+          responses: {
+            '204': { description: 'Tâche supprimée' },
+            '404': problem('Tâche inconnue (NOT_FOUND)'),
+            '412': problem('Révision périmée (PRECONDITION_FAILED)'),
+            '428': problem('If-Match absent (PRECONDITION_REQUIRED)'),
+            ...taskWriteErrors,
+          },
+        },
+      },
+      '/tasks/{id}/complete': {
+        post: {
+          summary:
+            'Réalisation, sans If-Match et idempotente (déjà terminée : inchangée, date de réalisation d’origine conservée)',
+          parameters: [idPath],
+          responses: {
+            '200': taskEtag('Tâche terminée'),
+            '404': problem('Tâche inconnue (NOT_FOUND)'),
+            ...taskWriteErrors,
+          },
+        },
+      },
+      '/tasks/{id}/reopen': {
+        post: {
+          summary: 'Réouverture, sans If-Match et idempotente (date de réalisation effacée)',
+          parameters: [idPath],
+          responses: {
+            '200': taskEtag('Tâche à réaliser'),
+            '404': problem('Tâche inconnue (NOT_FOUND)'),
+            ...taskWriteErrors,
+          },
+        },
+      },
       '/revenues/summary': {
         get: {
           summary:
@@ -708,6 +823,12 @@ export function buildOpenApiDocument() {
         ChecklistResponse: schema(ChecklistResponseSchema),
         ChecklistTaskCreate: schema(ChecklistTaskCreateSchema),
         ChecklistTaskUpdate: schema(ChecklistTaskUpdateSchema),
+        TaskSettings: schema(TaskSettingsSchema),
+        TaskSettingsResponse: schema(TaskSettingsResponseSchema),
+        TaskResponse: schema(TaskResponseSchema),
+        TasksResponse: schema(TasksResponseSchema),
+        TaskCreate: schema(TaskCreateSchema),
+        TaskUpdate: schema(TaskUpdateSchema),
         PlatformCreate: schema(PlatformCreateSchema),
         PlatformUpdate: schema(PlatformUpdateSchema),
         PlatformResponse: schema(PlatformResponseSchema),

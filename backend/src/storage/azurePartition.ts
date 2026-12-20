@@ -75,10 +75,15 @@ export class AzurePartition implements PartitionStore {
     await this.client.createTable();
   }
 
-  async list() {
+  async list(select?: readonly string[]) {
     const out: StoredEntity[] = [];
     const iterator = this.client.listEntities<RawEntity>({
-      queryOptions: { filter: odata`PartitionKey eq ${this.partitionKey}` },
+      queryOptions: {
+        filter: odata`PartitionKey eq ${this.partitionKey}`,
+        // Projection : propriétés demandées, clé de ligne (absente sinon de la réponse) et marqueur
+        // des pierres tombales (filtrées ci-dessous).
+        ...(select ? { select: ['RowKey', ...select, TOMBSTONE] } : {}),
+      },
     });
     try {
       for await (const raw of iterator) if (live(raw)) out.push(toStored(raw));

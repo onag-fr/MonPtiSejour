@@ -6,6 +6,9 @@
 // réservation ne référence jamais une plateforme supprimée, même en concurrence (AB19, ADR-067).
 // V0.9.2.0 : checklists de préparation : une seule initialisée malgré deux demandes simultanées,
 // aucune case cochée perdue entre les deux processus, aucune checklist orpheline (ADR-070).
+// V0.9.3.0 : tâches de l'hébergement (ADR-071) : coches simultanées de tâches différentes sans
+// perte, une seule date de réalisation pour une même tâche, aucun doublon d'une création rejouée,
+// une seule fiche acceptée sur la même révision, même empreinte vue par les deux processus.
 // Usage : node scripts/concurrency-test.mjs (npm run build au préalable ; inclus dans npm run check).
 import { TableClient } from '@azure/data-tables';
 import { spawn } from 'node:child_process';
@@ -308,6 +311,57 @@ try {
     check(
       removed.status === 204 && !kept && !orphan,
       `suppression pendant des cases cochées : réservation ${removed.status}, aucune checklist orpheline`,
+    );
+  }
+
+  // Gestion des tâches (V0.9.3.0, ADR-071) : 40 tâches, coches réparties entre les deux processus.
+  {
+    const { version } = await bootstrap();
+    await call(0, 'PUT', '/settings/tasks', version, { enabled: true, categories: [] });
+    const ids = Array.from({ length: 40 }, (_, i) => `tache-${i}`);
+    const created = await Promise.all(
+      ids.map((id, n) => call(n % 2, 'POST', '/tasks', undefined, { id, title: `Tâche ${n}` })),
+    );
+    const done = await Promise.all(
+      ids.map((id, n) => call(n % 2, 'POST', `/tasks/${id}/complete`)),
+    );
+    const list = (await (await call(1, 'GET', '/tasks')).json()).tasks;
+    check(
+      created.every((r) => r.status === 201) &&
+        done.every((r) => r.status === 200) &&
+        list.length === 40 &&
+        list.every((x) => x.done),
+      `40 tâches cochées par les deux processus en même temps : aucune perte (${list.filter((x) => x.done).length}/40)`,
+    );
+    const twice = await Promise.all(
+      [0, 1].map((i) => call(i, 'POST', '/tasks', undefined, { id: 'rejouee', title: 'Rejouée' })),
+    );
+    const sameTask = await Promise.all(
+      [0, 1].map((i) => call(i, 'POST', '/tasks/rejouee/complete')),
+    );
+    const dates = await Promise.all(sameTask.map(async (r) => (await r.json()).task.completedAt));
+    check(
+      twice
+        .map((r) => r.status)
+        .sort()
+        .join() === '200,201' && dates[0] === dates[1],
+      `création rejouée simultanément : une seule tâche (${twice.map((r) => r.status).join(', ')}) ; même tâche cochée deux fois : une seule date`,
+    );
+    const edits = await Promise.all(
+      [0, 1].map((i) => call(i, 'PATCH', '/tasks/tache-0', 2, { title: `Fiche ${i}` })),
+    );
+    check(
+      edits
+        .map((r) => r.status)
+        .sort()
+        .join() === '200,412',
+      `deux fiches sur la même révision : une acceptée, l’autre refusée (${edits.map((r) => r.status).join(', ')})`,
+    );
+    const [s0, s1] = await Promise.all([bootstrap(0), bootstrap(1)]);
+    check(
+      JSON.stringify(s0.tasksSignature) === JSON.stringify(s1.tasksSignature) &&
+        s0.tasksSignature.total === 41,
+      `même empreinte des tâches vue par les deux processus (${s0.tasksSignature.open}/${s0.tasksSignature.total})`,
     );
   }
 } finally {

@@ -17,7 +17,6 @@ import type { Logger } from '../logger';
 import type { Persistence } from '../persistence';
 import { HttpProblem } from '../problem';
 import { publicAnalysis, type RestoreService } from './restore';
-import { analyzeBackup } from './document';
 import type { BackupService } from './service';
 
 /** Chemins dont le corps est le fichier de sauvegarde brut (analyseur JSON global écarté). */
@@ -80,8 +79,8 @@ export function backupsRouter(
       .set('Content-Disposition', `attachment; filename="MonPtiSejour-Sauvegarde-${id}.json"`)
       .send(content);
   });
-  r.post('/backups/validate', rawFile, (req, res) => {
-    res.json(publicAnalysis(analyzeBackup(fileOf(req))));
+  r.post('/backups/validate', rawFile, async (req, res) => {
+    res.json(publicAnalysis(await service.analyze(fileOf(req))));
   });
   r.post('/backups/:id/validate', async (req, res) => {
     res.json(publicAnalysis(await service.analyzeStored(backupIdParam(req))));

@@ -101,6 +101,7 @@ describe('fichier de sauvegarde', () => {
       platforms: 3,
       options: 2,
       logo: true,
+      tasks: 0,
       fromServer: true,
     });
     expect(analysis.content?.logo).toEqual({ data: PNG, contentType: 'image/png' });

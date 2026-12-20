@@ -34,6 +34,7 @@ import { detectImageType } from '../assets/image';
 import { LOGO_MAX_BYTES } from '../contracts';
 import type { User } from '../identity';
 import type { PlanningRepository } from '../planning/repository';
+import type { TaskRepository } from '../tasks/repository';
 import { HttpProblem } from '../problem';
 import type { BlobStore } from '../storage/blobStore';
 import { Mutex } from '../storage/mutex';
@@ -82,6 +83,8 @@ const withPreparation = (
 export type ConfigurationServiceOptions = {
   configuration: ConfigurationRepository;
   planning: PlanningRepository;
+  /** Tâches (V0.9.3.0) : empreinte servie par /bootstrap (T17-c) ; absent : null. */
+  tasks?: TaskRepository;
   productVersion: string;
   /** Déconnexion possible (session Easy Auth, V0.9.1.0) ; faux par défaut. */
   signOut?: boolean;
@@ -134,6 +137,8 @@ export class ConfigurationService {
       maintenance: !!s.system.maintenance,
       maintenanceReason: s.system.maintenance?.reason ?? null,
       planningVersion: await this.planningVersion(),
+      // Lue seulement si la gestion est activée : une requête projetée par contrôle (T17-c).
+      tasksSignature: s.tasks.enabled && this.o.tasks ? await this.o.tasks.signature() : null,
     };
   }
 

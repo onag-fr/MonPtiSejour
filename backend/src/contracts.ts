@@ -191,9 +191,54 @@ export const PricingResponseSchema = z.object({
   platforms: z.array(PlatformSchema),
 });
 export const VersionResponseSchema = z.object({ version: z.number().int() });
+/** Réponse de PUT /settings/tasks (V0.9.3.0). */
+export const TaskSettingsResponseSchema = z.object({
+  version: z.number().int(),
+  tasks: TaskSettingsSchema,
+});
 export const PreparationResponseSchema = z.object({
   version: z.number().int(),
   preparation: ChecklistTemplateSchema,
+});
+
+// --- Gestion des tâches (V0.9.3.0, ANALYSE_0.9.3.0.md) : structure seule ; règles de `shared`.
+
+/** Empreinte des tâches (T17-c) : repère une modification faite ailleurs, sans les lire. */
+export const TasksSignatureSchema = z.object({
+  open: z.number().int(),
+  total: z.number().int(),
+  hash: z.string(),
+});
+const taskTitle = z.string().max(LIMITS.taskTitle);
+const taskDescription = z.string().max(LIMITS.taskDescription);
+/** Tâche (ni priorité, ni échéance, ni réservation). Dates posées par le serveur. */
+export const TaskSchema = z.object({
+  id: z.string(),
+  categoryId: z.string().nullable(),
+  title: z.string(),
+  description: z.string().nullable(),
+  done: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  completedAt: z.string().nullable(),
+  /** Révision, aussi exposée dans l'ETag (If-Match de la fiche et de la suppression). */
+  revision: z.number().int(),
+});
+export const TaskResponseSchema = z.object({ task: TaskSchema });
+export const TasksResponseSchema = z.object({ tasks: z.array(TaskSchema) });
+/** Création : identifiant fourni par le client (nouvelle tentative sans doublon). */
+export const TaskCreateSchema = z.strictObject({
+  id: IdSchema,
+  title: taskTitle,
+  description: taskDescription.nullable().optional(),
+  categoryId: IdSchema.nullable().optional(),
+});
+/** Modification de la fiche (If-Match) : champs absents inchangés ; état compris (T12). */
+export const TaskUpdateSchema = z.strictObject({
+  title: taskTitle.optional(),
+  description: taskDescription.nullable().optional(),
+  categoryId: IdSchema.nullable().optional(),
+  done: z.boolean().optional(),
 });
 
 /** Démarrage du frontend (ADR-041) : configuration complète sans réservations. */
@@ -216,6 +261,11 @@ export const BootstrapSchema = z.object({
    * modification faite par une autre session, sans lire les réservations.
    */
   planningVersion: z.number().int(),
+  /**
+   * Empreinte des tâches (V0.9.3.0, T17-c) calculée à la lecture ; null : gestion désactivée.
+   * L'interface relit les tâches seulement si elle diffère de celle de sa liste.
+   */
+  tasksSignature: TasksSignatureSchema.nullable(),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;
@@ -228,6 +278,8 @@ export type OptionUpdate = z.infer<typeof OptionUpdateSchema>;
 export type Bootstrap = z.infer<typeof BootstrapSchema>;
 export type ChecklistTemplateInput = z.infer<typeof ChecklistTemplateSchema>;
 export type TaskSettingsInput = z.infer<typeof TaskSettingsSchema>;
+export type TaskCreate = z.infer<typeof TaskCreateSchema>;
+export type TaskUpdate = z.infer<typeof TaskUpdateSchema>;
 
 // --- Checklists de préparation des réservations (V0.9.2.0) : structure ; règles de `shared`.
 
@@ -472,6 +524,8 @@ export const BackupValidationSchema = z.object({
       platforms: z.number().int(),
       options: z.number().int(),
       logo: z.boolean(),
+      /** Tâches de l'hébergement du fichier (V0.9.3.0). */
+      tasks: z.number().int(),
       fromServer: z.boolean(),
     })
     .nullable(),

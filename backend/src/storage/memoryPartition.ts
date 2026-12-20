@@ -20,8 +20,15 @@ export class MemoryPartition implements PartitionStore {
 
   async ensureTable() {}
 
-  async list() {
-    return [...this.rows.values()].map((e) => structuredClone(e));
+  async list(select?: readonly string[]) {
+    return [...this.rows.values()].map((e) => {
+      const copy = structuredClone(e);
+      if (!select) return copy;
+      const properties = Object.fromEntries(
+        Object.entries(copy.properties).filter(([k]) => select.includes(k)),
+      );
+      return { ...copy, properties };
+    });
   }
 
   async get(rowKey: string) {

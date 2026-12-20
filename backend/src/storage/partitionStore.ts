@@ -46,8 +46,11 @@ export class EntityValidationError extends Error {
 export interface PartitionStore {
   /** Crée la table si elle n'existe pas (idempotent). */
   ensureTable(): Promise<void>;
-  /** Toutes les entités de la partition (aucune si la table n'existe pas encore). */
-  list(): Promise<StoredEntity[]>;
+  /**
+   * Toutes les entités de la partition (aucune si la table n'existe pas encore). `select`
+   * (V0.9.3.0) : seules ces propriétés sont lues (projection du service), clés et ETag compris.
+   */
+  list(select?: readonly string[]): Promise<StoredEntity[]>;
   get(rowKey: string): Promise<StoredEntity | null>;
   /** Transaction atomique ; lève StorageConflictError sans aucune écriture en cas de conflit. */
   transact(operations: TransactionOperation[]): Promise<void>;

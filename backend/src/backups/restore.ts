@@ -35,10 +35,12 @@ import type { Logger } from '../logger';
 import { errorCode } from '../persistence';
 import type { ReservationRecord } from '../planning/model';
 import type { PlanningRepository } from '../planning/repository';
+import type { Task } from '@monptisejour/shared/tasks';
+import type { TaskRepository } from '../tasks/repository';
 import { HttpProblem } from '../problem';
 import { Mutex } from '../storage/mutex';
 import type { BlobStore } from '../storage/blobStore';
-import { analyzeBackup, type BackupAnalysis, type BackupContent } from './document';
+import type { BackupAnalysis, BackupContent } from './document';
 import type { BackupService } from './service';
 
 /** Tentatives avant de restaurer la sauvegarde préalable. */
@@ -48,6 +50,8 @@ export const MAINTENANCE_REASON = 'restore';
 export type RestoreServiceOptions = {
   configuration: ConfigurationRepository;
   planning: PlanningRepository;
+  /** Tâches de l'hébergement (V0.9.3.0) : remplacées par celles du fichier. */
+  tasks: TaskRepository;
   assets: BlobStore;
   backups: BackupService;
   logger: Logger;
@@ -91,7 +95,7 @@ export class RestoreService {
   /** Import d'un fichier : conservé dans les sauvegardes (reprise), puis restauré. */
   importFile(raw: string, c: Confirmation): Promise<RestoreResult> {
     return this.mutex.run(async () => {
-      this.confirm(analyzeBackup(raw), c);
+      this.confirm(await this.o.backups.analyze(raw), c);
       await this.refuseIfMaintenance();
       const kept = await this.o.backups.keepImport(raw);
       return this.start(kept.id, kept.sha256);
@@ -287,7 +291,10 @@ export class RestoreService {
       return record;
     });
     // Checklists de préparation (V0.9.2.0) : celles du fichier, les autres supprimées.
-    await this.o.planning.replaceAll(records, at, content.data.checklists ?? []);
+    await this.o.planning.replaceAll(records, at, content.data.checklists);
+    // Tâches (V0.9.3.0) : celles du fichier (aucune pour les formats antérieurs, T10), les autres
+    // supprimées ; partition TASKS distincte, écriture idempotente.
+    await this.o.tasks.replaceAll(content.data.tasks);
     return version;
   }
 
@@ -317,6 +324,8 @@ export class RestoreService {
     const byOwner = (list: ReservationChecklist[]) =>
       Object.fromEntries(list.map((c) => [c.reservationId, c]));
     const checklists = planning.checklists.map((c) => c.checklist);
+    const byTaskId = (list: Task[]) => Object.fromEntries(list.map((x) => [x.id, x]));
+    const tasks = (await this.o.tasks.list()).map((s) => s.task);
     const deleted =
       config.platforms.length - settings.platforms.length === content.deletedPlatforms.length &&
       config.options.length - settings.options.length === content.deletedOptions.length;
@@ -325,10 +334,11 @@ export class RestoreService {
     if (
       !isDeepStrictEqual(settings, expected) ||
       !isDeepStrictEqual(bookings, [...content.data.bookings].sort(byId)) ||
-      !isDeepStrictEqual(byOwner(checklists), byOwner(content.data.checklists ?? [])) ||
+      !isDeepStrictEqual(byOwner(checklists), byOwner(content.data.checklists)) ||
+      !isDeepStrictEqual(byTaskId(tasks), byTaskId(content.data.tasks)) ||
       !deleted ||
       !sameLogo ||
-      validateData({ settings, bookings, checklists }).errors.length
+      validateData({ settings, bookings, checklists, tasks }).errors.length
     )
       throw new Error('RESTORE_INTEGRITY');
   }

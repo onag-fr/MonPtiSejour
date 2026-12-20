@@ -33,6 +33,21 @@ export function describePartitionContract(name: string, create: () => Promise<Pa
       expect((await p.list()).map((e) => e.rowKey).sort()).toEqual(['A', 'B']);
     });
 
+    it('lecture par projection : propriétés demandées seulement, clés et ETag conservés', async () => {
+      const p = await create();
+      await p.ensureTable();
+      await p.transact([
+        { kind: 'create', rowKey: 'P1', properties: { a: 1, b: 'texte', c: true } },
+        { kind: 'create', rowKey: 'P2', properties: { a: 2 } },
+      ]);
+      const list = (await p.list(['a', 'c'])).sort((x, y) => x.rowKey.localeCompare(y.rowKey));
+      expect(list.map((e) => [e.rowKey, e.properties])).toEqual([
+        ['P1', { a: 1, c: true }],
+        ['P2', { a: 2 }],
+      ]);
+      expect(list.every((e) => !!e.etag)).toBe(true);
+    });
+
     it('remplacement conditionnel : nouvel ETag, 412 si périmé, propriétés retirées', async () => {
       const p = await create();
       await p.ensureTable();

@@ -21,6 +21,8 @@ import type { BackupInfo, BackupStatus } from '../contracts';
 import type { Logger } from '../logger';
 import { errorCode } from '../persistence';
 import type { PlanningRepository, PlanningSnapshot } from '../planning/repository';
+import type { Task } from '@monptisejour/shared/tasks';
+import type { TaskRepository } from '../tasks/repository';
 import { HttpProblem } from '../problem';
 import type { BlobInfo, BlobStore, StoredBlob } from '../storage/blobStore';
 import { analyzeBackup, BACKUP_KINDS, type BackupKind, buildBackup, sha256 } from './document';
@@ -34,6 +36,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type BackupServiceOptions = {
   configuration: ConfigurationRepository;
   planning: PlanningRepository;
+  /** Tâches de l'hébergement (V0.9.3.0) : sauvegardées et comptées à l'analyse. */
+  tasks: TaskRepository;
   assets: BlobStore;
   backups: BlobStore;
   productVersion: string;
@@ -45,6 +49,8 @@ export type ConsistentState = {
   config: ConfigurationSnapshot;
   planning: PlanningSnapshot;
   logo: StoredBlob | null;
+  /** Tâches (entités indépendantes, sans marqueur : chacune est lue dans un état cohérent). */
+  tasks: Task[];
 };
 
 const ID = /^(daily|monthly|manual|pre-restore|import)\.([0-9A-Za-z-]{1,64})$/;
@@ -119,7 +125,8 @@ export class BackupService {
       ) {
         const name = config.settings.logoBlob;
         const logo = name ? await this.o.assets.get(name) : null;
-        return { config, planning, logo };
+        const tasks = (await this.o.tasks.list()).map((s) => s.task);
+        return { config, planning, logo, tasks };
       }
     }
     throw new Error('BACKUP_INCONSISTENT');
@@ -136,13 +143,15 @@ export class BackupService {
   ): Promise<{ info: BackupInfo; content: string } | null> {
     const store = await this.store();
     const createdAt = this.now().toISOString();
-    const raw =
-      content ??
-      buildBackup(...this.stateArgs(await this.consistentState()), {
-        kind,
-        productVersion: this.o.productVersion,
-        createdAt,
-      });
+    let raw = content;
+    if (raw === undefined) {
+      const state = await this.consistentState();
+      raw = buildBackup(
+        ...this.stateArgs(state),
+        { kind, productVersion: this.o.productVersion, createdAt },
+        state.tasks,
+      );
+    }
     const data = Buffer.from(raw, 'utf8');
     const digest = sha256(data);
     const reservations = (JSON.parse(raw) as { bookings: unknown[] }).bookings.length;
@@ -262,9 +271,18 @@ export class BackupService {
     });
   }
 
+  /**
+   * Analyse d'un fichier avec l'état du serveur (nombre de tâches, lu par projection), pour
+   * annoncer la suppression des tâches actuelles avant toute confirmation (T10).
+   */
+  async analyze(raw: string) {
+    const tasks = (await this.guarded(() => this.o.tasks.signature())).total;
+    return analyzeBackup(raw, { tasks });
+  }
+
   /** Analyse d'une sauvegarde du serveur (comme un fichier importé). */
   async analyzeStored(id: string) {
-    return analyzeBackup(await this.content(id));
+    return this.analyze(await this.content(id));
   }
 }
 

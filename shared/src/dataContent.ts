@@ -52,5 +52,5 @@ export function analyzeContent(
   if (!m.ok) throw new DataError(`${what} incompatible${s} : ${m.error}`);
   const report = validateData(m.value);
   if (!report.data) throw new DataError(`${what} invalide${s}.`, report.errors);
-  return { data: report.data as Data, warnings: report.warnings, from: m.from };
+  return { data: report.data, warnings: report.warnings, from: m.from };
 }

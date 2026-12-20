@@ -3,18 +3,21 @@
  * 2026) : format de données 7 de l'application (paramètres avec le logo en `data:`, réservations),
  * complété d'une section facultative `server` (manifeste, plateformes et options supprimées,
  * dates d'anonymisation). Depuis V0.9.2.0, format de données 8 : checklists de préparation
- * (`checklists`) et checklist par défaut dans les paramètres.
+ * (`checklists`) et checklist par défaut dans les paramètres. Depuis V0.9.3.0, format de données 9 :
+ * tâches de l'hébergement (`tasks`) et gestion des tâches dans les paramètres.
  *
  * L'analyse d'un fichier (sauvegarde du serveur ou fichier importé) réutilise les migrations et
  * validations de `shared` (formats 1 à 7, AB06), puis applique les limites propres au serveur
  * (50 versements, taille des entités, AB21) : aucune troncature, refus avec la cause.
  */
 import { createHash } from 'node:crypto';
-import { analyzeContent, type Data, DataError } from '@monptisejour/shared/dataContent';
+import { analyzeContent, DataError } from '@monptisejour/shared/dataContent';
 import type { Booking } from '@monptisejour/shared/domain';
 import { SCHEMA_VERSION } from '@monptisejour/shared/migrations';
 import type { AccommodationOption, PlatformConfig } from '@monptisejour/shared/settings';
+import type { ValidatedData } from '@monptisejour/shared/validation';
 import { entityErrors } from '@monptisejour/shared/tableStorageModel';
+import { normalizeTask, type Task } from '@monptisejour/shared/tasks';
 import { z } from 'zod';
 import { detectImageType } from '../assets/image';
 import { LOGO_MAX_BYTES } from '../contracts';
@@ -26,6 +29,7 @@ import {
 } from '../configuration/model';
 import { reservationToEntity, RESERVATION_PREFIX } from '../planning/model';
 import { CHECKLIST_PREFIX, checklistToEntity } from '../checklist/model';
+import { TASK_PREFIX, TASKS_PARTITION, taskToEntity } from '../tasks/model';
 import type { PlanningSnapshot } from '../planning/repository';
 import type { StoredBlob } from '../storage/blobStore';
 import { definedProperties } from '../storage/partitionStore';
@@ -64,7 +68,8 @@ export type ServerSection = z.infer<typeof ServerSectionSchema>;
 
 /** Contenu d'une sauvegarde prêt à être restauré. */
 export type BackupContent = {
-  data: Data;
+  /** Données validées : checklists et tâches toujours présentes (vides pour les anciens formats). */
+  data: ValidatedData;
   deletedPlatforms: PlatformConfig[];
   deletedOptions: AccommodationOption[];
   anonymized: Record<string, string>;
@@ -73,13 +78,15 @@ export type BackupContent = {
 };
 
 export type BackupSummary = {
-  /** Format du fichier analysé (1 à 8 ; 0 : données sans version, refusées). */
+  /** Format du fichier analysé (1 à 9 ; 0 : données sans version, refusées). */
   format: number;
   createdAt: string | null;
   reservations: number;
   platforms: number;
   options: number;
   logo: boolean;
+  /** Tâches de l'hébergement (format 9 ; 0 pour les formats antérieurs). */
+  tasks: number;
   /** Sauvegarde produite par le serveur (section `server` présente). */
   fromServer: boolean;
 };
@@ -116,6 +123,7 @@ export function buildBackup(
   planning: PlanningSnapshot,
   logo: StoredBlob | null,
   meta: { kind: BackupKind; productVersion: string; createdAt: string },
+  tasks: Task[] = [],
 ): string {
   const bookings: Booking[] = planning.reservations
     .map((r) => r.booking)
@@ -142,6 +150,11 @@ export function buildBackup(
     checklists: planning.checklists
       .map((c) => c.checklist)
       .sort((a, b) => a.reservationId.localeCompare(b.reservationId)),
+    // Tâches de l'hébergement (format 9, V0.9.3.0), catégories supprimées ramenées à « Sans
+    // catégorie » (T3).
+    tasks: tasks
+      .map((t) => normalizeTask(t, config.tasks))
+      .sort((a, b) => a.id.localeCompare(b.id)),
     server,
   });
 }
@@ -164,11 +177,20 @@ function readCreatedAt(parsed: unknown) {
   return typeof c === 'string' && c.length <= 40 ? c : null;
 }
 
+/** Avertissement d'un fichier sans tâche alors que le serveur en a (T10, V0.9.3.0). */
+export function tasksRemovedWarning(current: number): string {
+  return current > 1
+    ? `Ce fichier ne contient aucune tâche : les ${current} tâches actuelles seront supprimées par la restauration.`
+    : 'Ce fichier ne contient aucune tâche : la tâche actuelle sera supprimée par la restauration.';
+}
+
 /**
  * Analyse complète d'un fichier avant toute modification (ADR-043, étape 1) : erreurs bloquantes,
- * avertissements métier de `shared`, résumé et empreinte SHA-256 du contenu reçu.
+ * avertissements métier de `shared`, résumé et empreinte SHA-256 du contenu reçu. `current` :
+ * état du serveur (nombre de tâches), pour annoncer avant toute confirmation la suppression des
+ * tâches actuelles par un fichier qui n'en contient pas (T10).
  */
-export function analyzeBackup(raw: string): BackupAnalysis {
+export function analyzeBackup(raw: string, current?: { tasks: number }): BackupAnalysis {
   const digest = sha256(raw);
   const refuse = (errors: string[], summary: BackupSummary | null = null): BackupAnalysis => ({
     valid: false,
@@ -212,7 +234,7 @@ export function analyzeBackup(raw: string): BackupAnalysis {
     });
     if (issues.length) errors.push(`${where} : trop volumineuse pour le stockage du serveur.`);
   });
-  (data.checklists ?? []).forEach((c, i) => {
+  data.checklists.forEach((c, i) => {
     const issues = entityErrors({
       PartitionKey: 'PLANNING',
       RowKey: CHECKLIST_PREFIX + c.reservationId,
@@ -223,6 +245,18 @@ export function analyzeBackup(raw: string): BackupAnalysis {
         `Checklist de préparation n° ${i + 1} : trop volumineuse pour le stockage du serveur.`,
       );
   });
+  data.tasks.forEach((t, i) => {
+    const issues = entityErrors({
+      PartitionKey: TASKS_PARTITION,
+      RowKey: TASK_PREFIX + t.id,
+      ...definedProperties(taskToEntity(t)),
+    });
+    if (issues.length)
+      errors.push(
+        `Tâche n° ${i + 1} : identifiant ou contenu incompatible avec le stockage du serveur.`,
+      );
+  });
+  const fileTasks = data.tasks.length;
   const summary: BackupSummary = {
     format: from,
     createdAt: readCreatedAt(parsed),
@@ -230,13 +264,17 @@ export function analyzeBackup(raw: string): BackupAnalysis {
     platforms: data.settings.platforms.length + (server?.deletedPlatforms.length ?? 0),
     options: data.settings.options.length + (server?.deletedOptions.length ?? 0),
     logo: !!data.settings.logo,
+    tasks: fileTasks,
     fromServer: !!server,
   };
   if (errors.length) return refuse(errors, summary);
   return {
     valid: true,
     errors: [],
-    warnings,
+    warnings: [
+      ...(current && current.tasks > 0 && !fileTasks ? [tasksRemovedWarning(current.tasks)] : []),
+      ...warnings,
+    ],
     summary,
     sha256: digest,
     content: {

@@ -16,6 +16,7 @@ describe('description OpenAPI (ADR-040)', () => {
       '/settings',
       '/settings/pricing',
       '/settings/preparation',
+      '/settings/tasks',
       '/platforms',
       '/platforms/{id}',
       '/options',
@@ -26,6 +27,10 @@ describe('description OpenAPI (ADR-040)', () => {
       '/reservations/{id}/checklist/tasks',
       '/reservations/{id}/checklist/tasks/{taskId}',
       '/reservations/{id}/anonymize',
+      '/tasks',
+      '/tasks/{id}',
+      '/tasks/{id}/complete',
+      '/tasks/{id}/reopen',
       '/revenues/summary',
       '/revenues/monthly',
       '/revenues/details',
@@ -55,6 +60,12 @@ describe('description OpenAPI (ADR-040)', () => {
       'ChecklistResponse',
       'ChecklistTaskCreate',
       'ChecklistTaskUpdate',
+      'TaskSettings',
+      'TaskSettingsResponse',
+      'TaskResponse',
+      'TasksResponse',
+      'TaskCreate',
+      'TaskUpdate',
       'PlatformCreate',
       'PlatformUpdate',
       'PlatformResponse',
@@ -98,6 +109,11 @@ describe('description OpenAPI (ADR-040)', () => {
       'post /reservations/{id}/checklist/tasks',
       'patch /reservations/{id}/checklist/tasks/{taskId}',
       'delete /reservations/{id}/checklist/tasks/{taskId}',
+      // Tâches de l'hébergement (V0.9.3.0, ADR-071) : création avec l'identifiant du client
+      // (idempotente), coche et réouverture idempotentes, appliquées à l'état le plus récent.
+      'post /tasks',
+      'post /tasks/{id}/complete',
+      'post /tasks/{id}/reopen',
     ]);
     for (const [path, item] of Object.entries(doc.paths))
       for (const [method, op] of Object.entries(
