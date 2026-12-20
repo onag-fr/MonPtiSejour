@@ -1,0 +1,1282 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist de la réservation — maquette V0.9.2.0</title>
+<!-- Maquette autonome (analyse V0.9.2.0) : CSS compilé de MonPtiSéjour V0.9.1.0, rendu réel de la
+     démonstration capturé, données fictives. Aucun appel réseau, aucune donnée enregistrée. -->
+<style>*{box-sizing:border-box}body{margin:0;background:#f5f2eb;color:var(--brand-nav, #24332c);font:15px system-ui,sans-serif}header{background:#151d19;padding:22px max(20px,calc((100vw - 1000px)/2));display:flex;align-items:center;gap:14px}header b{font:700 23px Georgia}.brand-home{display:flex;color:inherit;text-decoration:none;border-radius:6px}.brand-home:focus-visible{outline:2px solid white;outline-offset:3px}.sign-out{margin-left:auto;display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}.sign-out:hover{background:#ffffff1f}.sign-out:focus-visible{outline:2px solid white;outline-offset:3px}header small{display:block;color:#ddd4bf;letter-spacing:2px;margin-top:5px}nav{display:flex;gap:8px;max-width:1000px;margin:18px auto;padding:0 16px;flex-wrap:wrap}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid #d5d9d2;background:#fff;color:var(--brand-nav, #24332c);border-radius:8px;padding:10px 14px}button.active,button.primary{background:#244537;color:#fff;border-color:#244537}main{max-width:1000px;margin:auto;padding:0 16px 40px}h1{font:700 30px Georgia;margin:20px 0}h2{font-size:18px}p{line-height:1.5}.panel{background:#fff;border:1px solid #e2ded3;border-radius:12px;padding:20px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.muted{color:#626b65;font-size:13px}.tag{display:inline-block;padding:4px 8px;border-radius:5px;color:#fff;font-size:12px}.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.spread{justify-content:space-between}.event{border-left:5px solid #b9a16c;padding:12px 0 12px 12px;border-bottom:2px solid #c9cfc8;cursor:pointer}.event:last-child{border-bottom:0}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid #ddd;border-left:1px solid #ddd}.day{min-height:105px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;overflow:hidden}.weekday{text-align:center;padding:8px;font-size:12px;background:#eeeae0}.outside{background:#f6f6f6;color:#717171}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}label.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-weight:600}input,select,textarea{width:100%;min-width:0;border:1px solid #c9d0c9;border-radius:7px;padding:10px;background:#fff;color:var(--brand-nav, #24332c)}input[type=checkbox]{width:auto}.notice{background:#f3e8cb;padding:12px;border-radius:8px}.error{color:#a52532}footer{text-align:center;color:#666;font-size:12px;padding:15px}@media(max-width:600px){header{padding:18px}header b{font-size:20px}.sign-out{padding:8px 10px}.sign-out span{display:none}.grid{grid-template-columns:1fr}.panel{padding:13px}.day{min-height:95px;padding:2px}nav button{flex:1;padding:9px 5px}h1{font-size:25px}}.day{padding:5px 0;min-width:0}.day>b{display:block;padding:0 5px}.occupancy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px;min-height:44px;background:none}.occupancy .arrival{grid-column:2;border-radius:5px 0 0 5px}.occupancy .departure{grid-column:1;border-radius:0 5px 5px 0}.occupancy .stay{grid-column:1 / 3}.cal-scroll{overflow-x:auto}.cal{min-width:560px}@media(max-width:600px){.cal{min-width:560px}}.situation{padding:12px 16px}.situation h2{font-size:14px;color:#626b65;margin:0 0 5px}.situation .state-title{font-size:19px;font-weight:700;display:flex;align-items:center;gap:8px;margin:0}.situation .state{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.situation .details{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:5px;font-size:13px}.situation .details p{margin:0}.situation .tag{padding:2px 6px}.relative{font:700 30px Georgia;margin:12px 0 5px}.confirmation{font-size:13px;font-weight:600;margin:12px 0;color:#86631d}.rotation{border:1px solid #e2ded3;border-radius:9px;padding:14px;margin-top:12px}.rotation.warning{border-color:#b78a37}.rotation.warning .gap{background:#a52532}.rotation.warning .duration{color:#a52532}.rotation .note{margin-bottom:0}.demo-clock{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.demo-clock input{width:auto;padding:5px 8px;font-size:13px}.day.weekend:not(.outside){background:#f0ebdd}.weekday.weekend{background:#e2dbca}.day.today>b{color:#fff;background:#244537;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;margin-left:4px;padding:0}.month-summary{border:1px solid #e2ded3;border-radius:8px;padding:8px 12px;background:#fff}@media(max-width:600px){.month-summary{padding:7px 4px}}.reservation-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.reservation-filters button{padding:7px 10px;font-size:13px}.list-row{display:block;width:100%;text-align:left;border:0;border-left:5px solid #b9a16c;border-bottom:2px solid #c9cfc8;border-radius:0;padding:12px;background:#fff}.list-row:last-child{border-bottom:0}.list-row:hover{background:#f8f7f2}.list-row p{margin:7px 0}.list-row .meta{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}.stay-state{font-size:12px;font-weight:600;color:#626b65}.stay-state.current{color:#245ba6}.stay-state.future{color:#247650}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.detail-grid dt{font-size:13px;color:#626b65}.detail-grid dd{margin:4px 0 0;overflow-wrap:anywhere}.detail-notes{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:600px){.reservation-filters button{padding:7px 8px}.detail-grid{gap:10px}}.delete-reservation{color:#a52532;border-color:#d8b5b9;margin-left:auto}.delete-reservation:hover{background:#fff1f1}.list-filter-bar{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.list-filter-bar .reservation-filters{margin:0;flex-shrink:1}.platform-checkbox{-moz-appearance:none;appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:16px!important;height:16px;padding:0;margin:0 3px 0 0;vertical-align:middle;border:1px solid #a0a0a0;border-radius:3px;background:#fff;cursor:pointer;flex-shrink:0}.platform-checkbox:checked{background:#244537;border-color:#244537}.platform-checkbox:checked:after{content:"";width:8px;height:4px;border-left:2px solid white;border-bottom:2px solid white;transform:rotate(-45deg) translateY(-1px)}.platform-checkbox:focus-visible{outline:2px solid #b69a60;outline-offset:2px}.booking-form fieldset{border:0;padding:0;margin:0 0 16px;min-width:0}.booking-form fieldset+fieldset{border-top:2px solid #c9cfc8;padding-top:14px}.booking-form legend{font-weight:700;font-size:16px;margin-bottom:10px}.booking-form .grid{gap:0 12px}.booking-form .guest-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.booking-form .checks{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 8px}.form-summary{background:#f5f2eb;border:1px solid #e2ded3;border-radius:8px;padding:10px 12px;margin:0 0 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}.form-summary strong{font-size:17px}.form-summary .muted{margin-left:auto}.form-summary .invalid{color:#a52532}.form-feedback{margin:4px 0 10px;font-size:13px}.form-feedback.ok{color:#247650}.booking-form button:disabled{opacity:.5;cursor:not-allowed}.booking-form #error:empty{display:none}@media(max-width:600px){.booking-form .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.booking-form .guest-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.form-summary .muted{margin-left:0;width:100%}.booking-form input,.booking-form select{padding:8px 5px}}.booking-form input[type=date]{cursor:pointer}.booking-form .checks label{display:flex;align-items:center;gap:5px}.booking-form .checks .platform-checkbox{padding:0}.date-wrap{position:relative;display:block}.date-trigger{width:100%;text-align:left;background:#fff;display:flex;justify-content:space-between;align-items:center;font:inherit;color:inherit;padding:10px;border:1px solid #c9cfc8}.date-popup{position:absolute;top:100%;left:0;z-index:30;background:#fff;border:1px solid #c9cfc8;border-radius:8px;box-shadow:0 6px 20px #0002;padding:10px;width:min(280px,80vw)}.date-popup[hidden]{display:none}.date-popup .date-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.date-popup .date-days button{padding:6px 0;min-width:0;background:#fff;color:var(--brand-nav, #24332c);border:0}.date-popup .date-days button.selected{background:#244537;color:#fff}.date-popup .date-days button:hover{outline:1px solid #244537}.date-popup .date-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.date-popup .date-head button{padding:4px 9px}.date-popup .date-days small{font-size:11px}@media(max-width:600px){.date-popup{width:min(250px,80vw)}}nav{position:sticky;top:0;z-index:40;background:#f5f2eb;padding-top:8px;padding-bottom:8px}nav .nav-icon{display:none}nav button.primary{display:inline-flex;align-items:center;justify-content:center;gap:6px}nav button.primary .nav-icon{display:block;width:18px;height:18px;flex-shrink:0}nav button:focus-visible,button:focus-visible{outline:2px solid #b69a60;outline-offset:2px}.toast{position:fixed;bottom:24px;right:24px;z-index:60;background:#244537;color:#fff;padding:12px 18px;border-radius:8px;box-shadow:0 4px 16px #0002;max-width:calc(100vw - 32px)}.toast[hidden]{display:none}.date-wrap,.date-trigger{min-width:0}@media(max-width:600px){body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}nav{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #c9cfc8;box-shadow:0 -3px 14px #0001;flex-wrap:nowrap;gap:4px}nav button{min-width:0;min-height:54px;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px}nav .nav-icon,nav button.primary .nav-icon{display:block;width:20px;height:20px}nav button.primary{gap:3px}nav button:not(.active):not(.primary){border-color:transparent}.toast{bottom:calc(84px + env(safe-area-inset-bottom));right:16px;left:16px}main{padding-bottom:12px}.booking-form input:not([type=checkbox]),.booking-form select,.booking-form textarea,.date-trigger{font-size:16px;min-height:44px}.date-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(320px,90vw);z-index:50}.date-popup .date-days button{min-height:36px}.list-row{padding:12px 9px}.booking-form .checks label{min-height:36px}}:root{--control-border: #c9d0c9;--section-divider: #c9cfc8;--control-radius: 7px;--card-padding: 20px;--card-gap: 12px;--section-title-size: 18px;--section-title-gap: 16px}.date-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-weight:600;min-width:0}.date-trigger{border-color:var(--control-border);border-radius:var(--control-radius);font-weight:400}.date-popup{max-width:calc(100vw - 36px);font-weight:400}.detail-grid .confirmation{margin:0}.date-popup .date-days button:focus-visible{outline-offset:0}input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #b69a60;outline-offset:2px}.upcoming-events .event-day{padding:12px 0}.event-day+.event-day{border-top:2px solid var(--section-divider)}.event-day h3{font-size:14px;color:#52635a;margin:0 0 10px;text-transform:capitalize}.event-row{display:flex;width:100%;align-items:center;text-align:left;gap:14px;border:0;background:transparent;padding:10px 0;color:inherit}.event-row:hover{background:#f7f8f5}.event-time{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:76px;padding:12px 8px;border-radius:8px;background:#f3f0e7;color:#946018}.event-time.arrival-event{background:#eaf0ea;color:#244537}.event-info{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}.event-info .confirmation{margin:0}.event-rotation{display:flex;align-items:center;justify-content:center;gap:8px;color:#244537;font-size:13px;padding:8px;border-top:1px solid #e4e8e1;border-bottom:1px solid #e4e8e1}.event-rotation small{display:block;font-weight:400}.event-rotation.short{color:#946018;background:#fff7e8}@media(max-width:600px){.event-row{gap:9px}.event-time{min-width:62px}.event-info{font-size:13px}}.month-summary{margin:16px 0 0}.calendar-filters{margin:24px 0 12px}.calendar-grid{min-width:560px;border-left:1px solid #ddd;border-top:1px solid #ddd}.calendar-weekdays,.calendar-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.calendar-week{position:relative}.calendar-week .day{position:relative;min-height:105px;padding:5px 0;overflow:hidden}.calendar-week .day>b{height:26px;line-height:26px}.calendar-band{position:absolute;top:33px;height:40px;border:0;border-radius:0;color:#fff;padding:0;display:block;min-width:0;overflow:hidden;font-size:11px;line-height:1.2;text-align:center}.calendar-band.starts{border-radius:5px 0 0 5px}.calendar-band.ends{border-radius:0 5px 5px 0}.calendar-band.starts.ends{border-radius:5px}.band-label{position:absolute;left:4px;right:4px;top:50%;transform:translateY(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calendar-band.starts .band-label{left:36px}.calendar-band.ends .band-label{right:36px}.band-arrival,.band-departure{position:absolute;top:50%;transform:translateY(-50%);font-size:10px;width:35px;text-align:center}.band-arrival{left:0}.band-departure{right:0}.calendar-band.short .band-label{top:10px;left:2px;right:2px;font-size:10px;transform:none}.calendar-band.short .band-arrival,.calendar-band.short .band-departure{top:auto;bottom:4px;transform:none}.calendar-band.short:not(.starts):not(.ends) .band-label{top:50%;transform:translateY(-50%)}.calendar-band.short.starts:not(.ends),.calendar-band.short.ends:not(.starts){font-size:9px}.calendar-band:focus-visible{outline:2px solid #151d19;outline-offset:-2px;z-index:2}.calendar-free{position:absolute;top:33px;left:0;width:100%;height:40px;background:transparent;border:0;border-radius:0;color:transparent;padding:0}.calendar-free.half{left:50%;width:50%}.calendar-free:hover,.calendar-free:focus-visible{background:#e5eee5;color:#626b65;outline:1px dashed #82978a;outline-offset:-2px}.panel,.panel.situation{padding:var(--card-padding);margin:var(--card-gap) 0;background:#fff;border:1px solid #e2ded3;border-radius:12px}.section-title,.situation .section-title,.booking-form legend{font-family:inherit;font-size:var(--section-title-size);font-weight:700;line-height:1.35;color:var(--brand-nav, #24332c);text-align:left;margin:0 0 var(--section-title-gap)}.booking-form legend{padding:0 8px 0 0}.occupation-card .month-summary{border:0;border-radius:0;padding:0;margin:16px 0 0;background:transparent}.month-label{font-size:16px;text-transform:capitalize}.calendar-card .calendar-filters{margin:0 0 12px}@media(max-width:600px){:root{--card-padding: 13px}}.section-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:16px}.section-header .section-title{margin:0}.guest-name{font-family:inherit;font-size:15px;font-weight:700;color:var(--brand-nav, #24332c);line-height:1.5}.guest-info{font-family:inherit;font-size:13px;font-weight:400;color:#626b65;line-height:1.5}.date-popup .date-days button:disabled{background:#f5f5f5;opacity:1;outline:none}.date-popup .date-head button:disabled{cursor:not-allowed}.situation .stay-summary{border:0}.situation .stay-summary .tag{padding:4px 8px}.situation .rotation-remaining{margin:0 0 6px}.situation .stay-summary:focus-visible{outline:2px solid #244537;outline-offset:2px}.info-panel{border:1px solid #d5dad3;border-radius:8px;min-width:0;background:#fff;margin:0 0 12px}.info-panel-header{display:flex;align-items:center;gap:8px;margin:0;padding:10px 14px;background:#f0f3ef;border-bottom:1px solid #d5dad3;border-radius:7px 7px 0 0;font:600 16px/1.4 system-ui,sans-serif;color:var(--brand-nav, #24332c)}.info-panel-header svg{color:#244537;flex-shrink:0}.info-panel-body{padding:14px;min-width:0}.info-panel-body>:last-child{margin-bottom:0}.situation .info-panel{margin-top:16px}.situation .stay-summary{padding:0;border-radius:4px}.booking-form .info-panel{margin-bottom:16px}.booking-form .info-panel-body{overflow:visible}.info-panel .detail-grid{margin-bottom:0}@media(max-width:600px){.info-panel-body,.info-panel-header{padding:10px}}.date-popup .date-days button{border-radius:5px;min-height:32px}.date-popup .date-days button.occupied-full,.date-legend .occupied-full{background:#dce1dc}.date-popup .date-days button.occupied-am,.date-legend .occupied-am{background:linear-gradient(90deg,#dce1dc 50%,#fff 50%)}.date-popup .date-days button.occupied-pm,.date-legend .occupied-pm{background:linear-gradient(90deg,#fff 50%,#dce1dc 50%)}.date-popup .date-days button:disabled{color:#929992;cursor:not-allowed}.date-popup .date-days button.selected{border-radius:5px;box-shadow:inset 0 0 0 2px #244537}.date-popup .date-days button.selected.occupied-am,.date-popup .date-days button.selected.occupied-pm{color:var(--brand-nav, #24332c)}.date-legend{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:10px;font-size:10px;color:#626b65}.date-legend span{display:inline-flex;align-items:center;gap:4px}.date-legend i{display:inline-block;width:16px;height:12px;border:1px solid #c9cfc8;border-radius:3px}.date-legend small{width:100%;font-size:10px;line-height:1.4}.month-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:8px}.stat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;padding:12px 4px;background:#f7f9f6;border:1px solid #d5dad3;border-radius:8px;text-align:center}.stat-card svg{color:var(--brand-primary, #52715f);flex-shrink:0}.stat-card-value{font-size:28px;font-weight:700;line-height:1.2;color:var(--brand-nav, #24332c);font-variant-numeric:tabular-nums}.stat-card-label{font-size:13px;line-height:1.3;color:#626b65;overflow-wrap:anywhere}@media(max-width:600px){.month-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}.stat-wrap{position:relative;min-width:0;display:flex}.stat-trigger{width:100%;font:inherit;cursor:help}.stat-tooltip{position:absolute;top:calc(100% + 8px);left:0;z-index:30;background:var(--brand-nav, #24332c);color:#fff;border-radius:7px;padding:12px;min-width:200px;font-size:13px;text-align:left;box-shadow:0 4px 12px #0002;pointer-events:none}.stat-tooltip[hidden]{display:none}.stat-tooltip:before{content:"";position:absolute;top:-6px;left:25px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:6px solid var(--brand-nav, #24332c)}.stat-tip-row{display:flex;align-items:center;gap:8px;margin-top:8px}.stat-tip-row span:last-child{margin-left:auto;white-space:nowrap}.stat-dot{width:8px;height:8px;border-radius:50%;flex:none}@media(max-width:600px){.stat-wrap:nth-child(2) .stat-tooltip{left:auto;right:0}.stat-wrap:nth-child(2) .stat-tooltip:before{left:auto;right:25px}}.reservation-metrics{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 14px;min-width:0;color:#626b65;font:400 13px/1.5 system-ui,sans-serif}.reservation-metric{display:inline-flex;align-items:flex-start;gap:6px;min-width:0;max-width:100%}.reservation-metric svg,.metric-field-label svg{flex:none;width:16px;height:16px;margin-top:2px;color:#626b65}.reservation-metric>span{min-width:0;overflow-wrap:anywhere}.reservation-metric.metric-guests{flex-basis:100%}.metric-field-label{display:inline-flex;align-items:center;gap:6px}.form-summary .reservation-metrics{flex:1 1 240px}.detail-grid .reservation-metrics{display:inline-flex}.reservation-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}.reservation-heading .stay-state{white-space:nowrap}.event-rotation strong{font-weight:700}.detail-extra{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px}.detail-extra svg{flex-shrink:0;color:#626b65;margin-top:3px}.detail-extra span{min-width:0;overflow-wrap:anywhere}.detail-extra b{font-weight:600}.rotation-remaining strong{font-weight:700}.section-header-actions,.section-actions{display:flex;align-items:center;gap:8px}.section-header-actions{flex-wrap:wrap;margin-left:auto}.section-actions button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;background:transparent;color:var(--brand-primary, #52715f)}.section-actions button:hover,.section-actions button:focus-visible{background:#f0f3ef}.share-dialog{width:min(560px,calc(100% - 32px));border:1px solid #d5dad3;border-radius:12px;padding:20px;color:var(--brand-nav, #24332c)}.share-dialog::backdrop{background:#0006}.share-dialog textarea{display:block;width:100%;box-sizing:border-box;margin:12px 0;resize:vertical}.share-dialog button{display:inline-flex;align-items:center;gap:6px}.print-heading{display:none}@media(max-width:600px){.section-actions button{width:44px;height:44px}.section-header-actions{gap:4px}.section-actions{gap:2px}}@media print{body.printing-section header,body.printing-section nav,body.printing-section footer,body.printing-section main>:not(.print-target),body.printing-section .toast{display:none!important}body.printing-section main{display:block;width:100%;max-width:none;margin:0;padding:0}body.printing-section .print-target{display:block!important;box-shadow:none;border:0;padding:0;margin:0;width:100%;max-width:none;overflow:visible}.print-target .print-heading{display:block;margin-bottom:12px}.print-target .section-header-actions,.print-target .list-filter-bar,.print-target .field,.print-target .calendar-filters,.print-target .calendar-free,.print-target .delete-reservation,.print-target .share-dialog,.print-target>.bar{display:none!important}.print-target .cal-scroll{overflow:visible}.print-target .calendar-grid{min-width:0}.print-target .calendar-week,.print-target .event-day,.print-target .info-panel{break-inside:avoid}.print-target button{color:inherit;print-color-adjust:exact;-webkit-print-color-adjust:exact}.print-target{print-color-adjust:exact;-webkit-print-color-adjust:exact}}header,nav{background:var(--brand-nav, #24332c)}header{color:#fff}.brand-logo{width:64px;height:64px;object-fit:contain}.primary{background:var(--brand-primary, #52715f)!important;color:#fff}.print-heading img{object-fit:contain;vertical-align:middle;margin-right:8px}@media(min-width:601px){nav{background:#f5f2eb}nav button{background:transparent;border:1px solid #c5cbc3;border-color:color-mix(in srgb,var(--brand-nav, #24332c) 30%,transparent);color:var(--brand-nav);box-shadow:none}nav button.active{background:var(--brand-nav);border-color:var(--brand-nav);color:#fff}nav button:not(.active):hover{background:#e8e9e3}}.settings-page .section-header{flex-wrap:nowrap}.settings-page .section-title{min-width:0}.settings-back,.settings-icon{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:var(--brand-primary);white-space:nowrap}.settings-back:hover,.settings-icon:hover{background:#f0f3ef}.settings-menu-item{display:flex;align-items:center;text-align:left;width:100%;gap:12px;padding:12px;margin:0 0 12px;border:1px solid #d5dad3;border-radius:8px;background:#f7f9f6;color:var(--brand-nav)}.settings-menu-item:hover{background:#edf1ed}.settings-menu-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:8px;background:#e7ede7;color:var(--brand-primary)}.settings-menu-text{flex:1;min-width:0;display:grid;gap:4px}.settings-menu-text small{color:#626b65;font-size:13px}.settings-menu-item>svg{flex:none}.settings-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.settings-page button.primary{display:inline-flex;align-items:center;gap:8px}.platform-editor{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:end;gap:12px;padding:12px;margin-bottom:12px;border:1px solid #d5dad3;border-radius:8px;background:#f7f9f6}.platform-editor .field{margin:0;min-width:0}.platform-active{display:flex;align-items:center;gap:6px;min-height:42px;white-space:nowrap}.platform-active input{width:auto;accent-color:var(--brand-primary)}.delete-platform{color:#b45353;min-height:42px}.settings-label{display:block;margin-bottom:4px}.color-picker{display:flex;align-items:center;gap:6px;max-width:100%}.color-picker input[type=color]{width:48px;height:42px;padding:4px;flex:none;cursor:pointer}.color-picker input[type=text]{width:105px;min-width:0}.color-picker input[aria-invalid=true]{border-color:#b45353}.theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.theme-card{display:grid;gap:8px;padding:10px;text-align:center}.theme-card.selected{outline:2px solid var(--brand-primary)}.theme-swatches{display:flex;height:32px;border-radius:4px;overflow:hidden}.theme-swatches i{flex:1}.appearance-colors{display:flex;flex-wrap:wrap;gap:20px}.appearance-colors>div{display:grid;gap:6px}.theme-preview{background:#f5f2eb;padding:12px;border-radius:8px}.preview-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px}.preview-nav span,.preview-action{padding:8px;border-radius:5px;display:inline-block}.preview-panel{background:#fff;border:1px solid #d5dad3;padding:12px;margin-top:12px;border-radius:8px}.settings-page input[hidden]{display:none}.settings-page .field input[type=number]{max-width:120px}@media(max-width:600px){.platform-editor{grid-template-columns:minmax(0,1fr) auto auto;gap:8px}.platform-editor .field{grid-column:1/-1}.platform-editor .color-picker{flex-wrap:wrap}.settings-menu-item{padding:10px}.settings-back{padding:6px}.settings-page .section-title{font-size:16px}}.settings-fields{display:grid;gap:0;margin:8px 0 16px}.settings-field{display:grid;grid-template-columns:20px minmax(0,1fr) 150px;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid #d5dad3}.settings-field>svg{color:var(--primary, #52715f)}.settings-field-text{display:grid;gap:4px;min-width:0}.settings-field-text strong{font-size:15px;font-weight:600}.settings-field-text small{font-size:13px;color:#626b65}.settings-field-control{min-width:0;display:flex;justify-content:flex-end}.settings-field-control input,.settings-field-control select{width:100%;min-width:0;box-sizing:border-box}.settings-field-control input[type=number]{max-width:90px}@media(max-width:480px){.settings-field{grid-template-columns:20px minmax(0,1fr) 108px;gap:8px}.settings-field-control select{font-size:13px}.settings-field-text strong{font-size:14px}}.branding-fields .settings-field{grid-template-columns:20px minmax(0,1fr) minmax(220px,40%)}.branding-fields .settings-field>svg,.branding-logo-heading>svg{color:var(--brand-primary, #52715f)}.branding-logo-heading{display:flex;align-items:flex-start;gap:12px;padding:16px 0 12px}.branding-logo-heading>svg{flex:none}.logo-picker{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px;border:1px solid #d5dad3;border-radius:8px;background:#f7f9f6;min-width:0}.logo-preview{width:96px;height:96px;display:grid;place-items:center;background:#fff;border:1px solid #d5dad3;border-radius:8px;color:var(--brand-primary, #52715f);flex:none}.logo-preview img{width:82px;height:82px;object-fit:contain}.logo-picker-actions{display:grid;justify-items:start;gap:8px;flex:1 1 200px;min-width:0}.logo-picker-actions button{display:inline-flex;align-items:center;gap:8px;max-width:100%;white-space:normal;text-align:left}.logo-upload{border-color:var(--brand-primary, #52715f);color:var(--brand-primary, #52715f)}.logo-picker-actions small[role=alert]{color:#a33}@media(max-width:600px){.branding-fields .settings-field{grid-template-columns:20px minmax(0,1fr);gap:8px}.branding-fields .settings-field-control{grid-column:2;justify-content:stretch}.logo-picker{gap:12px;padding:12px}}.option-add{display:flex;gap:10px;align-items:center;margin:12px 0}.option-add input{flex:1;min-width:0}.option-editor{grid-template-columns:minmax(0,1fr) auto auto}.booking-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.booking-options label{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}.booking-options input{width:18px;height:18px;flex:none;accent-color:var(--brand-primary)}@media(max-width:600px){.booking-options{grid-template-columns:1fr}.option-editor .field{grid-column:1/-1}}main button:has(>svg):not(.settings-menu-item):not(.theme-card){display:inline-flex;align-items:center;justify-content:center;gap:8px}main button:has(>svg)>svg{flex-shrink:0}.platform-url{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #d5dad3;padding-top:10px}.platform-url .field{flex:1;min-width:0}.platform-url a{color:var(--brand-primary);display:inline-flex}.url-error{width:100%;color:#a33}.platform-badge{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 9px;border:1px solid var(--control-border);border-radius:8px;background:transparent;color:inherit;font-size:12px;font-weight:400;line-height:1.35;text-decoration:none;vertical-align:middle;box-sizing:border-box}.platform-badge-dot{width:10px;height:10px;border-radius:50%;flex:none}.platform-badge>span:nth-child(2){min-width:0;overflow-wrap:anywhere}.platform-badge>svg{flex:none;color:var(--brand-primary)}a.platform-badge:hover{background:color-mix(in srgb,var(--brand-primary) 8%,transparent);border-color:var(--brand-primary)}a.platform-badge:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px}.platform-badge.platform-badge-large{font-size:16px;padding:12px 15px;gap:10px;border-radius:10px}.platform-badge-large .platform-badge-dot{width:13px;height:13px}.reservation-clickable{position:relative;cursor:pointer}.reservation-clickable .reservation-open-overlay{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:transparent;z-index:1;cursor:pointer}.reservation-clickable .reservation-open-overlay:hover{background:transparent}.reservation-clickable .reservation-open-overlay:focus-visible{outline:2px solid var(--brand-primary);outline-offset:-2px}.reservation-clickable a.platform-badge{position:relative;z-index:2;cursor:pointer}.pricing-field .field{margin-bottom:4px}.pricing-reset{margin:0 0 10px;padding:2px 8px;font-size:13px}.pricing-commission{margin:12px 0 4px}.pricing-check{display:block;margin-bottom:12px}.pricing-summary{width:100%;margin:12px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}.pricing-summary caption{text-align:left;font-weight:600;padding-bottom:6px}.pricing-summary th,.pricing-summary td{padding:6px 0;border-bottom:1px solid #e3e6e1;vertical-align:top}.pricing-summary th{text-align:left;font-weight:400;padding-right:12px}.pricing-summary td{text-align:right;white-space:nowrap}.pricing-summary .pricing-total th,.pricing-summary .pricing-total td{font-weight:700}.pricing-net{font-size:17px;margin:0 0 4px}.payment-row{display:grid;grid-template-columns:1.4fr 1fr 1fr 2fr auto;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid #e3e6e1}.payment-row .field{margin:0}.payment-remove{margin-bottom:4px}.payment-totals{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:14px 0 6px}.finance-status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid currentColor}.finance-unknown{color:#4b5563;background:#f3f4f6}.finance-pending{color:#8a4b00;background:#fff4e0}.finance-partial{color:#1d4f91;background:#e8f0fb}.finance-paid{color:#1f6b3a;background:#e6f4ea}.finance-overpaid{color:#9b1c1c;background:#fdecec}@media(max-width:600px){.payment-row{grid-template-columns:1fr 1fr auto}.payment-date{grid-column:1 / -1}.payment-row>label:nth-of-type(3){grid-column:1 / 3}}.payment-list-title{margin:16px 0 6px;font-size:15px}.payment-list{list-style:none;margin:0 0 12px;padding:0}.payment-list li{display:grid;grid-template-columns:9em 1fr auto;gap:10px;padding:6px 0;border-bottom:1px solid #e3e6e1}.payment-amount{text-align:right;font-variant-numeric:tabular-nums}.pricing-details summary{cursor:pointer;font-weight:600;margin:8px 0}@media print{.pricing-details::details-content{content-visibility:visible;display:block}.pricing-details summary{list-style:none}}@media(max-width:600px){.payment-list li{grid-template-columns:1fr auto}.payment-list li>:nth-child(2){grid-column:1;grid-row:2}}.tax-rule{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr auto;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid #e3e6e1}.tax-rule .field{margin:0}.tax-rule-summary{grid-column:1 / -1;margin:0}.pricing-detail-row th,.pricing-detail-row td{color:#4b5563}@media(max-width:600px){.tax-rule{grid-template-columns:1fr 1fr}}.select-filters{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin:12px 0}.select-filters .field{margin:0;min-width:160px}.select-filters .reservation-filters{margin:0}.revenue-tabs{margin:4px 0 16px}.revenue-stats .stat-card-value{font-size:22px}.revenue-totals{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0 0 8px}.column-chart{position:relative}.column-chart svg,.donut-chart svg{display:block;width:100%;height:auto}.chart-grid{stroke:#e3e6e1;stroke-width:1}.chart-zero{stroke:#8a948e;stroke-width:1}.chart-axis{fill:#626b65;font-size:12px;font-variant-numeric:tabular-nums}.chart-bar{fill:var(--brand-primary, #52715f)}.chart-future-fill{fill:var(--brand-primary, #52715f);opacity:.35}.chart-future-hatch{stroke:var(--brand-primary, #52715f);stroke-width:2}.chart-active .chart-bar{fill:var(--brand-nav, #24332c)}.chart-hit{fill:transparent}.chart-tooltip{position:absolute;top:0;transform:translate(-50%);display:flex;flex-direction:column;gap:2px;padding:6px 10px;background:#fff;border:1px solid #c9cfc8;border-radius:6px;box-shadow:0 3px 10px #0002;font-size:13px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}.chart-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 0;font-size:13px}.chart-key{display:inline-block;width:14px;height:10px;border-radius:2px;margin-left:8px}.chart-key-done{background:var(--brand-primary, #52715f)}.chart-key-future{background:repeating-linear-gradient(45deg,var(--brand-primary, #52715f) 0 2px,color-mix(in srgb,var(--brand-primary, #52715f) 35%,white) 2px 5px)}.chart-data summary{cursor:pointer;margin:8px 0}.donut-chart{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:20px;align-items:center}.donut-track{stroke:#eef0ec}.donut-total{font-size:15px;font-weight:700;fill:var(--brand-nav, #24332c)}.donut-label{font-size:11px;fill:#626b65}.donut-legend{list-style:none;margin:0;padding:0}.donut-legend li{display:grid;grid-template-columns:auto 1fr auto 4.5em;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e3e6e1;font-variant-numeric:tabular-nums}.donut-legend li>:nth-child(n+3){text-align:right}.donut-name{font-weight:600}.table-scroll{overflow-x:auto}.revenue-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.revenue-table th,.revenue-table td{padding:6px 8px;border-bottom:1px solid #e3e6e1;white-space:nowrap}.revenue-table thead th{text-align:right;font-size:13px;color:#4b5563}.revenue-table thead th:first-child,.revenue-table tbody th{text-align:left;font-weight:400}.revenue-table td{text-align:right}.revenue-table .pricing-total th,.revenue-table .pricing-total td{font-weight:700}@media(max-width:600px){.revenue-stats .stat-card-value{font-size:18px}.donut-chart{grid-template-columns:1fr}.donut-chart svg{max-width:220px;margin:0 auto}.select-filters .field{min-width:0;flex:1 1 140px}}.platform-legend{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:10px 0 0;padding:0}.revenue-stats-5{grid-template-columns:repeat(5,minmax(0,1fr))}.stat-card-detail{font-size:12px;line-height:1.3;color:#626b65}.delta{display:inline-flex;align-items:center;gap:4px;font-weight:600}.delta svg{color:currentColor!important}.delta-up{color:#1f6b3a}.delta-down{color:#9b1c1c}.revenue-definitions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0;font-size:13px}.revenue-definitions dt{font-weight:600}.revenue-definitions dd{margin:0}.revenue-table .platform-badge,.revenue-table th .badge{white-space:nowrap}@media(max-width:900px){.revenue-stats-5{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.revenue-stats-5{grid-template-columns:repeat(2,minmax(0,1fr))}.revenue-definitions{grid-template-columns:1fr}.revenue-definitions dd{margin-bottom:6px}}
+</style>
+<style>/* Couleurs du thème par défaut, posées par l'application au démarrage (App.tsx). */
+:root {
+  --brand-primary: #52715f;
+  --brand-nav: #24332c;
+}
+/* ---- Bandeau propre à la maquette (absent de l'application) ---- */
+.mock-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: #fff8dc;
+  border-bottom: 2px dashed #c9a227;
+  font-size: 13px;
+}
+.mock-toolbar select {
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid #c9b77a;
+  max-width: 100%;
+}
+.mock-hint {
+  color: #6b5a1d;
+}
+.mock-embedded .mock-toolbar {
+  display: none;
+}
+
+/*
+ * ---- Proposition : préparation de l'hébergement ----
+ * Couleurs existantes réutilisées : texte #24332c (thème), atténué #626b65, bordures #e2ded3 et
+ * #d5dad3, fond neutre #f0f3ef, bouton principal #244537, vert #247650 et ambre #946018 (états de
+ * la carte « L'hébergement est actuellement »). Seule nouveauté : remplissage ambre de la barre
+ * (#b7802a, contraste 3:1 sur blanc pour un élément graphique).
+ */
+.prep-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+}
+.prep-state svg {
+  flex: none;
+}
+.prep-state.neutral {
+  color: #626b65;
+}
+.prep-state.amber {
+  color: #946018;
+}
+.prep-state.green {
+  color: #247650;
+}
+.prep-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #e5e8e3;
+  overflow: hidden;
+}
+.prep-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #9aa39d;
+  transition: width 0.2s ease-out;
+}
+.prep-bar.amber > span {
+  background: #b7802a;
+}
+.prep-bar.green > span {
+  background: #247650;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prep-bar > span {
+    transition: none;
+  }
+}
+.prep-count {
+  font-variant-numeric: tabular-nums;
+}
+.prep-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #626b65;
+  flex: none;
+}
+.prep-icon-btn:hover {
+  background: #f0f3ef;
+  color: var(--brand-nav, #24332c);
+}
+.prep-outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border: 1px solid #244537;
+  color: #244537;
+  background: #fff;
+  font-weight: 600;
+}
+.prep-outline:hover {
+  background: #f0f3ef;
+}
+.prep-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 10px 2px;
+  color: #244537;
+  font-weight: 600;
+}
+.prep-link-btn:hover {
+  text-decoration: underline;
+}
+.prep-danger {
+  color: #a3242d;
+  border-color: #e7c3c5;
+}
+
+/* ---- Résumé (fiche de réservation et tableau de bord) ---- */
+.prep-summary {
+  display: grid;
+  gap: 10px;
+}
+.prep-summary-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.prep-summary-line b {
+  font-variant-numeric: tabular-nums;
+}
+.prep-open {
+  width: 100%;
+}
+.prep-home {
+  padding-top: 12px;
+}
+.prep-home-divider {
+  border: 0;
+  border-top: 1px solid #e2ded3;
+  margin: 0 0 12px;
+}
+.prep-home-ready {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  min-height: 48px;
+}
+.prep-home-ready:hover .prep-state {
+  text-decoration: underline;
+}
+.prep-home-ready small {
+  display: block;
+  color: #626b65;
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.prep-home-ready .prep-chevron {
+  margin-left: auto;
+  color: #626b65;
+}
+
+/* ---- Page dédiée ---- */
+.prep-page {
+  max-width: 720px;
+}
+.prep-back {
+  margin-top: 8px;
+}
+.prep-page h1 {
+  margin: 14px 0 6px;
+}
+.prep-guest {
+  margin: 0 0 14px;
+}
+.prep-guest .guest-name {
+  font-size: 17px;
+}
+.prep-progress {
+  background: #fff;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 0 0 14px;
+}
+.prep-progress-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.prep-pct {
+  font: bold 30px Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+.prep-progress p {
+  margin: 10px 0 0;
+}
+.prep-readonly {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #f0f3ef;
+  border: 1px solid #d5dad3;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.prep-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0 0 6px;
+  cursor: pointer;
+}
+.prep-filter input,
+.prep-task input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #244537;
+  flex: none;
+}
+.prep-cat {
+  background: #fff;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+  margin: 0 0 12px;
+}
+.prep-cat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  font-weight: 600;
+  font-size: 16px;
+}
+.prep-cat-head:hover {
+  background: #faf9f5;
+}
+.prep-cat-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prep-cat-count {
+  color: #626b65;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.prep-cat.done .prep-cat-count {
+  color: #247650;
+}
+.prep-chevron {
+  flex: none;
+  transition: transform 0.15s;
+}
+.prep-cat-head[aria-expanded='false'] .prep-chevron {
+  transform: rotate(-90deg);
+}
+.prep-cat-body {
+  border-top: 1px solid #ece9e1;
+  padding: 4px 0;
+}
+.prep-cat-body ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.prep-task {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0 6px 0 16px;
+}
+.prep-task + .prep-task {
+  border-top: 1px solid #f2f0ea;
+}
+.prep-task label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 0;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.prep-task label input {
+  margin-top: 1px;
+}
+.prep-task.done label span {
+  text-decoration: line-through;
+  color: #8a918c;
+}
+.prep-task .prep-icon-btn {
+  height: 44px;
+}
+.prep-all-done {
+  margin: 0;
+  padding: 10px 16px 12px;
+  color: #247650;
+  font-size: 14px;
+}
+.prep-menu {
+  position: absolute;
+  right: 6px;
+  top: 40px;
+  z-index: 20;
+  min-width: 220px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d5dad3;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(21, 29, 25, 0.12);
+}
+.prep-menu button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+}
+.prep-menu button:hover,
+.prep-menu button:focus-visible {
+  background: #f0f3ef;
+}
+.prep-inline-edit {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 0;
+}
+.prep-inline-edit input,
+.prep-form input,
+.prep-form select {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9cfc8;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  min-height: 44px;
+}
+.prep-add {
+  margin: 4px 0 24px;
+}
+.prep-add > .prep-outline {
+  width: 100%;
+}
+.prep-form {
+  background: #fff;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.prep-form label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.prep-form select,
+.prep-form input {
+  width: 100%;
+}
+.prep-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.prep-empty {
+  background: #fff;
+  border: 1px dashed #c9cfc8;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.prep-empty p {
+  margin: 0 0 12px;
+}
+.prep-empty .bar {
+  justify-content: center;
+}
+
+/* ---- Paramètres ---- */
+.prep-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ece9e1;
+  margin-bottom: 14px;
+}
+.prep-switch-row label {
+  font-weight: 600;
+}
+.prep-switch-row p {
+  margin: 4px 0 0;
+}
+input.prep-switch {
+  appearance: none;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  max-width: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: #c9cfc8;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+input.prep-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+input.prep-switch:checked {
+  background: #244537;
+}
+input.prep-switch:checked::after {
+  transform: translateX(20px);
+}
+.prep-switch:focus-visible {
+  outline: 2px solid #244537;
+  outline-offset: 3px;
+}
+.prep-template-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 10px;
+}
+.prep-template-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.prep-template.is-disabled {
+  opacity: 0.6;
+}
+.prep-tpl-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 2px 6px 2px 4px;
+}
+.prep-tpl-row + .prep-tpl-row {
+  border-top: 1px solid #f2f0ea;
+}
+.prep-tpl-row.cat-row {
+  font-weight: 600;
+  font-size: 16px;
+  border-bottom: 1px solid #ece9e1;
+}
+.prep-tpl-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 8px 4px;
+  line-height: 1.4;
+}
+.prep-handle {
+  cursor: grab;
+  touch-action: none;
+}
+.prep-tpl-row.dragging {
+  opacity: 0.4;
+}
+.prep-tpl-row.drop-before {
+  box-shadow: inset 0 2px 0 #244537;
+}
+.prep-tpl-add {
+  padding: 2px 10px 8px;
+}
+.prep-uncat {
+  margin: 4px 0 8px;
+}
+.prep-dialog {
+  border: 1px solid #d5dad3;
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 440px;
+  width: calc(100% - 32px);
+  color: inherit;
+}
+.prep-dialog::backdrop {
+  background: rgba(21, 29, 25, 0.35);
+}
+.prep-dialog h2 {
+  margin-top: 0;
+}
+.prep-dialog-actions {
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .prep-progress {
+    padding: 14px;
+  }
+  .prep-switch-row {
+    align-items: flex-start;
+  }
+}
+@media (min-width: 601px) {
+  .prep-open,
+  .prep-add > .prep-outline {
+    width: auto;
+    min-width: 280px;
+  }
+  .prep-add {
+    display: flex;
+    justify-content: center;
+  }
+  .prep-add .prep-form {
+    width: 100%;
+  }
+}
+</style>
+</head>
+<body data-kind="checklist">
+<div class="mock-toolbar" id="mock-toolbar">
+  <strong>Maquette — Checklist de la réservation</strong>
+  <label>État : <select id="mock-state"></select></label>
+  <span class="mock-hint">Données fictives · aucune donnée enregistrée</span>
+  <a href="index.html">Aperçu ordinateur et smartphone</a>
+</div>
+<div id="root"><header><a class="brand-home" aria-label="Accueil" href="/" data-discover="true"><span aria-hidden="true" style="font-size: 34px;">♜</span></a><div><b>MonPtiSéjour</b><small>Les Chambres des Secrets · V0.9.2.0 · maquette</small></div></header><nav aria-label="Navigation principale"><button class=""><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-house nav-icon"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span>Accueil</span></button><button class=""><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days nav-icon"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path></svg><span>Calendrier</span></button><button class="active" aria-current="page"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list nav-icon"><path d="M3 12h.01"></path><path d="M3 18h.01"></path><path d="M3 6h.01"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M8 6h13"></path></svg><span>Réservations</span></button><button class=""><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-column nav-icon"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg><span>Revenus</span></button><button class=""><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings nav-icon"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>Paramètres</span></button></nav><main><div class="prep-page">
+  <div class="prep-back"><button type="button" data-mock="back">Retour</button></div>
+  <h1>Préparation de l’hébergement</h1>
+  <p class="prep-guest"><strong class="guest-name">Martin</strong><br><span class="muted prep-arrival">Arrivée le 4 décembre à 16:00</span></p>
+  <div id="prep-checklist"></div>
+</div></main><footer>Données enregistrées sur le serveur · Connecté : Propriétaire (fictif)</footer></div><div class="toast" role="status" hidden id="toast"></div>
+<script>const ICONS = {"clipboard-check":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"></rect><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"></path><path d=\"m9 14 2 2 4-4\"></path>","chevron-down":"<path d=\"m6 9 6 6 6-6\"></path>","chevron-right":"<path d=\"m9 18 6-6-6-6\"></path>","ellipsis-vertical":"<circle cx=\"12\" cy=\"12\" r=\"1\"></circle><circle cx=\"12\" cy=\"5\" r=\"1\"></circle><circle cx=\"12\" cy=\"19\" r=\"1\"></circle>","grip-vertical":"<circle cx=\"9\" cy=\"12\" r=\"1\"></circle><circle cx=\"9\" cy=\"5\" r=\"1\"></circle><circle cx=\"9\" cy=\"19\" r=\"1\"></circle><circle cx=\"15\" cy=\"12\" r=\"1\"></circle><circle cx=\"15\" cy=\"5\" r=\"1\"></circle><circle cx=\"15\" cy=\"19\" r=\"1\"></circle>","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path><path d=\"m15 5 4 4\"></path>","trash-2":"<path d=\"M3 6h18\"></path><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"></path><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"></path><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"></line><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"></line>","plus":"<path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m9 12 2 2 4-4\"></path>","check":"<path d=\"M20 6 9 17l-5-5\"></path>","circle":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","circle-dashed":"<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"></path><path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"></path><path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"></path><path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"></path><path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"></path><path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"></path><path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"></path><path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"></path>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><polyline points=\"12 6 12 12 16 14\"></polyline>","arrow-up":"<path d=\"m5 12 7-7 7 7\"></path><path d=\"M12 19V5\"></path>","arrow-down":"<path d=\"M12 5v14\"></path><path d=\"m19 12-7 7-7-7\"></path>","folder-input":"<path d=\"M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1\"></path><path d=\"M2 13h10\"></path><path d=\"m9 16 3-3-3-3\"></path>","x":"<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>","rotate-ccw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path>","save":"<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"></path><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"></path><path d=\"M7 3v4a1 1 0 0 0 1 1h7\"></path>"};</script>
+<script>/* Maquette V0.9.2.0 : simulation locale des interactions, données fictives, rien n'est enregistré. */
+(() => {
+  'use strict';
+  const kind = document.body.dataset.kind;
+  const embedded = window.self !== window.top;
+  if (embedded) document.body.classList.add('mock-embedded');
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) =>
+    String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const icon = (n, s = 18, cls = '') =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true">${ICONS[n]}</svg>`;
+  let seq = 100;
+  const newId = (p) => p + ++seq;
+  const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+
+  /* ---------- Données fictives ---------- */
+  const templateData = () => ({
+    enabled: true,
+    categories: [
+      { id: 'c1', name: 'Salle de bain et WC' },
+      { id: 'c2', name: 'Chambres' },
+      { id: 'c3', name: 'Vérifications générales' },
+    ],
+    tasks: [
+      { id: 'm1', cat: 'c1', label: 'Nettoyer le lavabo' },
+      { id: 'm2', cat: 'c1', label: 'Nettoyer la douche' },
+      { id: 'm3', cat: 'c1', label: 'Nettoyer les WC' },
+      { id: 'm4', cat: 'c1', label: 'Mettre en place les serviettes' },
+      { id: 'm5', cat: 'c2', label: 'Changer le linge de lit' },
+      { id: 'm6', cat: 'c2', label: 'Nettoyer les sols' },
+      { id: 'm7', cat: 'c3', label: 'Vérifier le chauffage' },
+      { id: 'm8', cat: 'c3', label: 'Préparer les clés' },
+      { id: 'm9', cat: 'c3', label: 'Réinitialiser le coffre et la chasse au trésor pour les enfants (énigmes du salon et du jardin)' },
+      { id: 'm10', cat: null, label: 'Aérer l’hébergement' },
+      { id: 'm11', cat: null, label: 'Vider les poubelles' },
+    ],
+  });
+  const TEMPLATE_COUNT = templateData().tasks.length;
+  /** Copie du modèle (identifiants propres), puis tâche spécifique ; `done` premières tâches cochées. */
+  function checklistData(done) {
+    const t = templateData();
+    const map = {};
+    const categories = t.categories.map((c) => ((map[c.id] = 'r' + c.id), { id: 'r' + c.id, name: c.name }));
+    const tasks = t.tasks.map((x) => ({
+      id: 'r' + x.id,
+      group: x.cat ? map[x.cat] : 'general',
+      label: x.label,
+      done: false,
+      custom: false,
+    }));
+    tasks.push({ id: 'rx1', group: 'specific', label: 'Installer le lit bébé', done: false, custom: true });
+    ordered({ categories, tasks }).slice(0, done).forEach((x) => (x.done = true));
+    return { categories, tasks };
+  }
+
+  const STATES = {
+    settings: [
+      ['configured', 'Modèle configuré'],
+      ['empty', 'Modèle vide (installation existante)'],
+      ['disabled', 'Fonctionnalité désactivée (données conservées)'],
+    ],
+    detail: [
+      ['notInit', 'Non initialisée : résumé calculé sur le modèle (11 tâches)'],
+      ['todo', 'À préparer (0/12)'],
+      ['progress', 'Préparation en cours (8/12)'],
+      ['ready', 'Hébergement prêt (12/12)'],
+      ['noTemplate', 'Aucune tâche configurée (modèle vide)'],
+      ['emptyInit', 'Aucune tâche à réaliser (initialisée, vide)'],
+      ['past', 'Séjour terminé : consultation seule (10/12)'],
+      ['disabled', 'Fonctionnalité désactivée : aucune section'],
+    ],
+    checklist: [
+      ['progress', 'Préparation en cours (8/12)'],
+      ['todo', 'À préparer (0/12)'],
+      ['ready', 'Hébergement prêt (12/12)'],
+      ['emptyInit', 'Aucune tâche (checklist vide)'],
+      ['past', 'Séjour terminé : consultation seule (10/12)'],
+      ['error', 'Échec d’enregistrement simulé'],
+    ],
+    home: [
+      ['notInit', 'Non initialisée : résumé calculé sur le modèle (11 tâches)'],
+      ['todo', 'À préparer (0/12)'],
+      ['progress', 'Préparation en cours (8/12)'],
+      ['ready', 'Hébergement prêt (12/12)'],
+      ['noTemplate', 'Aucune tâche configurée (modèle vide)'],
+      ['current', 'Séjour en cours : aucune préparation affichée'],
+      ['disabled', 'Fonctionnalité désactivée : aucune section'],
+    ],
+  }[kind];
+  const DONE = { todo: 0, progress: 8, ready: 12, past: 10, error: 8 };
+
+  /* ---------- Calculs (règles du cahier des charges, section 8) ---------- */
+  const GROUP_NAMES = { general: 'Tâches générales', specific: 'Tâches spécifiques' };
+  function groups(c) {
+    return [
+      ...c.categories.map((x) => ({ id: x.id, name: x.name })),
+      { id: 'general', name: GROUP_NAMES.general },
+      { id: 'specific', name: GROUP_NAMES.specific },
+    ];
+  }
+  function ordered(c) {
+    return groups(c).flatMap((g) => c.tasks.filter((t) => t.group === g.id));
+  }
+  function stateOf(total, done, initialized) {
+    if (total === 0)
+      return initialized
+        ? { key: 'none', label: 'Aucune tâche à réaliser', cls: 'neutral', ic: 'circle-dashed' }
+        : { key: 'unset', label: 'Aucune tâche configurée', cls: 'neutral', ic: 'circle-dashed' };
+    if (done === 0) return { key: 'todo', label: 'À préparer', cls: 'neutral', ic: 'clipboard-check' };
+    if (done < total) return { key: 'progress', label: 'Préparation en cours', cls: 'amber', ic: 'clock' };
+    return { key: 'ready', label: 'Hébergement prêt', cls: 'green', ic: 'circle-check' };
+  }
+  const pct = (done, total) => (total ? Math.round((done / total) * 100) : 0);
+  const bar = (p, cls, label) =>
+    `<div class="prep-bar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="${esc(label)}"><span style="width:${p}%"></span></div>`;
+
+  /* ---------- État courant de la maquette ---------- */
+  let state = (location.hash.slice(1) || STATES[0][0]).split('&')[0];
+  if (!STATES.some(([v]) => v === state)) state = STATES[0][0];
+  let checklist = null;
+  let template = null;
+  let ui = { hideDone: false, collapsed: new Set(), adding: false, menu: null, editing: null };
+
+  function summary() {
+    if (state === 'notInit') return { total: TEMPLATE_COUNT, done: 0, initialized: false };
+    if (state === 'noTemplate') return { total: 0, done: 0, initialized: false };
+    if (state === 'emptyInit') return { total: 0, done: 0, initialized: true };
+    return { total: 12, done: DONE[state] ?? 0, initialized: true };
+  }
+  function go(target) {
+    location.href = `${target}#${state === 'notInit' ? 'todo' : state === 'noTemplate' ? 'emptyInit' : state}`;
+  }
+
+  /* ---------- Toast (composant existant `.toast`) ---------- */
+  let toastTimer;
+  function toast(html, persist) {
+    const t = $('#toast');
+    t.innerHTML = html;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    if (!persist) toastTimer = setTimeout(() => (t.hidden = true), 3500);
+  }
+
+  /* ---------- 2. Fiche de réservation ---------- */
+  function renderDetail() {
+    const host = $('#prep-detail');
+    if (state === 'disabled') return (host.innerHTML = '');
+    const s = summary();
+    const st = stateOf(s.total, s.done, s.initialized);
+    const p = pct(s.done, s.total);
+    const past = state === 'past';
+    let body = `<p class="prep-state ${st.cls}">${icon(st.ic, 18)}${st.label}</p>`;
+    if (s.total) {
+      body += `<div class="prep-summary-line"><span class="prep-count">${s.done} ${s.done > 1 ? 'tâches réalisées' : 'tâche réalisée'} sur ${s.total}</span><b>${p} %</b></div>`;
+      body += bar(p, st.cls, 'Progression de la préparation');
+    } else {
+      body += `<p class="muted">${s.initialized ? 'Aucune tâche n’est prévue pour ce séjour. Vous pouvez en ajouter depuis la checklist.' : 'La checklist par défaut est vide. Ajoutez des tâches dans Paramètres, ou directement dans la checklist de ce séjour.'}</p>`;
+    }
+    if (past) body += `<p class="muted">Séjour terminé : checklist conservée, en consultation seule.</p>`;
+    body += `<button type="button" class="prep-outline prep-open" data-go="3-checklist.html">${past ? 'Consulter la checklist' : 'Accéder à la checklist'} ${icon('chevron-right', 18)}</button>`;
+    host.innerHTML = `<section class="info-panel" aria-labelledby="prep-detail-title"><h3 id="prep-detail-title" class="info-panel-header">${icon('clipboard-check', 18)}Préparation de l’hébergement</h3><div class="info-panel-body prep-summary">${body}</div></section>`;
+  }
+
+  /* ---------- 4. Tableau de bord ---------- */
+  function renderHome() {
+    const host = $('#prep-home');
+    const title = host.closest('.info-panel').querySelector('.info-panel-header');
+    const svg = title.querySelector('svg').outerHTML;
+    title.innerHTML = svg + (state === 'current' ? 'Séjour en cours' : 'Prochain séjour');
+    if (state === 'disabled' || state === 'current') return (host.innerHTML = '');
+    const s = summary();
+    const st = stateOf(s.total, s.done, s.initialized);
+    let h = '<div class="prep-home"><hr class="prep-home-divider">';
+    if (st.key === 'ready') {
+      h += `<button type="button" class="prep-home-ready" data-go="3-checklist.html" aria-label="Hébergement prêt : ${s.done} tâches réalisées sur ${s.total}. Consulter la checklist"><span class="prep-state green">${icon('circle-check', 20)}</span><span><span class="prep-state green">Hébergement prêt</span><small>${s.done} tâches réalisées sur ${s.total}</small></span>${icon('chevron-right', 20, 'prep-chevron')}</button>`;
+    } else if (s.total === 0) {
+      h += `<div class="prep-summary-line"><p class="prep-state neutral">${icon(st.ic, 18)}${st.label}</p></div><button type="button" class="prep-link-btn" data-go="3-checklist.html">Compléter la checklist ${icon('chevron-right', 16)}</button>`;
+    } else {
+      h += `<div class="prep-summary-line"><p class="prep-state ${st.cls}">${icon(st.ic, 18)}${st.label}</p><b class="prep-count" aria-label="${s.done} tâches réalisées sur ${s.total}">${s.done}/${s.total}</b></div>`;
+      h += bar(pct(s.done, s.total), st.cls, 'Progression de la préparation');
+      h += `<button type="button" class="prep-outline prep-open" data-go="3-checklist.html" style="margin-top:12px">${s.done ? 'Continuer la préparation' : 'Commencer la préparation'}</button>`;
+    }
+    host.innerHTML = h + '</div>';
+  }
+
+  /* ---------- 3. Checklist de la réservation ---------- */
+  function freshChecklist() {
+    checklist = state === 'emptyInit' ? { categories: [], tasks: [] } : checklistData(DONE[state] ?? 0);
+    ui = { hideDone: false, collapsed: new Set(), adding: false, menu: null, editing: null };
+  }
+  const readOnly = () => state === 'past';
+
+  function renderChecklist() {
+    const host = $('#prep-checklist');
+    const c = checklist;
+    const total = c.tasks.length;
+    const done = c.tasks.filter((t) => t.done).length;
+    const st = stateOf(total, done, true);
+    const p = pct(done, total);
+    let msg;
+    if (!total) msg = `<p class="muted">Aucune tâche pour ce séjour. Ajoutez la première tâche ci-dessous.</p>`;
+    else if (done === total) msg = `<p class="prep-state green">${icon('circle-check', 18)}L’hébergement est prêt !</p>`;
+    else msg = `<p class="muted">${plural(total - done, 'tâche restante', 'tâches restantes')}</p>`;
+    let h = '';
+    if (readOnly())
+      h += `<p class="prep-readonly">${icon('check', 18)}Séjour terminé : cette checklist est conservée dans l’historique et ne peut plus être modifiée.</p>`;
+    h += `<section class="prep-progress" aria-label="Progression de la préparation"><div class="prep-progress-top"><span class="prep-pct">${p} %</span><span class="prep-count">${done}/${total} ${done > 1 ? 'tâches réalisées' : 'tâche réalisée'}</span></div>${bar(p, st.cls, 'Progression de la préparation')}<div aria-live="polite">${msg}</div></section>`;
+    if (total)
+      h += `<label class="prep-filter"><input type="checkbox" id="prep-hide" ${ui.hideDone ? 'checked' : ''}> Masquer les tâches terminées</label>`;
+    for (const g of groups(c)) {
+      const tasks = c.tasks.filter((t) => t.group === g.id);
+      if (!tasks.length) continue;
+      const gd = tasks.filter((t) => t.done).length;
+      const open = !ui.collapsed.has(g.id);
+      const shown = ui.hideDone ? tasks.filter((t) => !t.done) : tasks;
+      h += `<section class="prep-cat ${gd === tasks.length ? 'done' : ''}"><button type="button" class="prep-cat-head" aria-expanded="${open}" aria-controls="b-${g.id}" data-toggle="${g.id}"><span class="prep-cat-name">${esc(g.name)}</span><span class="prep-cat-count" aria-label="${gd} sur ${tasks.length} réalisées">${gd}/${tasks.length}</span>${icon('chevron-down', 18, 'prep-chevron')}</button>`;
+      h += `<div class="prep-cat-body" id="b-${g.id}" ${open ? '' : 'hidden'}>`;
+      if (!shown.length) h += `<p class="prep-all-done">Toutes les tâches sont terminées.</p>`;
+      else h += `<ul>${shown.map(taskRow).join('')}</ul>`;
+      h += `</div></section>`;
+    }
+    if (!readOnly()) h += `<div class="prep-add">${ui.adding ? addForm() : `<button type="button" class="prep-outline" data-add>${icon('plus', 18)}Ajouter une tâche</button>`}</div>`;
+    host.innerHTML = h;
+    if (ui.adding) $('#prep-new-label')?.focus();
+    if (ui.editing) $('#prep-edit-input')?.focus();
+  }
+  function taskRow(t) {
+    if (ui.editing === t.id)
+      return `<li class="prep-task"><form class="prep-inline-edit" data-edit-form="${t.id}"><input id="prep-edit-input" value="${esc(t.label)}" maxlength="120" aria-label="Libellé de la tâche"><button class="prep-icon-btn" aria-label="Valider">${icon('check')}</button><button type="button" class="prep-icon-btn" data-edit-cancel aria-label="Annuler">${icon('x')}</button></form></li>`;
+    const menu = ui.menu === t.id ? taskMenu(t) : '';
+    const dis = readOnly() ? 'disabled' : '';
+    return `<li class="prep-task ${t.done ? 'done' : ''}"><label><input type="checkbox" data-check="${t.id}" ${t.done ? 'checked' : ''} ${dis}><span>${esc(t.label)}</span></label>${readOnly() ? '' : `<button type="button" class="prep-icon-btn" data-menu="${t.id}" aria-haspopup="true" aria-expanded="${ui.menu === t.id}" aria-label="Actions pour « ${esc(t.label)} »">${icon('ellipsis-vertical')}</button>`}${menu}</li>`;
+  }
+  function taskMenu(t) {
+    if (ui.menuMove)
+      return `<ul class="prep-menu" role="menu" aria-label="Changer de catégorie">${groups(checklist)
+        .map((g) => `<li><button role="menuitem" data-move-to="${g.id}" data-task="${t.id}" ${g.id === t.group ? 'aria-current="true"' : ''}>${g.id === t.group ? icon('check', 16) : icon('folder-input', 16)}${esc(g.name)}</button></li>`)
+        .join('')}</ul>`;
+    return `<ul class="prep-menu" role="menu"><li><button role="menuitem" data-act="edit" data-task="${t.id}">${icon('pencil', 16)}Modifier</button></li><li><button role="menuitem" data-act="move" data-task="${t.id}">${icon('folder-input', 16)}Changer de catégorie</button></li><li><button role="menuitem" data-act="up" data-task="${t.id}">${icon('arrow-up', 16)}Monter</button></li><li><button role="menuitem" data-act="down" data-task="${t.id}">${icon('arrow-down', 16)}Descendre</button></li><li><button role="menuitem" class="prep-danger" data-act="delete" data-task="${t.id}">${icon('trash-2', 16)}Supprimer</button></li></ul>`;
+  }
+  function addForm() {
+    const opts = groups(checklist)
+      .map((g) => `<option value="${g.id}" ${g.id === 'specific' ? 'selected' : ''}>${esc(g.name)}</option>`)
+      .join('');
+    return `<form class="prep-form" data-add-form><label for="prep-new-label">Nouvelle tâche</label><input id="prep-new-label" maxlength="120" placeholder="Ex. : installer une chaise haute" autocomplete="off"><label for="prep-new-group">Catégorie</label><select id="prep-new-group">${opts}</select><div class="prep-form-actions"><button type="button" data-add-cancel>Annuler</button><button class="primary" id="prep-add-submit" disabled>Ajouter</button></div></form>`;
+  }
+
+  /** Action optimiste : appliquée tout de suite ; en simulation d'échec, annulée avec un message. */
+  function act(apply, label) {
+    const before = structuredClone(checklist);
+    apply();
+    ui.menu = null;
+    ui.menuMove = false;
+    renderChecklist();
+    if (state === 'error') {
+      setTimeout(() => {
+        const failed = structuredClone(checklist);
+        checklist = before;
+        renderChecklist();
+        toast(`Enregistrement impossible (${esc(label)}) : la modification a été annulée. <button type="button" id="prep-retry">Réessayer</button>`, true);
+        $('#prep-retry').onclick = () => {
+          $('#toast').hidden = true;
+          checklist = failed;
+          renderChecklist();
+        };
+      }, 700);
+    }
+  }
+  function moveTask(id, dir) {
+    const c = checklist;
+    const t = c.tasks.find((x) => x.id === id);
+    const same = c.tasks.filter((x) => x.group === t.group);
+    const i = same.indexOf(t);
+    const other = same[i + dir];
+    if (!other) return;
+    const a = c.tasks.indexOf(t);
+    const b = c.tasks.indexOf(other);
+    [c.tasks[a], c.tasks[b]] = [c.tasks[b], c.tasks[a]];
+  }
+
+  function bindChecklist() {
+    const host = $('#prep-checklist');
+    host.addEventListener('change', (e) => {
+      const el = e.target;
+      if (el.id === 'prep-hide') {
+        ui.hideDone = el.checked;
+        return renderChecklist();
+      }
+      if (el.dataset.check) {
+        const t = checklist.tasks.find((x) => x.id === el.dataset.check);
+        act(() => (t.done = el.checked), el.checked ? 'tâche cochée' : 'tâche décochée');
+      }
+    });
+    host.addEventListener('input', (e) => {
+      if (e.target.id === 'prep-new-label') $('#prep-add-submit').disabled = !e.target.value.trim();
+    });
+    host.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.toggle) {
+        const g = b.dataset.toggle;
+        ui.collapsed.has(g) ? ui.collapsed.delete(g) : ui.collapsed.add(g);
+        return renderChecklist();
+      }
+      if (b.dataset.menu) {
+        ui.menu = ui.menu === b.dataset.menu ? null : b.dataset.menu;
+        ui.menuMove = false;
+        renderChecklist();
+        return host.querySelector('.prep-menu button')?.focus();
+      }
+      if (b.hasAttribute('data-add')) {
+        ui.adding = true;
+        return renderChecklist();
+      }
+      if (b.hasAttribute('data-add-cancel')) {
+        ui.adding = false;
+        return renderChecklist();
+      }
+      if (b.hasAttribute('data-edit-cancel')) {
+        ui.editing = null;
+        return renderChecklist();
+      }
+      const id = b.dataset.task;
+      if (b.dataset.moveTo) {
+        const t = checklist.tasks.find((x) => x.id === id);
+        return act(() => {
+          checklist.tasks.splice(checklist.tasks.indexOf(t), 1);
+          t.group = b.dataset.moveTo;
+          checklist.tasks.push(t);
+          ui.collapsed.delete(t.group);
+        }, 'changement de catégorie');
+      }
+      switch (b.dataset.act) {
+        case 'edit':
+          ui.menu = null;
+          ui.editing = id;
+          return renderChecklist();
+        case 'move':
+          ui.menuMove = true;
+          renderChecklist();
+          return host.querySelector('.prep-menu button')?.focus();
+        case 'up':
+        case 'down':
+          return act(() => moveTask(id, b.dataset.act === 'up' ? -1 : 1), 'déplacement');
+        case 'delete': {
+          const t = checklist.tasks.find((x) => x.id === id);
+          if (confirm(`Supprimer la tâche « ${t.label} » de cette réservation ?\n\nLa checklist par défaut n’est pas modifiée.`))
+            act(() => checklist.tasks.splice(checklist.tasks.indexOf(t), 1), 'suppression');
+          else {
+            ui.menu = null;
+            renderChecklist();
+          }
+        }
+      }
+    });
+    host.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target;
+      if (f.hasAttribute('data-add-form')) {
+        const label = $('#prep-new-label').value.trim();
+        if (!label) return;
+        const group = $('#prep-new-group').value;
+        ui.adding = false;
+        act(() => {
+          checklist.tasks.push({ id: newId('rn'), group, label, done: false, custom: true });
+          ui.collapsed.delete(group);
+        }, 'ajout');
+      } else if (f.dataset.editForm) {
+        const label = $('#prep-edit-input').value.trim();
+        const t = checklist.tasks.find((x) => x.id === f.dataset.editForm);
+        ui.editing = null;
+        if (label && label !== t.label) act(() => (t.label = label), 'modification');
+        else renderChecklist();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (ui.menu || ui.editing || ui.adding) {
+        ui.menu = null;
+        ui.editing = null;
+        ui.adding = false;
+        renderChecklist();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (ui.menu && !e.target.closest('.prep-menu') && !e.target.closest('[data-menu]')) {
+        ui.menu = null;
+        renderChecklist();
+      }
+    });
+  }
+
+  /* ---------- 1. Paramètres ---------- */
+  let saved = '';
+  let edit = { addingTo: null, renaming: null, menu: null };
+  function freshTemplate() {
+    template = templateData();
+    if (state === 'empty') template = { enabled: false, categories: [], tasks: [] };
+    if (state === 'disabled') template.enabled = false;
+    saved = JSON.stringify(template);
+    edit = { addingTo: null, renaming: null, menu: null };
+    $('#prep-settings-status').textContent = '';
+  }
+  function tplRow(type, item) {
+    const rename = edit.renaming === item.id;
+    const label = rename
+      ? `<form class="prep-inline-edit" data-rename="${item.id}"><input id="prep-rename" value="${esc(item.name ?? item.label)}" maxlength="120" aria-label="${type === 'cat' ? 'Nom de la catégorie' : 'Libellé de la tâche'}"><button class="prep-icon-btn" aria-label="Valider">${icon('check')}</button><button type="button" class="prep-icon-btn" data-rename-cancel aria-label="Annuler">${icon('x')}</button></form>`
+      : `<span class="prep-tpl-label">${esc(item.name ?? item.label)}</span>`;
+    const name = esc(item.name ?? item.label);
+    const menu =
+      edit.menu === item.id
+        ? `<ul class="prep-menu" role="menu" aria-label="Déplacer">${[
+            ['up', 'arrow-up', 'Monter'],
+            ['down', 'arrow-down', 'Descendre'],
+            ...(type === 'task'
+              ? [...template.categories.map((c) => ['to:' + c.id, 'folder-input', 'Vers « ' + esc(c.name) + ' »']), ['to:', 'folder-input', 'Sans catégorie']]
+              : []),
+          ]
+            .map(([a, ic, l]) => `<li><button role="menuitem" data-tpl-move="${a}" data-id="${item.id}" data-type="${type}">${icon(ic, 16)}${l}</button></li>`)
+            .join('')}</ul>`
+        : '';
+    return `<div class="prep-tpl-row ${type === 'cat' ? 'cat-row' : ''}" data-row="${type}" data-id="${item.id}" style="position:relative">
+      <button type="button" class="prep-icon-btn prep-handle" data-handle="${item.id}" data-type="${type}" aria-haspopup="true" aria-label="Déplacer « ${name} »" title="Glisser pour déplacer, ou cliquer pour les options">${icon('grip-vertical')}</button>
+      ${label}
+      ${rename ? '' : `<button type="button" class="prep-icon-btn" data-rename-start="${item.id}" aria-label="Modifier « ${name} »">${icon('pencil')}</button><button type="button" class="prep-icon-btn" data-delete="${item.id}" data-type="${type}" aria-label="Supprimer « ${name} »">${icon('trash-2')}</button>`}
+      ${menu}</div>`;
+  }
+  function addRow(cat) {
+    const key = cat ?? '__none';
+    if (edit.addingTo === key)
+      return `<form class="prep-inline-edit prep-tpl-add" data-add-task="${key}"><input id="prep-tpl-new" maxlength="120" placeholder="Nouvelle tâche" aria-label="Nouvelle tâche" autocomplete="off"><button class="prep-icon-btn" aria-label="Ajouter">${icon('check')}</button><button type="button" class="prep-icon-btn" data-add-cancel aria-label="Fermer">${icon('x')}</button></form>`;
+    return `<div class="prep-tpl-add" data-dropzone="${key}"><button type="button" class="prep-link-btn" data-add-to="${key}">${icon('plus', 16)}${cat ? 'Ajouter une tâche' : 'Ajouter une tâche sans catégorie'}</button></div>`;
+  }
+  function renderSettings() {
+    const t = template;
+    let h = `<p class="muted">Personnalisez les tâches à réaliser avant l’arrivée de vos voyageurs.</p>
+      <div class="prep-switch-row"><div><label for="prep-enabled">Activer la préparation de l’hébergement</label><p class="muted">Gérez les tâches à réaliser avant l’arrivée de vos voyageurs grâce à une checklist personnalisable associée à chaque réservation.</p></div><input type="checkbox" role="switch" class="prep-switch" id="prep-enabled" ${t.enabled ? 'checked' : ''}></div>`;
+    if (!t.enabled)
+      h += `<p class="muted">Désactivée : aucune checklist ni aucun indicateur n’est affiché. Les données déjà saisies sont conservées et réapparaissent à la réactivation ; la checklist par défaut reste modifiable.</p>`;
+    h += `<div class="prep-template"><div class="prep-template-head"><h3>Checklist par défaut</h3><button type="button" class="prep-link-btn" data-add-cat>${icon('plus', 16)}Catégorie</button></div>`;
+    if (!t.categories.length && !t.tasks.length && edit.addingTo === null)
+      h += `<div class="prep-empty"><p>Votre checklist de préparation est vide. Ajoutez vos premières tâches pour organiser la préparation de votre hébergement.</p><div class="bar"><button type="button" class="prep-outline" data-add-cat>${icon('plus', 18)}Ajouter une catégorie</button><button type="button" class="prep-outline" data-add-to="__none">${icon('plus', 18)}Ajouter une tâche</button></div></div>`;
+    else {
+      for (const c of t.categories) {
+        h += `<section class="prep-cat" data-cat="${c.id}">${tplRow('cat', c)}${t.tasks.filter((x) => x.cat === c.id).map((x) => tplRow('task', x)).join('')}${addRow(c.id)}</section>`;
+      }
+      const loose = t.tasks.filter((x) => !x.cat);
+      if (loose.length || edit.addingTo === '__none')
+        h += `<section class="prep-cat" data-cat=""><div class="prep-tpl-row cat-row"><span class="prep-tpl-label" style="padding-left:12px">Tâches sans catégorie</span></div>${loose.map((x) => tplRow('task', x)).join('')}${edit.addingTo === '__none' ? addRow(null) : ''}</section>`;
+      if (edit.addingTo !== '__none') h += `<div class="prep-uncat">${addRow(null)}</div>`;
+    }
+    h += '</div>';
+    $('#prep-settings').innerHTML = h;
+    $('#prep-save').disabled = JSON.stringify(t) === saved;
+    $('#prep-tpl-new')?.focus();
+    $('#prep-rename')?.focus();
+  }
+  function moveIn(list, item, dir) {
+    const i = list.indexOf(item);
+    const peers = list.filter((x) => (item.cat === undefined ? true : x.cat === item.cat));
+    const j = peers.indexOf(item) + dir;
+    if (j < 0 || j >= peers.length) return;
+    const k = list.indexOf(peers[j]);
+    [list[i], list[k]] = [list[k], list[i]];
+  }
+  function bindSettings() {
+    const host = $('#prep-settings');
+    let drag = null;
+    host.addEventListener('change', (e) => {
+      if (e.target.id === 'prep-enabled') {
+        template.enabled = e.target.checked;
+        renderSettings();
+      }
+    });
+    host.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const t = template;
+      if (b.hasAttribute('data-add-cat')) {
+        const c = { id: newId('c'), name: 'Nouvelle catégorie' };
+        t.categories.push(c);
+        edit.renaming = c.id;
+        return renderSettings();
+      }
+      if (b.dataset.addTo) {
+        edit.addingTo = b.dataset.addTo;
+        return renderSettings();
+      }
+      if (b.hasAttribute('data-add-cancel')) {
+        edit.addingTo = null;
+        return renderSettings();
+      }
+      if (b.dataset.renameStart) {
+        edit.renaming = b.dataset.renameStart;
+        return renderSettings();
+      }
+      if (b.hasAttribute('data-rename-cancel')) {
+        edit.renaming = null;
+        return renderSettings();
+      }
+      if (b.dataset.handle) {
+        edit.menu = edit.menu === b.dataset.handle ? null : b.dataset.handle;
+        renderSettings();
+        return host.querySelector('.prep-menu button')?.focus();
+      }
+      if (b.dataset.tplMove) {
+        const id = b.dataset.id;
+        const a = b.dataset.tplMove;
+        if (b.dataset.type === 'cat') {
+          const c = t.categories.find((x) => x.id === id);
+          moveIn(t.categories, c, a === 'up' ? -1 : 1);
+        } else {
+          const x = t.tasks.find((y) => y.id === id);
+          if (a.startsWith('to:')) {
+            t.tasks.splice(t.tasks.indexOf(x), 1);
+            x.cat = a.slice(3) || null;
+            t.tasks.push(x);
+          } else moveIn(t.tasks, x, a === 'up' ? -1 : 1);
+        }
+        edit.menu = null;
+        return renderSettings();
+      }
+      if (b.dataset.delete) {
+        const id = b.dataset.delete;
+        if (b.dataset.type === 'task') {
+          const x = t.tasks.find((y) => y.id === id);
+          if (confirm(`Supprimer la tâche « ${x.label} » de la checklist par défaut ?\n\nLes checklists déjà créées pour des réservations ne sont pas modifiées.`)) {
+            t.tasks.splice(t.tasks.indexOf(x), 1);
+            renderSettings();
+          }
+          return;
+        }
+        const c = t.categories.find((y) => y.id === id);
+        const n = t.tasks.filter((x) => x.cat === id).length;
+        if (!n) {
+          if (confirm(`Supprimer la catégorie « ${c.name} » ?`)) {
+            t.categories.splice(t.categories.indexOf(c), 1);
+            renderSettings();
+          }
+          return;
+        }
+        const d = $('#prep-delete-category');
+        $('#prep-dc-text').textContent = `La catégorie « ${c.name} » contient ${plural(n, 'tâche', 'tâches')}. Les checklists déjà créées pour des réservations ne sont pas modifiées.`;
+        d.querySelectorAll('button').forEach(
+          (btn) =>
+            (btn.onclick = () => {
+              if (btn.value === 'keep') t.tasks.forEach((x) => x.cat === id && (x.cat = null));
+              if (btn.value === 'delete') t.tasks = t.tasks.filter((x) => x.cat !== id);
+              if (btn.value !== 'cancel') t.categories.splice(t.categories.indexOf(c), 1);
+              d.close();
+              renderSettings();
+            }),
+        );
+        d.showModal();
+      }
+    });
+    host.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target;
+      if (f.dataset.addTask) {
+        const v = $('#prep-tpl-new').value.trim();
+        if (v) template.tasks.push({ id: newId('m'), cat: f.dataset.addTask === '__none' ? null : f.dataset.addTask, label: v });
+        renderSettings(); // champ conservé ouvert : saisie rapide de plusieurs tâches
+      } else if (f.dataset.rename) {
+        const v = $('#prep-rename').value.trim();
+        const item = template.categories.find((x) => x.id === f.dataset.rename) ?? template.tasks.find((x) => x.id === f.dataset.rename);
+        if (v) item.name !== undefined ? (item.name = v) : (item.label = v);
+        edit.renaming = null;
+        renderSettings();
+      }
+    });
+    host.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        edit = { addingTo: null, renaming: null, menu: null };
+        renderSettings();
+      }
+    });
+    // Glisser-déposer (souris) : poignée ⠿ ; alternative accessible : menu de la poignée.
+    host.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest('.prep-handle');
+      if (h && e.pointerType === 'mouse') h.closest('.prep-tpl-row').draggable = true;
+    });
+    host.addEventListener('dragstart', (e) => {
+      const row = e.target.closest('[data-row]');
+      drag = { type: row.dataset.row, id: row.dataset.id };
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    host.addEventListener('dragover', (e) => {
+      if (!drag) return;
+      const row = e.target.closest('[data-row], [data-dropzone]');
+      host.querySelectorAll('.drop-before').forEach((x) => x.classList.remove('drop-before'));
+      if (!row) return;
+      if (drag.type === 'cat' && row.dataset.row !== 'cat') return;
+      e.preventDefault();
+      row.classList.add('drop-before');
+    });
+    host.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const row = e.target.closest('[data-row], [data-dropzone]');
+      const t = template;
+      if (drag && row) {
+        if (drag.type === 'cat') {
+          const c = t.categories.find((x) => x.id === drag.id);
+          t.categories.splice(t.categories.indexOf(c), 1);
+          t.categories.splice(t.categories.findIndex((x) => x.id === row.dataset.id), 0, c);
+        } else {
+          const x = t.tasks.find((y) => y.id === drag.id);
+          t.tasks.splice(t.tasks.indexOf(x), 1);
+          if (row.dataset.dropzone !== undefined) {
+            x.cat = row.dataset.dropzone === '__none' ? null : row.dataset.dropzone;
+            t.tasks.push(x);
+          } else if (row.dataset.row === 'cat') {
+            x.cat = row.dataset.id;
+            t.tasks.unshift(x);
+          } else {
+            const target = t.tasks.find((y) => y.id === row.dataset.id);
+            x.cat = target.cat;
+            t.tasks.splice(t.tasks.indexOf(target), 0, x);
+          }
+        }
+      }
+      drag = null;
+      renderSettings();
+    });
+    host.addEventListener('dragend', () => {
+      drag = null;
+      renderSettings();
+    });
+    $('#prep-save').addEventListener('click', () => {
+      saved = JSON.stringify(template);
+      $('#prep-save').disabled = true;
+      $('#prep-settings-status').textContent = 'Paramètres enregistrés.';
+    });
+  }
+
+  /* ---------- Navigation fictive et commandes de la maquette ---------- */
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-go]');
+    if (g) return go(g.dataset.go);
+    if (e.target.closest('[data-mock="back"]'))
+      return history.length > 1 ? history.back() : (location.href = kind === 'checklist' ? '2-fiche-reservation.html' : 'index.html');
+    // Le reste de l'application n'est pas simulé : liens et boutons existants sans effet.
+    const ov = e.target.closest('.reservation-open-overlay');
+    if (ov) toast('Maquette : la fiche de la réservation est présentée dans « Fiche de réservation ».');
+  });
+
+  function render() {
+    if (kind === 'settings') renderSettings();
+    if (kind === 'detail') renderDetail();
+    if (kind === 'home') renderHome();
+    if (kind === 'checklist') renderChecklist();
+  }
+  function setState(s) {
+    state = s;
+    $('#mock-state').value = s;
+    history.replaceState(null, '', '#' + s);
+    $('#toast').hidden = true;
+    if (kind === 'settings') freshTemplate();
+    if (kind === 'checklist') freshChecklist();
+    render();
+  }
+  const sel = $('#mock-state');
+  sel.innerHTML = STATES.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+  sel.addEventListener('change', () => setState(sel.value));
+  if (kind === 'settings') bindSettings();
+  if (kind === 'checklist') bindChecklist();
+  setState(state);
+  // Aperçu double (index.html) : la page parente choisit l'état des deux cadres.
+  window.addEventListener('message', (e) => {
+    if (e.data?.type === 'mock-set' && STATES.some(([v]) => v === e.data.state)) setState(e.data.state);
+  });
+  if (embedded) window.parent.postMessage({ type: 'mock-states', kind, states: STATES, state }, '*');
+})();
+</script>
+</body>
+</html>
