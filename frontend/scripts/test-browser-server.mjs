@@ -13,7 +13,7 @@
 // Booking, filtres, onglets, encaissements, réservation sans tarification), échec puis
 // « Réessayer », réservation ajoutée par une autre session, Accueil. Depuis V0.4.5.0 : sauvegardes
 // du serveur (liste, sauvegarde manuelle, téléchargement précédé de l'avertissement AB22,
-// restauration, import des formats 1 à 8, fichier refusé, avertissements avant confirmation,
+// restauration, import des formats 1 à 9, fichier refusé, avertissements avant confirmation,
 // maintenance). Depuis V0.4.6.0 : anciennes données du navigateur (bandeau, téléchargement, import,
 // suppression).
 // Prérequis : `npm run test:browser:server` (construit le backend et le frontend).
@@ -1211,6 +1211,453 @@ try {
     );
   }
 
+  // --- Gestion des tâches (V0.9.3.0, ANALYSE_0.9.3.0.md) : désactivée par défaut, rubrique
+  // (activation, catégories), création avec le seul intitulé, coche retirée de « À réaliser »
+  // après confirmation, réouverture, recherche sans accents, catégorie, cartes repliables, fiche
+  // (contexte conservé, conflit 412 sans perte de saisie, suppression), catégorie supprimée,
+  // tableau de bord, badge du menu (T17 : exact, absent à zéro, « 99+ », autre session), smartphone,
+  // axe-core, désactivation sans perte.
+  {
+    const setValue = async (selector, value) => {
+      await evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)});
+        el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+      })()`);
+      await sleep(150);
+    };
+    const navLabels = () =>
+      evaluate(
+        `[...document.querySelectorAll('nav button span:not(.nav-badge):not(.visually-hidden)')].map((s) => s.innerText).join(',')`,
+      );
+    const badge = () => evaluate(`document.querySelector('nav .nav-badge')?.innerText ?? ''`);
+    const counters = () =>
+      evaluate(
+        `[...document.querySelectorAll('.tasks-counters .stat-card-value')].map((x) => x.innerText).join('/')`,
+      );
+    const rowTitles = () =>
+      evaluate(
+        `[...document.querySelectorAll('.tasks-page .prep-task label span')].map((s) => s.firstChild.textContent)`,
+      );
+    const serverTasks = async () => (await api('GET', '/tasks')).body.tasks;
+    const clickNav = async (label) => {
+      await evaluate(
+        `[...document.querySelectorAll('nav button')].find((b) => b.querySelector('span').innerText === ${JSON.stringify(label)})?.click()`,
+      );
+      await sleep(900);
+    };
+    const checkRow = async (title) => {
+      await evaluate(
+        `[...document.querySelectorAll('.prep-task')].find((li) => li.querySelector('label span').firstChild.textContent === ${JSON.stringify(title)})?.querySelector('input').click()`,
+      );
+    };
+    const openRow = async (title) => {
+      await evaluate(
+        `[...document.querySelectorAll('.prep-task')].find((li) => li.querySelector('label span').firstChild.textContent === ${JSON.stringify(title)})?.querySelector('.tasks-open-btn').click()`,
+      );
+      await sleep(700);
+    };
+
+    // Désactivée par défaut : ni entrée de menu, ni carte, page explicite.
+    await goto(base + '/');
+    await sleep(900);
+    check(
+      !(await navLabels()).includes('Tâches') &&
+        !(await evaluate(`!!document.querySelector('.tasks-home')`)),
+      'tâches : désactivées par défaut, ni entrée « Tâches » ni synthèse au tableau de bord',
+    );
+    await goto(base + '/tasks');
+    await sleep(700);
+    check(
+      (await pageText()).includes('La gestion des tâches est désactivée'),
+      'tâches : adresse directe, fonctionnalité désactivée expliquée',
+    );
+
+    // Rubrique : activation et catégories, enregistrées en une requête.
+    await goto(base + '/settings');
+    check(
+      (await pageText()).includes('Gestion des tâches'),
+      'tâches : rubrique « Gestion des tâches » dans le menu des paramètres',
+    );
+    await goto(base + '/settings/tasks');
+    await sleep(600);
+    check(
+      (await pageText()).includes('Aucune catégorie.'),
+      'tâches : rubrique sans catégorie (état vide)',
+    );
+    await evaluate(`document.getElementById('tasks-enabled').click()`);
+    await pageButton('Ajouter une catégorie');
+    await setValue('input[aria-label="Nom de la catégorie"]', 'Achats');
+    await evaluate(
+      `document.querySelector('input[aria-label="Nom de la catégorie"]').closest('form').requestSubmit()`,
+    );
+    await sleep(200);
+    await setValue('input[aria-label="Nom de la catégorie"]', 'Entretien');
+    await evaluate(
+      `document.querySelector('input[aria-label="Nom de la catégorie"]').closest('form').requestSubmit()`,
+    );
+    await sleep(200);
+    await setValue('input[aria-label="Nom de la catégorie"]', 'Décoration');
+    await evaluate(
+      `document.querySelector('input[aria-label="Nom de la catégorie"]').closest('form').requestSubmit()`,
+    );
+    await sleep(200);
+    // Réorganisation au clavier (menu de la poignée), puis glisser-déposer à la souris.
+    await evaluate(`(() => {
+      const h = document.querySelector('button[aria-label="Déplacer « Entretien »"]');
+      h.focus();
+      h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    })()`);
+    await sleep(200);
+    await pageButton('Monter');
+    await mouseDrag(
+      `button[aria-label="Déplacer « Décoration »"]`,
+      `[...document.querySelectorAll('.prep-tpl-label')].find((x) => x.innerText === 'Achats')`,
+    );
+    const vTaskSettings = await axeViolations();
+    check(
+      !vTaskSettings.length,
+      `tâches : rubrique sans violation axe-core (${vTaskSettings.join(', ')})`,
+    );
+    version = (await serverSettings()).version;
+    await pageButton('Enregistrer');
+    remote = await serverSettings();
+    check(
+      remote.settings.tasks.enabled &&
+        remote.settings.tasks.categories.map((c) => c.name).join() ===
+          'Entretien,Décoration,Achats' &&
+        remote.version === version + 1 &&
+        (await navLabels()).split(',').join(' ') ===
+          'Accueil Calendrier Réservations Revenus Tâches Paramètres' &&
+        (await badge()) === '',
+      `tâches : activées, catégories enregistrées et réordonnées en une requête, entrée avant Paramètres sans badge (${remote.settings.tasks.categories.map((c) => c.name).join(' / ')})`,
+    );
+    const catId = (name) => remote.settings.tasks.categories.find((c) => c.name === name).id;
+
+    // Création avec le seul intitulé, depuis la liste.
+    await clickNav('Tâches');
+    check(
+      (await pageText()).includes('Aucune tâche pour le moment. Ajoutez votre première tâche.'),
+      'tâches : état vide de la liste',
+    );
+    await pageButton('Nouvelle tâche');
+    check(
+      (await evaluate('location.pathname')) === '/tasks/new' &&
+        (await evaluate(
+          `document.activeElement?.closest('label')?.innerText.startsWith('Intitulé')`,
+        )),
+      'tâches : fiche de création, focus sur l’intitulé',
+    );
+    await pageButton('Enregistrer');
+    check(
+      (await pageText()).includes('L’intitulé est obligatoire.') && !(await serverTasks()).length,
+      'tâches : intitulé obligatoire, rien d’envoyé',
+    );
+    await setValue('.tasks-form input[aria-required]', 'Réparer la serrure de la porte');
+    await pageButton('Enregistrer');
+    let list = await serverTasks();
+    check(
+      (await evaluate('location.pathname')) === '/tasks' &&
+        list.length === 1 &&
+        list[0].categoryId === null &&
+        list[0].description === null &&
+        (await rowTitles()).join() === 'Réparer la serrure de la porte' &&
+        (await counters()) === '1/0' &&
+        (await badge()) === '1',
+      `tâches : créée avec le seul intitulé, visible dans « À réaliser », compteurs et badge à 1 (${await counters()}, badge ${await badge()})`,
+    );
+    // Deux autres tâches : catégorie, description avec un lien.
+    for (const [title, cat, desc] of [
+      [
+        'Acheter un thermomètre connecté',
+        'Achats',
+        'Modèle Wi-Fi. https://www.example.com/thermometre',
+      ],
+      ['Finaliser la décoration', 'Décoration', ''],
+    ]) {
+      await pageButton('Nouvelle tâche');
+      await setValue('.tasks-form input[aria-required]', title);
+      await setValue('.tasks-form select', catId(cat));
+      if (desc) await setValue('.tasks-form textarea', desc);
+      await pageButton('Enregistrer');
+    }
+    list = await serverTasks();
+    check(
+      list.length === 3 && (await badge()) === '3' && (await counters()) === '3/0',
+      `tâches : trois tâches, badge et compteurs cohérents (${await counters()}, badge ${await badge()})`,
+    );
+    const vList = await axeViolations();
+    check(!vList.length, `tâches : liste sans violation axe-core (${vList.join(', ')})`);
+
+    // Coche dans « À réaliser » : « Enregistrement… », puis retirée après confirmation.
+    await checkRow('Réparer la serrure de la porte');
+    await sleep(60);
+    const savingShown = await evaluate(`!!document.querySelector('.tasks-saving')`);
+    await sleep(1200);
+    list = await serverTasks();
+    check(
+      list.find((t) => t.title === 'Réparer la serrure de la porte').done &&
+        !(await rowTitles()).includes('Réparer la serrure de la porte') &&
+        (await counters()) === '2/1' &&
+        (await badge()) === '2',
+      `tâches : coche enregistrée, tâche retirée de « À réaliser » après confirmation, compteurs et badge actualisés (enregistrement affiché : ${savingShown})`,
+    );
+    // Terminées : barrée ; réouverture : retirée des terminées, même tâche.
+    await pageButton('Terminées');
+    const struck = await evaluate(
+      `document.querySelectorAll('.tasks-page .prep-task.done').length`,
+    );
+    await checkRow('Réparer la serrure de la porte');
+    await sleep(1200);
+    list = await serverTasks();
+    check(
+      struck === 1 &&
+        list.length === 3 &&
+        !list.find((t) => t.title === 'Réparer la serrure de la porte').done &&
+        list.find((t) => t.title === 'Réparer la serrure de la porte').completedAt === null &&
+        (await pageText()).includes('Aucune tâche terminée pour le moment.') &&
+        (await badge()) === '3',
+      'tâches : vue « Terminées » barrée, réouverture sans nouvelle tâche, date de réalisation effacée',
+    );
+    // Recherche sans casse ni accents, catégorie, carte repliée, filtres combinés.
+    await pageButton('Toutes');
+    await setValue('.tasks-search input', 'THERMOMETRE');
+    const found = await rowTitles();
+    await setValue('.tasks-search input', 'zzz');
+    const none = (await pageText()).includes('Aucune tâche ne correspond à vos filtres.');
+    await pageButton('Réinitialiser les filtres');
+    await setValue('.tasks-category select', 'none');
+    const uncategorized = await rowTitles();
+    await setValue('.tasks-category select', 'all');
+    await evaluate(`document.querySelector('.tasks-page .prep-cat-head').click()`);
+    await sleep(200);
+    const collapsed = await evaluate(
+      `document.querySelector('.tasks-page .prep-cat-head').getAttribute('aria-expanded')`,
+    );
+    await evaluate(`document.querySelector('.tasks-page .prep-cat-head').click()`);
+    check(
+      found.join() === 'Acheter un thermomètre connecté' &&
+        none &&
+        uncategorized.join() === 'Réparer la serrure de la porte' &&
+        collapsed === 'false' &&
+        (await badge()) === '3',
+      `tâches : recherche sans accents (${found.join()}), aucun résultat puis réinitialisation, « Sans catégorie », carte repliée, badge indépendant des filtres`,
+    );
+    const cards = await evaluate(
+      `[...document.querySelectorAll('.tasks-page .prep-cat-name')].map((x) => x.innerText).join()`,
+    );
+    check(
+      cards === 'Décoration,Achats,Sans catégorie',
+      `tâches : catégories dans l’ordre configuré, « Sans catégorie » en dernier (${cards})`,
+    );
+
+    // Fiche : modification, contexte de la liste conservé au retour (vue « Toutes »).
+    await openRow('Acheter un thermomètre connecté');
+    const ficheText = await pageText();
+    const link = await evaluate(
+      `[...document.querySelectorAll('.tasks-links a')].map((a) => a.href + ' ' + a.target + ' ' + a.rel).join()`,
+    );
+    const vForm = await axeViolations();
+    await setValue('.tasks-form input[aria-required]', 'Acheter un thermomètre connecté Wi-Fi');
+    await pageButton('Enregistrer');
+    check(
+      ficheText.includes('Créée le') &&
+        link === 'https://www.example.com/thermometre _blank noopener noreferrer' &&
+        !vForm.length &&
+        (await evaluate('location.pathname')) === '/tasks' &&
+        (await evaluate(`document.querySelector('.tasks-segments .active').innerText`)) ===
+          'Toutes' &&
+        (await rowTitles()).includes('Acheter un thermomètre connecté Wi-Fi'),
+      `tâches : fiche (date, lien sûr, axe-core ${vForm.join(' ') || 0}) modifiée, retour avec le contexte de la liste`,
+    );
+    // Conflit : modification faite par une autre session pendant la saisie (412), saisie conservée.
+    let thermo = (await serverTasks()).find((t) => t.title.startsWith('Acheter un thermomètre'));
+    await openRow(thermo.title);
+    await setValue('.tasks-form textarea', 'Saisie de cet appareil');
+    await api('PATCH', `/tasks/${thermo.id}`, { description: 'Autre appareil' }, thermo.revision);
+    await pageButton('Enregistrer');
+    const conflict = await pageText();
+    const kept = await evaluate(`document.querySelector('.tasks-form textarea').value`);
+    await pageButton('Afficher la version actuelle');
+    await sleep(600);
+    check(
+      conflict.includes('modifiée sur un autre appareil') &&
+        kept === 'Saisie de cet appareil' &&
+        (await evaluate(`document.querySelector('.tasks-form textarea').value`)) ===
+          'Autre appareil',
+      `tâches : modification concurrente signalée (412), saisie conservée, version actuelle affichée sur demande`,
+    );
+    // Suppression définitive confirmée.
+    await evaluate(`document.querySelector('.tasks-delete').click()`);
+    await sleep(200);
+    const dialogOpen = await evaluate(`document.querySelector('dialog.prep-dialog').open`);
+    await evaluate(
+      `[...document.querySelectorAll('dialog.prep-dialog button')].find((b) => b.innerText === 'Supprimer définitivement').click()`,
+    );
+    await sleep(900);
+    check(
+      dialogOpen && (await serverTasks()).length === 2 && (await badge()) === '2',
+      'tâches : suppression confirmée, badge actualisé',
+    );
+
+    // Catégorie supprimée dans les paramètres : ses tâches passent dans « Sans catégorie ».
+    await goto(base + '/settings/tasks');
+    await sleep(700);
+    await evaluate(
+      `document.querySelector('button[aria-label="Supprimer « Décoration »"]').click()`,
+    );
+    await sleep(300);
+    const catDialog = await evaluate(`document.querySelector('dialog.prep-dialog').innerText`);
+    await evaluate(
+      `[...document.querySelectorAll('dialog.prep-dialog button')].find((b) => b.innerText === 'Supprimer la catégorie').click()`,
+    );
+    await sleep(200);
+    await pageButton('Enregistrer');
+    await goto(base + '/tasks');
+    await sleep(900);
+    const deco = (await serverTasks()).find((t) => t.title === 'Finaliser la décoration');
+    check(
+      catDialog.includes('1 tâche') &&
+        catDialog.includes('Sans catégorie') &&
+        deco &&
+        deco.categoryId === null &&
+        (await evaluate(
+          `[...document.querySelectorAll('.tasks-page .prep-cat-name')].map((x) => x.innerText).join()`,
+        )) === 'Sans catégorie',
+      'tâches : catégorie utilisée supprimée après confirmation, tâche conservée dans « Sans catégorie »',
+    );
+
+    // Tableau de bord : synthèse après « Prochains événements », coche, ajout et retour.
+    await goto(base + '/');
+    await sleep(1000);
+    const homeOrder = await evaluate(
+      `[...document.querySelectorAll('main > section.section-card, main > .section-card')].map((s) => s.querySelector('.section-title')?.innerText).join(' | ')`,
+    );
+    const homeCount = await evaluate(
+      `document.querySelector('.tasks-home .tasks-home-count').innerText`,
+    );
+    await evaluate(`document.querySelector('.tasks-home .prep-task input').click()`);
+    await sleep(1300);
+    const afterHome = await evaluate(
+      `document.querySelector('.tasks-home .tasks-home-count').innerText`,
+    );
+    check(
+      /Prochains événements \| Tâches à réaliser \| Prochaines réservations/.test(homeOrder) &&
+        homeCount.startsWith('2') &&
+        afterHome.startsWith('1') &&
+        (await badge()) === '1',
+      `tâches : synthèse après les prochains événements, coche depuis le tableau de bord, badge et nombre actualisés (${homeCount} → ${afterHome})`,
+    );
+    await evaluate(
+      `[...document.querySelectorAll('.tasks-home button')].find((b) => b.innerText.includes('Ajouter une tâche')).click()`,
+    );
+    await sleep(700);
+    await setValue('.tasks-form input[aria-required]', 'Tester la nouvelle bouilloire');
+    await pageButton('Enregistrer');
+    const vHome = await axeViolations();
+    check(
+      (await evaluate('location.pathname')) === '/' &&
+        (await evaluate(
+          `document.querySelector('.tasks-home .prep-task span').firstChild.textContent`,
+        )) === 'Tester la nouvelle bouilloire' &&
+        (await badge()) === '2' &&
+        !vHome.length,
+      `tâches : ajout depuis le tableau de bord, retour au tableau de bord, tâche la plus récente en tête (axe-core ${vHome.join(', ') || 'sans violation'})`,
+    );
+
+    // Autre session : tâche ajoutée ailleurs, badge actualisé sur une autre page (empreinte).
+    await clickNav('Calendrier');
+    await api('POST', '/tasks', { id: 'autre-session', title: 'Ajoutée ailleurs' });
+    await recheck();
+    await sleep(800);
+    check(
+      (await badge()) === '3',
+      `tâches : tâche ajoutée par une autre session, badge actualisé sur le calendrier (${await badge()})`,
+    );
+    // Plus de 99 : « 99+ », nombre réel pour les lecteurs d'écran.
+    for (let i = 0; i < 97; i++) await api('POST', '/tasks', { id: `lot-${i}`, title: `Lot ${i}` });
+    await recheck();
+    await sleep(800);
+    const srText = await evaluate(
+      `document.querySelector('nav .nav-badge + .visually-hidden')?.innerText ?? ''`,
+    );
+    check(
+      (await badge()) === '99+' && srText.includes('100 tâches à réaliser'),
+      `tâches : badge « 99+ » au-delà de 99, nombre réel pour les lecteurs d’écran (${srText.trim()})`,
+    );
+    for (let i = 0; i < 97; i++) await api('DELETE', `/tasks/lot-${i}`, undefined, 1);
+    await recheck();
+    await sleep(800);
+    check(
+      (await badge()) === '3',
+      `tâches : tâches supprimées ailleurs, badge revenu à 3 (${await badge()})`,
+    );
+
+    // Smartphone (390 et 360 px) : aucune marge débordante, badge dans le bouton sans toucher le
+    // libellé, barre de même hauteur qu'à cinq entrées.
+    const navHeight = () =>
+      evaluate(`Math.round(document.querySelector('nav').getBoundingClientRect().height)`);
+    for (const width of [390, 360]) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 800,
+        deviceScaleFactor: 2,
+        mobile: true,
+      });
+      await goto(base + '/tasks');
+      await sleep(900);
+      const m = JSON.parse(
+        await evaluate(`JSON.stringify((() => {
+        const btn = [...document.querySelectorAll('nav button')].find((b) => b.querySelector('span').innerText === 'Tâches');
+        const bd = btn.querySelector('.nav-badge').getBoundingClientRect();
+        const r = document.createRange();
+        r.selectNodeContents(btn.querySelector('span'));
+        const label = r.getBoundingClientRect();
+        const box = btn.getBoundingClientRect();
+        const inter = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
+        return {
+          scroll: document.documentElement.scrollWidth > window.innerWidth,
+          inside: bd.left >= box.left - 0.5 && bd.right <= box.right + 0.5 && bd.top >= box.top - 0.5 && bd.bottom <= box.bottom + 0.5,
+          overLabel: inter(bd, label),
+        };
+      })())`),
+      );
+      const withBadge = await navHeight();
+      check(
+        !m.scroll && m.inside && !m.overLabel && withBadge > 0,
+        `tâches : smartphone ${width} px sans défilement horizontal, badge dans le bouton sans chevaucher le libellé (barre ${withBadge} px)`,
+      );
+    }
+    await send('Emulation.clearDeviceMetricsOverride');
+
+    // Désactivation : entrée, badge et synthèse masqués, tâches conservées.
+    remote = await serverSettings();
+    await api(
+      'PUT',
+      '/settings/tasks',
+      { ...remote.settings.tasks, enabled: false },
+      remote.version,
+    );
+    await goto(base + '/');
+    await sleep(900);
+    check(
+      !(await navLabels()).includes('Tâches') &&
+        !(await badge()) &&
+        !(await evaluate(`!!document.querySelector('.tasks-home')`)) &&
+        (await serverTasks()).length === 4,
+      'tâches : désactivées, entrée, badge et synthèse masqués, tâches conservées',
+    );
+    // Réactivées pour la suite : l'import d'un ancien format annonce leur suppression (T10).
+    remote = await serverSettings();
+    await api(
+      'PUT',
+      '/settings/tasks',
+      { ...remote.settings.tasks, enabled: true },
+      remote.version,
+    );
+  }
+
   // --- Sauvegardes du serveur (V0.4.5.0).
   await send('Browser.setDownloadBehavior', { behavior: 'deny' });
   const backupList = async () => (await api('GET', '/backups')).body.backups;
@@ -1323,15 +1770,18 @@ try {
     `restauration d’une sauvegarde du serveur : résumé, confirmation, données rétablies, sauvegarde préalable (« ${restoredToast} »)`,
   );
 
-  // Import des fichiers des formats 1 à 8 (fichiers fictifs, D8 ; format 8 depuis V0.9.2.0).
+  // Import des fichiers des formats 1 à 9 (fichiers fictifs, D8 ; format 8 depuis V0.9.2.0, format 9
+  // depuis V0.9.3.0). Le premier, sans tâche, annonce la suppression des tâches actuelles (T10).
   const imported = [];
-  for (let format = 1; format <= 8; format++) {
+  let tasksWarning = '';
+  for (let format = 1; format <= 9; format++) {
     await goto(base + '/settings/backup');
     await waitText('Prochaine sauvegarde automatique');
     await recordToasts();
     await setBackupFile(resolve(`scripts/fixtures/sauvegarde-format-${format}.json`));
     await waitText('Confirmer l’import');
     const shown = await mainText();
+    if (format === 1) tasksWarning = shown;
     await clickAnswering('Confirmer l’import');
     const toast = await waitToast('Données restaurées');
     const list = await reservations();
@@ -1344,8 +1794,14 @@ try {
       imported.push(format);
   }
   check(
-    imported.length === 8,
-    `import des formats 1 à 8 par l’interface : formats importés ${imported.join(', ') || 'aucun'}`,
+    imported.length === 9 && (await api('GET', '/tasks')).body.tasks.length === 1,
+    `import des formats 1 à 9 par l’interface : formats importés ${imported.join(', ') || 'aucun'} ; tâche du format 9 restaurée`,
+  );
+  check(
+    /Ce fichier ne contient aucune tâche : les 4 tâches actuelles seront supprimées par la restauration/.test(
+      tasksWarning,
+    ) && tasksWarning.includes('0 tâche'),
+    'import d’un ancien format : suppression des tâches actuelles annoncée avant toute confirmation (T10)',
   );
 
   // Fichier refusé (illisible) et avertissements métier présentés avant confirmation.

@@ -236,10 +236,8 @@ function TaskForm({
             {error.conflict && (
               <button
                 type="button"
-                onClick={() => {
-                  setResync(true);
-                  void store.reload();
-                }}
+                // Relecture d'abord, puis recopie de la version relue dans les champs.
+                onClick={() => void store.reload().then(() => setResync(true))}
               >
                 Afficher la version actuelle
               </button>

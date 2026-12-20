@@ -63,6 +63,10 @@ describe('sauvegardes du serveur : présentation (V0.4.5.0)', () => {
       })[0],
     ).toBe('Fichier de sauvegarde au format 7');
     expect(summaryLines({ ...analysis, summary: null })).toEqual([]);
+    // Tâches de l'hébergement (V0.9.3.0).
+    expect(summaryLines({ ...analysis, summary: { ...analysis.summary!, tasks: 2 } })[1]).toBe(
+      '1 réservation · 3 plateformes · 0 option · avec logo · 2 tâches',
+    );
   });
 
   it('échecs : un message par cas, sans donnée technique', () => {

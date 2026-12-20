@@ -100,6 +100,10 @@ const VIEWS = [
   },
   // Préparation de l'hébergement (V0.9.2.0) : checklist en cours de la démonstration.
   { name: 'préparation', path: '/reservations/1/preparation' },
+  // Gestion des tâches (V0.9.3.0) : liste, création et fiche d'une tâche fictive.
+  { name: 'tâches', path: '/tasks' },
+  { name: 'tâche-nouvelle', path: '/tasks/new' },
+  { name: 'tâche-fiche', path: '/tasks/demo-tache-1' },
   { name: 'formulaire', path: '/reservations/new' },
   {
     name: 'formulaire-dates',
@@ -118,6 +122,7 @@ const VIEWS = [
     'options',
     'pricing',
     'preparation',
+    'tasks',
   ].map((r) => ({ name: 'paramètres-' + r, path: '/settings/' + r })),
 ];
 const PRINT_VIEWS = ['détail', 'calendrier', 'accueil'];

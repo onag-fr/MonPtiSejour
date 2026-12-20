@@ -31,6 +31,8 @@ export type BackupAnalysis = {
     platforms: number;
     options: number;
     logo: boolean;
+    /** Tâches de l'hébergement du fichier (V0.9.3.0). */
+    tasks?: number;
     fromServer: boolean;
   } | null;
   sha256: string;
@@ -79,7 +81,8 @@ export function summaryLines(a: BackupAnalysis): string[] {
   return [
     `${s.fromServer ? 'Sauvegarde du serveur' : 'Fichier de sauvegarde'} au format ${s.format}` +
       (s.createdAt ? `, du ${formatDateTime(s.createdAt)}` : ''),
-    `${plural(s.reservations, 'réservation')} · ${plural(s.platforms, 'plateforme')} · ${plural(s.options, 'option')} · ${s.logo ? 'avec logo' : 'sans logo'}`,
+    `${plural(s.reservations, 'réservation')} · ${plural(s.platforms, 'plateforme')} · ${plural(s.options, 'option')} · ${s.logo ? 'avec logo' : 'sans logo'}` +
+      (s.tasks === undefined ? '' : ` · ${plural(s.tasks, 'tâche')}`),
   ];
 }
 
