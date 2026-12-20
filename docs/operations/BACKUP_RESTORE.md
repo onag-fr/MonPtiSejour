@@ -19,6 +19,8 @@ Mise à jour : 17 décembre 2026 (V0.3.6.0 : sauvegardes, restauration et anonym
 - Contenu sauvegardé : paramètres, plateformes et options (y compris à l'état Supprimée), réservations ; jamais l'entité `SYSTEM` ni les marqueurs, recréés à la restauration.
 - Objectifs proposés, à tester : RPO 24 h, RTO 1 h. Pas de reprise après sinistre automatique.
 
+Depuis V0.9.3.0, les sauvegardes sont au format de données 9 : gestion des tâches dans les paramètres et tâches de l'hébergement (section `tasks`, partition `TASKS` remplacée à la restauration et comprise dans le contrôle d'intégrité). Restaurer ou importer un fichier sans tâche (formats 1 à 8) supprime les tâches actuelles : l'analyse l'annonce explicitement avant toute confirmation (« Ce fichier ne contient aucune tâche : les N tâches actuelles seront supprimées par la restauration. », arbitrage T10), et la sauvegarde préalable automatique permet de revenir en arrière. Le résumé de l'analyse indique le nombre de tâches du fichier.
+
 Depuis V0.9.2.0, les sauvegardes sont au format de données 8 : checklist par défaut dans les paramètres et checklists des réservations (section `checklists`). Les fichiers des formats 1 à 7 restent importables (préparation désactivée, aucune checklist) ; un fichier au format 8 est refusé par une version antérieure (« format plus récent »).
 
 ## Restauration et import (ADR-043)

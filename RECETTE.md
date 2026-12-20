@@ -601,3 +601,21 @@ Recette locale (`npm run dev:demo` : checklist par défaut d’exemple activée,
 10. **Impression** de la fiche et de l’Accueil : inchangée (la préparation n’y figure pas).
 11. **Sauvegarde** : télécharger une sauvegarde du serveur : elle contient la checklist par défaut et les checklists ; l’importer : elles sont rétablies.
 
+## V0.9.3.0 — Gestion des tâches de l’hébergement
+
+Contrôles automatiques préalables : `npm run quality` (742 tests, couverture ≥ 90 % par fichier, concurrence entre deux processus sur Azurite), `npm run test:browser` (56/56 ; 118/118 en mode serveur, dont 22 contrôles des tâches), comparaison des styles (QUALITE.md).
+
+Recette locale (`npm run dev:demo` : gestion des tâches activée, catégories et tâches fictives ; puis `npm run dev` : installation vide, gestion désactivée), sur ordinateur et sur smartphone :
+1. **Activation** : sans activation, ni entrée « Tâches » ni carte au tableau de bord. Paramètres → « Gestion des tâches » (neuf rubriques, ordre alphabétique) : interrupteur, catégories (ajouter : Entrée garde le champ ouvert ; renommer ; réordonner par la poignée ⠿ : glisser à la souris, appui long sur smartphone, ou toucher la poignée pour « Monter » / « Descendre »). Rien n’est enregistré avant « Enregistrer ». L’entrée « Tâches » apparaît avant « Paramètres ».
+2. **Badge du menu** : nombre de tâches à réaliser sur l’entrée « Tâches », rouge à chiffre blanc, après le libellé sur ordinateur, en bas à droite de l’icône sur smartphone ; présent sur toutes les pages, sélectionnée ou non ; absent à zéro ; ne bouge pas pendant un enregistrement ni après un échec ; indépendant des filtres de la page.
+3. **Page Tâches** : à chaque entrée par le menu, « À réaliser », recherche vide, toutes les catégories. Compteurs « À réaliser » et « Terminées » ; cartes par catégorie dans l’ordre configuré, « Sans catégorie » en dernier ; replier une carte ; rechercher sans tenir compte des majuscules ni des accents (« decoration ») ; filtrer par catégorie ; états vides.
+4. **Coche** : dans « À réaliser », cocher : « Enregistrement… », puis la tâche disparaît ; compteurs, badge et tableau de bord changent ensemble. « Terminées » : texte barré ; décocher : la tâche revient dans « À réaliser » (aucune nouvelle tâche). Mode avion : la case revient à son état, un bandeau propose « Réessayer ».
+5. **Création** : « Nouvelle tâche », intitulé seul, « Enregistrer » : retour à la liste « À réaliser », nouvelle tâche visible. Intitulé vide : « L’intitulé est obligatoire. ». Depuis le tableau de bord : retour au tableau de bord.
+6. **Fiche** : le chevron ouvre la fiche ; modifier l’intitulé, la catégorie, la description (un lien https devient cliquable sous la description, nouvel onglet) ; « Tâche terminée » ; « Créée le … » (et « terminée le … ») ; « Annuler » n’enregistre rien ; quitter avec des modifications : confirmation ; retour à la liste avec ses filtres. « Supprimer » : confirmation, suppression définitive.
+7. **Deux appareils** : cocher des tâches différentes sur deux appareils : aucune perte ; l’autre appareil (badge compris) se met à jour au retour sur l’onglet ou sous une minute. Modifier la même fiche sur les deux : le second est prévenu, sa saisie est conservée, « Afficher la version actuelle ».
+8. **Catégorie supprimée** : supprimer une catégorie qui contient des tâches : confirmation, puis ses tâches sont dans « Sans catégorie » après « Enregistrer ».
+9. **Tableau de bord** : carte « Tâches à réaliser » après « Prochains événements » : nombre, trois tâches les plus récentes avec leur catégorie, coche directe (la suivante prend la place), « Voir toutes », « Ajouter une tâche ». Impression de l’Accueil inchangée (la carte n’y figure pas).
+10. **Désactivation** : désactiver puis enregistrer : entrée, badge et carte disparaissent ; réactiver : tâches intactes.
+11. **Sauvegarde** : le résumé de l’analyse indique le nombre de tâches ; importer un ancien fichier (formats 1 à 8) : avertissement « … les N tâches actuelles seront supprimées par la restauration » avant confirmation.
+12. **Préparation de l’hébergement** : inchangée (rubrique, fiche, checklist, tableau de bord).
+

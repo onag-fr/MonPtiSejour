@@ -22,6 +22,7 @@ Mise à jour : 15 décembre 2026 (V0.3.3.0 : table Configuration et marqueur du 
 | `PLATFORM_<id>` | Une plateforme : nom, couleur, état technique (Active, Désactivée, Supprimée, ADR-067), URL de gestion, taux de commission et de TVA (points de base), collecteur de taxe par défaut, position. |
 | `OPTION_<id>` | Une option de l'hébergement : nom, état technique (Active, Désactivée, Supprimée), position. |
 | `CHECKLIST_TEMPLATE` | Checklist par défaut de la préparation de l'hébergement (V0.9.2.0) : `enabled`, `categoriesJson`, `tasksJson` (ordre des tableaux), `schemaVersion`, `updatedAt` ; créée à la première écriture (absente : désactivée et vide) ; écrite avec `CONFIG_VERSION`. |
+| `TASK_SETTINGS` | Gestion des tâches (V0.9.3.0) : `enabled`, `categoriesJson` (identifiant et nom ; ordre du tableau = ordre d'affichage ; ni couleur ni icône), `schemaVersion`, `updatedAt` ; créée à la première écriture (absente : désactivée, sans catégorie) ; écrite avec `CONFIG_VERSION`. Indépendante de `CHECKLIST_TEMPLATE`. |
 | `CONFIG_VERSION` | Marqueur de version de la configuration (ADR-018). |
 | `SYSTEM` | Entité technique (AB20, ADR-068), avec son propre ETag : version du schéma, mode maintenance persistant (motif, date d'activation), identifiant et état d'une restauration, informations de reprise, date de dernière modification. Jamais modifiable directement par le frontend ; jamais écrasée par une restauration. |
 
@@ -44,6 +45,12 @@ Taille : l'entité `SETTINGS` reste très en dessous des limites (50 règles de 
 | `RESERVATION_<id>` | Une réservation complète (V0.3.4.0) : propriétés plates `name`, `platform`, `start`, `end`, `arrival`, `departure`, `adults`, `children`, `babies`, `reference`, `welcome`, `notes`, `vehicleCount` (absente si inconnue) ; `optionIdsJson`, `pricingJson` (tarification et instantané financier, règles de taxe comprises) et `paymentsJson` en JSON (aller-retour exact, sans ambiguïté entre valeur nulle et absente ; écart assumé avec les propriétés `pricing_*` envisagées au départ) ; `revision` (exposée dans l'ETag `"<n>"`), `schemaVersion` (8), `createdAt`, `updatedAt`. Champs inconnus supprimés avant écriture (`pickBooking`, AUD-01). |
 | `CHECKLIST_<id>` | Checklist de préparation d'une réservation (V0.9.2.0, ADR-070) : `initializedAt`, `updatedAt`, `revision`, `categoriesJson` (copie figée des catégories), `tasksJson` (tâches : identifiant propre, `categoryId` ou `section` `general` / `specific`, libellé, `done`, `completedAt`, `custom`, `updatedAt`), `schemaVersion`. Son propre ETag ; ni révision de la réservation ni `SCHEDULE_VERSION` modifiées ; supprimée avec la réservation et à l'anonymisation. Limites : 30 catégories, 100 tâches, libellés de 150 caractères (environ 27 000 caractères de JSON au plus). Progression et état calculés, jamais stockés. |
 | `SCHEDULE_VERSION` | Marqueur de version du planning (ADR-018), exclu des listes. |
+
+### Table `Planning` — partition `TASKS` (V0.9.3.0, ADR-071)
+
+| RowKey | Contenu |
+|---|---|
+| `TASK_<id>` | Une tâche de l'hébergement : `title` (150 caractères), `description` (5 000, absente si vide), `categoryId` (absente : « Sans catégorie » ; une catégorie supprimée vaut « Sans catégorie », réécrite à la prochaine modification), `done`, `createdAt`, `updatedAt`, `completedAt` (présente si et seulement si `done`), `revision`, `schemaVersion`. Son propre ETag ; aucun lien avec les réservations ; ni priorité, ni échéance. 1 000 tâches au plus. Compteurs et empreinte calculés, jamais stockés. Non anonymisée (aucun lien avec les voyageurs). |
 
 Les noms des champs reprennent ceux du type `Booking` actuel (par exemple `platform` pour l'identifiant de plateforme), afin de réutiliser validations, calculs et tests.
 
@@ -104,6 +111,7 @@ Les règles de REVENUE_SPECIFICATION.md et les décisions de PROJECT.md restent 
 
 ## Import et versions du schéma (ADR-025)
 
+- Depuis V0.9.3.0, format de données 9 : `settings.tasks` (désactivée, sans catégorie pour les formats 1 à 8) et section `tasks` (identifiants uniques ; catégorie absente du fichier ramenée à « Sans catégorie » avec un avertissement).
 - Depuis V0.9.2.0, format de données 8 : `settings.preparation` (désactivée et vide pour les formats 1 à 7) et section `checklists` (une au plus par réservation présente dans le fichier, refus sinon).
 - Les sauvegardes du serveur prolongent la lignée des formats 1 à 7 (format 8 et suivants) ; un import passe par les migrations et validations existantes (`migrations.ts`, `validation.ts`, `compatibility.test.ts`).
 - Identifiants prédéfinis (`Airbnb`, `Booking`, `Direct`) et identifiants historiques valides conservés ; UUID pour toute nouvelle entité (ADR-017).

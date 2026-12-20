@@ -94,6 +94,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 | ADR-068 | Entité SYSTEM (état technique durable) | Validée (AB20) |
 | ADR-069 | Export manuel des sauvegardes non chiffré | Validée (AB22) |
 | ADR-070 | Checklists de préparation : opérations ciblées sans If-Match | Validée (V0.9.2.0, arbitrage P3) |
+| ADR-071 | Tâches de l'hébergement : une entité par tâche, coche sans If-Match, empreinte dans /bootstrap | Validée (V0.9.3.0, arbitrages T1, T4, T17) |
 
 ## 1. Hébergement et infrastructure
 
@@ -669,3 +670,10 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : deux opérations sur des tâches différentes se composent toujours, sans perte, même entre deux processus ; sur une même tâche, la dernière l'emporte, comportement attendu pour une case à cocher.
 - **Conséquences** : écart limité à ces quatre opérations, déclaré dans `openapi.test.ts` ; la checklist par défaut (`CHECKLIST_TEMPLATE`, partition `CONFIGURATION`) suit la convention (If-Match `CONFIG_VERSION`, `PUT /settings/preparation`). Vérifié par les tests unitaires, Supertest et deux processus sur Azurite (`npm run concurrency`).
 - **À vérifier** : —
+
+### ADR-071 — Tâches de l'hébergement : une entité par tâche, coche sans If-Match, empreinte dans /bootstrap · Validée (V0.9.3.0, arbitrages T1, T4, T17)
+- **Contexte** : la gestion des tâches (V0.9.3.0, `docs/analysis/ANALYSE_0.9.3.0.md`) est une liste permanente, sans lien avec les réservations, utilisée sur deux appareils ; ses descriptions (5 000 caractères) et son volume (jusqu'à 1 000 tâches) excluent une entité JSON unique comme la checklist (32 000 caractères par propriété). Le badge du menu (T17) doit rester juste sur toutes les pages sans multiplier les requêtes.
+- **Décision** : une entité `TASK_<id>` par tâche dans une partition `TASKS` de la table `Planning` (aucune nouvelle table ni ressource), chacune avec son ETag et une révision exposée en ETag `"<n>"` ; activation et catégories dans l'entité `TASK_SETTINGS` de la partition `CONFIGURATION` (`PUT /settings/tasks`, If-Match `CONFIG_VERSION`). Création avec l'identifiant du client, idempotente (même contenu : 200, sans doublon). **Coche et réouverture** (`POST /tasks/:id/complete`, `/reopen`) **sans If-Match** et idempotentes, appliquées à l'état le plus récent (remplacement conditionné par l'ETag lu, 5 tentatives) ; **fiche et suppression avec If-Match** (412 si la tâche a changé). Catégorie supprimée : référence ignorée (« Sans catégorie »), réécrite à la prochaine modification (T3). `/bootstrap` sert une **empreinte des tâches** calculée à la lecture (`open`, `total`, condensé FNV-1a des triplets identifiant, révision, date de modification), lue par projection en une requête : l'interface ne relit la liste que si elle diffère de l'empreinte de sa propre liste (T17-c).
+- **Justification** : deux tâches différentes ne se gênent jamais ; une case cochée n'échoue pas à cause d'une autre case ; une saisie de texte n'écrase jamais en silence celle de l'autre appareil ; aucune requête périodique ni écriture de compteur supplémentaire.
+- **Conséquences** : exceptions à If-Match déclarées dans `openapi.test.ts` (création, coche, réouverture) ; option de lecture par projection ajoutée à l'abstraction des partitions (contrat vérifié sur Azurite) ; une partition de plus dans les sauvegardes, la restauration et son contrôle d'intégrité. Vérifié par les tests unitaires, Supertest et deux processus sur Azurite (`npm run concurrency`).
+- **À vérifier** : charge de l'empreinte observée en production (une requête projetée par contrôle et par onglet).
