@@ -14,6 +14,7 @@ Préparation du constat AUD-06 (V0.2.8.5, 6 décembre 2026). Ce document décrit
 | Prestations | Options choisies, mode d'accueil | |
 | Notes libres | Texte saisi librement (5 000 caractères maximum) | **Risque principal** : peut contenir des données sensibles (santé, régime, situation personnelle) ou des coordonnées |
 | Hébergement | Nom, logo, couleurs, URL de gestion des plateformes | Pas de donnée sur les voyageurs |
+| Préparation de l’hébergement (V0.9.2.0) | Checklist par défaut (catégories et tâches) ; checklist de chaque réservation : tâches copiées, tâches spécifiques saisies librement (150 caractères), cases cochées et dates de réalisation | La checklist par défaut ne concerne pas les voyageurs. Les tâches spécifiques sont du texte libre et peuvent contenir un prénom ou un besoin particulier (« lit bébé pour … ») : rattachées à une réservation, ce sont des données personnelles. Jamais dans les journaux ni la télémétrie (identifiants seuls), jamais imprimées ni exportées ; incluses dans les sauvegardes |
 | Finances (V0.2.9.x) | Tarification, commission, taxe de séjour, versements (montants, dates, libellés et motifs de remboursement) par réservation ; montants dans l’impression et le CSV du détail, jamais dans le partage ; libellés des versements dans l’impression seulement | Rattachées à un voyageur nommé : données personnelles (revenus des propriétaires, motifs de remboursement). Les exports de revenus (synthèse, détail, indicateurs, comparaison) sont agrégés : ni nom, ni référence, ni note, ni date de séjour ; seuls les noms de plateformes y figurent |
 
 Aucune adresse électronique, aucun numéro de téléphone, aucune donnée de paiement ne figure dans le modèle de données. Les notes libres peuvent néanmoins en contenir.
@@ -95,7 +96,7 @@ La conservation de 24 mois sera mise en œuvre côté serveur avec le backend (V
 **Règles validées le 17 décembre 2026 (décisions D3 et D4) et mises en œuvre côté serveur en V0.3.6.0** : propositions ci-dessous retenues telles quelles ; seules les obligations légales de conservation restent à vérifier par les propriétaires. Le prototype local n'anonymise toujours rien. Points (propositions retenues entre parenthèses) :
 
 - Point de départ du délai de 24 mois (date de départ du séjour, conformément à la décision du 6 décembre 2026).
-- Données anonymisées (nom du voyageur, référence de réservation, notes, mode d'accueil, libellés et motifs des versements).
+- Données anonymisées (nom du voyageur, référence de réservation, notes, mode d'accueil, libellés et motifs des versements) ; depuis V0.9.2.0 (arbitrage P11, validé le 20 décembre 2026), la checklist de préparation de la réservation est supprimée (tâches spécifiques en texte libre, aucune valeur d’exploitation après 24 mois).
 - Notes et champs libres (effacés plutôt que filtrés, faute de pouvoir détecter leur contenu).
 - Données conservées (dates, plateforme, composition, options, tarification, versements : nécessaires aux revenus et aux indicateurs, sans nom).
 - Obligations légales de conservation (comptables, fiscales, taxe de séjour) : à vérifier par les propriétaires ; elles peuvent imposer de conserver certains montants plus longtemps, sans identité.

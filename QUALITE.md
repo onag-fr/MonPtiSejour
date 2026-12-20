@@ -181,3 +181,10 @@ Outre la casse de la lettre de lecteur (section Installation), Vitest échoue pa
 | 5000 | 2481 ms | 68 ms | 3941 ms | 2592 ms | 1082 ms | 30 ms | 31 ms |
 
 Latence d'Azure non comprise (0.9.x).
+
+## Préparation de l’hébergement (V0.9.2.0, 20 décembre 2026)
+- Tests unitaires : règles partagées (`shared/src/checklist.test.ts`, 100 % des lignes), service, routes et dépôt du serveur (`backend/src/checklist/checklist.test.ts` : codes de réponse, indépendance du modèle, suppression sans orphelin, anonymisation, maintenance, import complet, erreurs du stockage simulées), client et édition du modèle dans l’interface ; fichiers ajoutés à la liste de couverture (≥ 90 % par fichier).
+- `npm run concurrency` : initialisations simultanées par deux processus (une seule checklist), 50 tâches cochées en même temps par les deux processus (aucune perte), suppression de la réservation pendant des cases cochées (aucune checklist orpheline).
+- `npm run test:browser` : 18 contrôles de la préparation en mode serveur (rubrique, résumé de la fiche sans création, initialisation à l’ouverture, case enregistrée et retrouvée, ajout, deux sessions, filtre, catégorie repliée, maintenance puis nouvel essai, smartphone sans défilement horizontal, tableau de bord, désactivation, suppression), axe-core sans violation ; import des formats 1 à 8. Fragilité corrigée dans le test d’import : le message « Données restaurées » pouvait être remplacé aussitôt par un autre ; les messages sont désormais relevés à chaque changement.
+- Comparaison des styles avec 8bed4c1 : seules changent l’Accueil (bloc de préparation), la fiche (section), le menu des paramètres (huit rubriques), et les nouvelles vues ; impression de la fiche et de l’Accueil inchangée (éléments visibles identiques, la préparation n’est jamais imprimée).
+

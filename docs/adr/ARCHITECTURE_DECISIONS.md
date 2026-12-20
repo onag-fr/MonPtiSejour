@@ -93,6 +93,7 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 | ADR-067 | Suppression logique et intégrité des références | Validée (AB19) |
 | ADR-068 | Entité SYSTEM (état technique durable) | Validée (AB20) |
 | ADR-069 | Export manuel des sauvegardes non chiffré | Validée (AB22) |
+| ADR-070 | Checklists de préparation : opérations ciblées sans If-Match | Validée (V0.9.2.0, arbitrage P3) |
 
 ## 1. Hébergement et infrastructure
 
@@ -660,4 +661,11 @@ Les arbitrages AB01 à AB22 portaient d'abord les identifiants A1 à A22 (AB01 =
 - **Justification** : la sauvegarde manuelle reste un moyen de reprise simple ; risque accepté par les propriétaires.
 - **Conséquences** : exigence de CONFIDENTIALITE.md amendée ; avertissement intégré à l'interface des sauvegardes (lot 0.4.5.0) ; téléchargement tracé (ADR-063).
 - **V0.4.5.0** : avertissement présenté, avec confirmation, avant chaque téléchargement d'une sauvegarde, dans les deux modes (export du navigateur en mode local, sauvegardes du serveur en mode `api`) ; vérifié par les tests navigateur.
+- **À vérifier** : —
+
+### ADR-070 — Checklists de préparation : opérations ciblées sans If-Match · Validée (V0.9.2.0, arbitrage P3)
+- **Contexte** : la préparation de l'hébergement (V0.9.2.0, `docs/analysis/ANALYSE_0.9.2.0.md`) se fait souvent à deux, sur deux smartphones. Avec la convention d'ADR-039 (If-Match sur toute modification), un If-Match sur la checklist entière ferait échouer par 412 la case cochée par le second propriétaire.
+- **Décision** : la checklist d'une réservation est une entité `CHECKLIST_<id>` de la partition `PLANNING`, avec son propre ETag, sans effet sur la révision de la réservation ni sur `SCHEDULE_VERSION` (P1). Ses modifications sont des opérations ciblées par tâche (`POST`, `PATCH`, `DELETE /reservations/:id/checklist/tasks[/:taskId]`), **sans If-Match** : le serveur lit l'entité, applique l'opération par la fonction pure `applyOperation` de `shared`, puis remplace l'entité en conditionnant l'écriture par l'ETag lu, et recommence en cas de conflit (5 tentatives). Valeurs absolues (`done: true/false`), ajout avec un identifiant fourni par le client, suppression sans effet si déjà faite : opérations idempotentes. Initialisation (`POST /reservations/:id/checklist`) par création conditionnelle, dans la même transaction qu'une réécriture à l'identique de la réservation conditionnée par son ETag (aucune checklist orpheline). Suppression de la checklist dans la transaction qui supprime ou anonymise la réservation.
+- **Justification** : deux opérations sur des tâches différentes se composent toujours, sans perte, même entre deux processus ; sur une même tâche, la dernière l'emporte, comportement attendu pour une case à cocher.
+- **Conséquences** : écart limité à ces quatre opérations, déclaré dans `openapi.test.ts` ; la checklist par défaut (`CHECKLIST_TEMPLATE`, partition `CONFIGURATION`) suit la convention (If-Match `CONFIG_VERSION`, `PUT /settings/preparation`). Vérifié par les tests unitaires, Supertest et deux processus sur Azurite (`npm run concurrency`).
 - **À vérifier** : —

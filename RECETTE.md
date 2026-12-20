@@ -583,3 +583,21 @@ Recette sur Azure, après le déploiement (`https://monptisejour.fr`) :
 3. **Rubrique fusionnée** : Paramètres compte sept rubriques ; « Apparence et identité » réunit le nom de l'application, le nom de l'hébergement, le logo, les thèmes, les couleurs et l'aperçu ; un seul « Enregistrer ». L'ancienne adresse `/settings/branding` ouvre cette rubrique.
 4. **Déconnexion** : « Se déconnecter » à droite de l'en-tête (icône seule sur smartphone). Avec une saisie non enregistrée, une confirmation s'affiche ; « Annuler » laisse sur la page. Sans saisie : page de déconnexion de Microsoft ; en revenant sur l'application, la connexion redemande le compte, le mot de passe et la MFA.
 5. En développement (`npm run dev`) et en démonstration : aucun bouton « Se déconnecter ».
+
+## V0.9.2.0 — Préparation de l’hébergement
+
+Contrôles automatiques préalables : `npm run quality` (687 tests, couverture ≥ 90 % par fichier, concurrence entre deux processus sur Azurite), `npm run test:browser` (56/56 sur la démonstration et le mode normal ; 88/88 en mode serveur, dont 18 contrôles de la préparation), comparaison des styles (voir ROADMAP.md).
+
+Recette locale (`npm run dev:demo` : checklist par défaut d’exemple activée, checklist en cours pour le séjour du 4 décembre ; puis `npm run dev` : installation vide), sur ordinateur et sur smartphone :
+1. **Paramètres** : « Préparation de l’hébergement » figure dans le menu (huit rubriques, ordre alphabétique). Interrupteur d’activation ; checklist par défaut en cartes ; ajouter une catégorie, des tâches (Entrée ajoute et garde le champ ouvert), une tâche sans catégorie ; renommer ; réordonner par la poignée ⠿ (glisser à la souris ; sur smartphone, appui long puis glisser ; ou toucher la poignée pour « Monter », « Descendre », « Vers … ») ; supprimer une catégorie qui contient des tâches : trois choix. Rien n’est enregistré avant « Enregistrer » ; quitter avec des modifications : confirmation.
+2. **Fiche de réservation** : section « Préparation de l’hébergement » après les options : état, « N tâches réalisées sur M », pourcentage, barre, « Accéder à la checklist ». Pour une réservation jamais ouverte, le total est celui de la checklist par défaut (rien n’est créé).
+3. **Checklist** : à la première ouverture, copie de la checklist par défaut. Cocher et décocher (texte barré et atténué, compteurs et barre aussitôt à jour, pas de message de réussite) ; recharger la page : avancement retrouvé. Replier une catégorie ; « Masquer les tâches terminées » (compteurs inchangés, « Toutes les tâches sont terminées. » dans une catégorie terminée). « Ajouter une tâche » : formulaire intégré, catégorie « Tâches spécifiques » par défaut, « Ajouter » inactif tant que le libellé est vide. Menu ⋮ : modifier, changer de catégorie, monter, descendre, supprimer (confirmation). À 100 % : « L’hébergement est prêt ! ». Décocher une tâche : l’état redevient « Préparation en cours ».
+4. **Indépendance** : ajouter une tâche à la checklist par défaut puis enregistrer : une checklist déjà ouverte ne change pas ; une réservation jamais ouverte la reçoit à l’ouverture.
+5. **Deux appareils** : ouvrir la même checklist sur deux appareils, cocher des tâches différentes : aucune perte ; l’autre appareil voit les changements au retour sur l’onglet (ou sous 30 s).
+6. **Réseau coupé** (mode avion pendant la checklist) : la case reste cochée, un bandeau signale que la modification n’est pas enregistrée ; au retour du réseau (ou « Réessayer »), elle est envoyée. Quitter la page avant : confirmation.
+7. **Tableau de bord** : la carte « Prochain séjour » affiche l’état, le compteur, la barre et « Commencer » ou « Continuer la préparation » ; une fois prêt, « Hébergement prêt — N tâches réalisées sur N » cliquable. Pendant un séjour en cours, la carte n’affiche pas de préparation.
+8. **Séjour terminé** : la checklist s’affiche en consultation seule ; sans checklist, « Aucune checklist n’a été créée pour ce séjour. ».
+9. **Désactivation** : désactiver puis enregistrer : plus aucune section ni bloc ; réactiver : les checklists réapparaissent intactes.
+10. **Impression** de la fiche et de l’Accueil : inchangée (la préparation n’y figure pas).
+11. **Sauvegarde** : télécharger une sauvegarde du serveur : elle contient la checklist par défaut et les checklists ; l’importer : elles sont rétablies.
+

@@ -19,6 +19,8 @@ Mise à jour : 17 décembre 2026 (V0.3.6.0 : sauvegardes, restauration et anonym
 - Contenu sauvegardé : paramètres, plateformes et options (y compris à l'état Supprimée), réservations ; jamais l'entité `SYSTEM` ni les marqueurs, recréés à la restauration.
 - Objectifs proposés, à tester : RPO 24 h, RTO 1 h. Pas de reprise après sinistre automatique.
 
+Depuis V0.9.2.0, les sauvegardes sont au format de données 8 : checklist par défaut dans les paramètres et checklists des réservations (section `checklists`). Les fichiers des formats 1 à 7 restent importables (préparation désactivée, aucune checklist) ; un fichier au format 8 est refusé par une version antérieure (« format plus récent »).
+
 ## Restauration et import (ADR-043)
 
 Même procédure pour la restauration d'une sauvegarde du serveur et pour l'import manuel d'un fichier (AB05) :
