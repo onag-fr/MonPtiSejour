@@ -41,7 +41,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.9.0.0 | Production Readiness (préparation de la production) | 06 (preuves ; reste ouvert) | Validée le 2026-12-18 (verrou, `az logout` et suppression du secret reportés) |
 | 0.9.1.0 | Déconnexion, rubrique « Apparence et identité », icône par défaut | — | Validée le 2026-12-18 |
 | — | **Mise en service de fait** : données réelles saisies par le propriétaire (prénoms seulement) | 06 (ouvert) | Constatée le 2026-12-18 |
-| 0.9.2.0 | Préparation de l’hébergement (checklists des réservations) | — | En cours (analyse validée le 2026-12-20) |
+| 0.9.2.0 | Préparation de l’hébergement (checklists des réservations) | — | Validée le 2026-12-20 |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
@@ -262,7 +262,7 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : V0.9.2.0 — Préparation de l’hébergement
+## Lot terminé : V0.9.2.0 — Préparation de l’hébergement
 - [x] Cahier des charges du propriétaire (`SPEC_PREPARATION_HEBERGEMENT.md`) analysé : `docs/analysis/ANALYSE_0.9.2.0.md` et maquettes autonomes `docs/analysis/maquettes-0.9.2.0/` (CSS réel, rendu capturé de la démonstration, données fictives, aperçu ordinateur et smartphone).
 - [x] Analyse, maquettes et arbitrages validés par le propriétaire le 2026-12-20 (« je valide l'ensemble ») : P1 checklist dans une entité `CHECKLIST_<id>` de la partition `PLANNING` (ETag propre, sans effet sur la révision des réservations ni sur `SCHEDULE_VERSION`), modèle dans `CHECKLIST_TEMPLATE` (partition `CONFIGURATION`, `CONFIG_VERSION`) ; P2 initialisation à l'ouverture de la page dédiée ; P3 opérations ciblées par tâche sans If-Match, fusionnées par le serveur (ADR-070) ; P4 modèle enregistré par le bouton « Enregistrer » des paramètres ; P5 glisser-déposer écrit dans le projet (paramètres seulement) avec menus en alternative ; P6 consultation seule après le départ, aucune initialisation rétroactive ; P7 bloc du tableau de bord seulement lorsque la carte montre la prochaine arrivée ; P8 désactivée par défaut ; P9 interrupteur d'activation ; P10 pas de réservation « annulée » (A8, AB02) : checklist supprimée avec la réservation ; P11 checklist supprimée à l'anonymisation ; P12 version 0.9.2.0. Format de données 8, aucune dépendance, aucune ressource Azure.
 - [x] 1bb4b5e, 6032841 — analyse, maquettes et décisions versionnées ; incident du smartphone consigné.
@@ -274,7 +274,8 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Écart signalé et corrigé : la section s'imprimait avec la fiche et l'Accueil (le cahier des charges demande de ne pas modifier les impressions) ; masquée à l'impression.
 - [x] Recette locale réussie selon le propriétaire (« tout fonctionne correctement », 2026-12-20).
 - [x] Déploiement autorisé et réalisé le 2026-12-20 : session du principal ouverte par le propriétaire ; sauvegarde quotidienne de 03:08 vérifiée dans les journaux (7 réservations) à la place d'une sauvegarde manuelle (elle passe par l'interface, sous la session d'un propriétaire), le déploiement ne modifiant aucune donnée existante ; paquet 0.9.2.0 construit depuis aa7b731, `Deploy-Application.ps1` (plateforme alignée), nouvelle version servie à 09:30 UTC (fichier propre au build), tests de fumée 13/13 sur `monptisejour.fr` et l'adresse `azurewebsites.net` après le redémarrage, démarrage sans erreur dans les journaux. En production, la préparation arrive désactivée avec une checklist par défaut vide.
-- [ ] Recette sur Azure et sur smartphone réel par le propriétaire, validation du lot.
+- [x] `az logout` du principal de service après le déploiement (2026-12-20), à la demande du propriétaire.
+- [x] Recette en production réussie selon le propriétaire (« tout fonctionne parfaitement ») ; lot validé le 2026-12-20. Restent ouverts : suppression du secret de `mps-id-deploy-001` (propriétaire), alertes, actions des propriétaires d’AUD-06 avant 1.0.0.0.
 
 ## Lot terminé : V0.9.1.0 — Déconnexion, rubrique fusionnée, icône par défaut
 - [x] Plan et décisions validés par le propriétaire le 2026-12-18 (« je valide le tout ») : E1 version 0.9.1.0 ; E2 bouton « Se déconnecter » à droite de l'en-tête ; E3 déconnexion d'Easy Auth et de Microsoft Entra ; E4 bouton affiché seulement derrière Easy Auth (champ de `/api/v1/me`) ; E5 rubriques Apparence et Identité visuelle fusionnées en « Apparence et identité » (`/settings/appearance`, `/settings/branding` redirigée), sept rubriques ; E6 icône par défaut ♜ blanche sur la couleur principale, visuel soumis avant intégration ; E7 déploiement en fin de lot sur autorisation. Aucun changement de règle métier ni de données.
@@ -750,6 +751,7 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
 | 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.1 | Recette conforme selon le propriétaire (« je valide le tout »). Phase 0.9.x : plan soumis avant tout travail |
+| 2026-12-20 | Validation de V0.9.2.0 | Recette en production réussie selon le propriétaire (« tout fonctionne parfaitement ») ; lot validé |
 | 2026-12-20 | Réalisation et déploiement de V0.9.2.0 | Serveur, interface, tests (687 unitaires, 56 + 88 navigateur), documentation et ADR-070 ; recette locale réussie ; déployée en production (désactivée par défaut) ; recette sur Azure en attente |
 | 2026-12-20 | Analyse de V0.9.2.0 (préparation de l’hébergement) | Cahier des charges analysé, maquettes HTML autonomes ; incohérences signalées (pas de réservation annulée, homonymie avec le temps de préparation, convention If-Match) ; analyse, maquettes et arbitrages P1 à P12 validés ; implémentation lancée |
 | 2026-12-20 | Incident sur un smartphone Android (hors application) | « Installer l'application » dans Chrome sur un Redmi (MIUI) a généré une application web que le lanceur ne savait pas lire (icônes disparues, plantage en boucle) ; application désinstallée par adb avec l'accord du propriétaire ; consigne et procédure dans OPERATIONS_GUIDE.md |
