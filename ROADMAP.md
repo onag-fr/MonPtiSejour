@@ -42,6 +42,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.9.1.0 | Déconnexion, rubrique « Apparence et identité », icône par défaut | — | Validée le 2026-12-18 |
 | — | **Mise en service de fait** : données réelles saisies par le propriétaire (prénoms seulement) | 06 (ouvert) | Constatée le 2026-12-18 |
 | 0.9.2.0 | Préparation de l’hébergement (checklists des réservations) | — | Validée le 2026-12-20 |
+| 0.9.3.0 | Gestion des tâches de l’hébergement | — | En cours (analyse validée le 2026-12-20) |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
@@ -261,6 +262,12 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : V0.9.3.0 — Gestion des tâches de l’hébergement
+- [x] Cahier des charges du propriétaire (`TACHES.MD`) analysé : `docs/analysis/ANALYSE_0.9.3.0.md` et maquettes autonomes `docs/analysis/maquettes-0.9.3.0/` (CSS réel, rendu capturé de la démonstration, données fictives, aperçu ordinateur et smartphone, interactions simulées).
+- [x] Arbitrages T1 à T16 validés par le propriétaire le 2026-12-20, selon les recommandations : T1 une entité `TASK_<id>` par tâche dans une partition `TASKS` de la table `Planning` ; T2 activation et catégories dans `TASK_SETTINGS` (configuration), enregistrées par « Enregistrer » ; T3 catégorie supprimée = « Sans catégorie » (réaffectation logique) ; T4 coche et réouverture sans If-Match, fiche et suppression avec If-Match (ADR-071) ; T5 contrôle segmenté « À réaliser / Terminées / Toutes » ; T6 désactivée par défaut ; T7 entrée « Tâches » avant « Paramètres » ; T8 synthèse du tableau de bord après « Prochains événements » ; T9 tri du cahier des charges ; T10 restauration d’une sauvegarde sans tâches avec avertissement explicite de suppression des tâches actuelles ; T11 liens HTTP(S) de la description dans la fiche ; T12 état de la fiche enregistré par « Enregistrer » ; T13 extraction limitée des composants de la préparation ; T14 limites (1 000 tâches, intitulé 150, description 5 000, 30 catégories) ; T15 version 0.9.3.0, format de données 9 ; T16 fiche dédiée seulement.
+- [x] Exigence complémentaire T17 (compteur des tâches à réaliser sur l’entrée « Tâches » du menu) ajoutée et validée le 2026-12-20 avec T17-a (badge après le libellé sur ordinateur, en bas à droite de l’icône sur smartphone), T17-b (liste des tâches unique pour toute l’application), T17-c (empreinte des tâches dans le contrôle existant de `/bootstrap`), liseré blanc, abandon de la relecture à 30 s ; points de vigilance sur l’empreinte traités (ANALYSE_0.9.3.0.md, section 25.7). Implémentation autorisée le 2026-12-20 ; déploiement seulement après la recette et l’accord du propriétaire.
+- [ ] Réalisation, contrôles, documentation, recette locale.
 
 ## Lot terminé : V0.9.2.0 — Préparation de l’hébergement
 - [x] Cahier des charges du propriétaire (`SPEC_PREPARATION_HEBERGEMENT.md`) analysé : `docs/analysis/ANALYSE_0.9.2.0.md` et maquettes autonomes `docs/analysis/maquettes-0.9.2.0/` (CSS réel, rendu capturé de la démonstration, données fictives, aperçu ordinateur et smartphone).
@@ -751,6 +758,7 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
 | 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.1 | Recette conforme selon le propriétaire (« je valide le tout »). Phase 0.9.x : plan soumis avant tout travail |
+| 2026-12-20 | Analyse de V0.9.3.0 (gestion des tâches) | Cahier des charges analysé, maquettes HTML autonomes ; écarts signalés (filtres en listes déroulantes, barre du smartphone à six entrées, restauration d’une sauvegarde sans tâches, absence d’icônes sur ordinateur) ; arbitrages T1 à T16 et exigence T17 (compteur du menu) validés ; implémentation lancée |
 | 2026-12-20 | Validation de V0.9.2.0 | Recette en production réussie selon le propriétaire (« tout fonctionne parfaitement ») ; lot validé |
 | 2026-12-20 | Réalisation et déploiement de V0.9.2.0 | Serveur, interface, tests (687 unitaires, 56 + 88 navigateur), documentation et ADR-070 ; recette locale réussie ; déployée en production (désactivée par défaut) ; recette sur Azure en attente |
 | 2026-12-20 | Analyse de V0.9.2.0 (préparation de l’hébergement) | Cahier des charges analysé, maquettes HTML autonomes ; incohérences signalées (pas de réservation annulée, homonymie avec le temps de préparation, convention If-Match) ; analyse, maquettes et arbitrages P1 à P12 validés ; implémentation lancée |

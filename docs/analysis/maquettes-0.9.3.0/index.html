@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes V0.9.3.0 — Gestion des tâches</title>
+<style>
+  body { margin: 0; font: 15px system-ui, sans-serif; background: #e9e6de; color: #24332c; }
+  .top { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 18px; background: #151d19; color: #fff; }
+  .top h1 { font: bold 19px Georgia, serif; margin: 0 12px 0 0; }
+  .top select, .top button { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #aab3ad; }
+  .top a { color: #ddd4bf; }
+  .top label { display: inline-flex; align-items: center; gap: 6px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button { background: #24332c; color: #fff; border-color: #3b4c43; cursor: pointer; }
+  .tabs button[aria-pressed='true'] { background: #52715f; border-color: #52715f; }
+  .frames { display: flex; gap: 28px; align-items: flex-start; justify-content: center; padding: 24px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; color: #626b65; margin-bottom: 8px; }
+  .desktop { width: calc(1280px * var(--s)); height: calc(860px * var(--s)); overflow: hidden; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,.15); background: #fff; }
+  .desktop iframe { width: 1280px; height: 860px; border: 0; transform: scale(var(--s)); transform-origin: 0 0; }
+  .phone { width: 390px; height: 844px; border: 12px solid #151d19; border-radius: 42px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,.2); background: #fff; }
+  .phone iframe { width: 100%; height: 100%; border: 0; }
+  .note { max-width: 1100px; margin: 0 auto 24px; padding: 0 24px; font-size: 13px; color: #4b544e; }
+</style>
+</head>
+<body style="--s: .6">
+<div class="top">
+  <h1>Gestion des tâches — maquettes</h1>
+  <div class="tabs" role="group" aria-label="Maquette affichée">
+    <button data-page="1-taches.html">1. Tâches</button>
+    <button data-page="2-nouvelle-tache.html">2. Nouvelle tâche</button>
+    <button data-page="3-modifier-tache.html">3. Modifier</button>
+    <button data-page="4-parametres.html">4. Paramètres</button>
+    <button data-page="5-tableau-de-bord.html">5. Tableau de bord</button>
+    <button data-page="6-navigation.html">6. Navigation et compteur</button>
+  </div>
+  <label>Scénario : <select id="state"></select></label>
+  <label><input type="checkbox" id="fail"> Échec d’enregistrement</label>
+  <label><input type="checkbox" id="conflict"> Modification sur un autre appareil (fiche)</label>
+  <label>Échelle ordinateur : <select id="scale"><option value=".5">50 %</option><option value=".6" selected>60 %</option><option value=".75">75 %</option><option value="1">100 %</option></select></label>
+  <a id="open" target="_blank" rel="noopener noreferrer">Ouvrir seule ↗</a>
+</div>
+<div class="frames">
+  <figure><figcaption>Ordinateur (1 280 px)</figcaption><div class="desktop"><iframe id="f-desktop" title="Aperçu ordinateur"></iframe></div></figure>
+  <figure><figcaption>Smartphone (390 px)</figcaption><div class="phone"><iframe id="f-phone" title="Aperçu smartphone"></iframe></div></figure>
+</div>
+<p class="note">Maquettes autonomes de l’analyse V0.9.3.0 : CSS réel de MonPtiSéjour V0.9.2.0 (préparation de l’hébergement comprise), rendu capturé de la démonstration, données fictives, aucun appel réseau. Les deux aperçus sont indépendants : chacun simule localement l’application (cocher et décocher, filtres, recherche, catégories, cartes repliables, création, modification, suppression, paramètres, tableau de bord, compteur du menu T17 mis à jour après chaque confirmation) ; rien n’est enregistré et tout revient à l’état initial au rechargement ou au changement de scénario. Calendrier, Réservations et Revenus ne sont pas simulés.</p>
+<script>
+  const frames = [document.getElementById('f-desktop'), document.getElementById('f-phone')];
+  const sel = document.getElementById('state');
+  let page = location.hash.slice(1) || '1-taches.html';
+  function load(p) {
+    page = p;
+    document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.page === p));
+    frames.forEach((f) => (f.src = p));
+    document.getElementById('open').href = p;
+    history.replaceState(null, '', '#' + p);
+  }
+  document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => load(b.dataset.page)));
+  sel.onchange = () => {
+    frames.forEach((f) => f.contentWindow.postMessage({ type: 'mock-set', state: sel.value }, '*'));
+    document.getElementById('open').href = page + '#' + sel.value;
+  };
+  const opt = () => frames.forEach((f) => f.contentWindow.postMessage({ type: 'mock-opt', fail: document.getElementById('fail').checked, conflict: document.getElementById('conflict').checked }, '*'));
+  document.getElementById('fail').onchange = opt;
+  document.getElementById('conflict').onchange = opt;
+  document.getElementById('scale').onchange = (e) => document.body.style.setProperty('--s', e.target.value);
+  window.addEventListener('message', (e) => {
+    if (e.data?.type !== 'mock-states') return;
+    sel.innerHTML = e.data.states.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    sel.value = e.data.state;
+    document.getElementById('open').href = page + '#' + e.data.state;
+    opt();
+  });
+  load(page);
+</script>
+</body>
+</html>
