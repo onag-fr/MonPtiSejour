@@ -184,6 +184,33 @@ const pageButton = async (text) => {
   })()`);
   await sleep(900);
 };
+// Glisser-déposer à la souris : de l'élément `from` (sélecteur CSS) à l'élément désigné par
+// l'expression `to`, par des événements de souris réels (pointeurs compris).
+const mouseDrag = async (from, to) => {
+  const { a, b } = await evaluate(`(() => {
+    const from = document.querySelector(${JSON.stringify(from)});
+    from.scrollIntoView({ block: 'center' });
+    const c = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    };
+    return { a: c(from), b: c(${to}) };
+  })()`);
+  const mouse = (type, x, y) =>
+    send('Input.dispatchMouseEvent', {
+      type,
+      x,
+      y,
+      button: 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount: 1,
+    });
+  await mouse('mousePressed', a.x, a.y);
+  for (let i = 1; i <= 6; i++)
+    await mouse('mouseMoved', a.x + ((b.x - a.x) * i) / 6, a.y + ((b.y - a.y) * i) / 6);
+  await mouse('mouseReleased', b.x, b.y);
+  await sleep(300);
+};
 const settingsStatus = () =>
   evaluate(`document.querySelector('.settings-page p[role=status]')?.innerText ?? ''`);
 const toastText = () => evaluate(`document.querySelector('.toast')?.innerText ?? ''`);
@@ -993,6 +1020,26 @@ try {
     })()`);
     await sleep(200);
     await pageButton('Monter');
+    // Glisser-déposer à la souris par la poignée (V0.9.3.0 : garde-fou de l'extraction des
+    // briques communes, T13) : aller-retour, l'ordre enregistré ensuite reste celui du clavier.
+    const taskOrder = () =>
+      evaluate(
+        `[...document.querySelectorAll('.prep-tpl-row[data-row=task] .prep-tpl-label')].map((x) => x.innerText).join()`,
+      );
+    await mouseDrag(
+      `button[aria-label="Déplacer « Changer le linge de lit »"]`,
+      `[...document.querySelectorAll('.prep-tpl-label')].find((x) => x.innerText === 'Nettoyer les sols')`,
+    );
+    const dragged = await taskOrder();
+    await mouseDrag(
+      `button[aria-label="Déplacer « Nettoyer les sols »"]`,
+      `[...document.querySelectorAll('.prep-tpl-label')].find((x) => x.innerText === 'Changer le linge de lit')`,
+    );
+    check(
+      dragged === 'Changer le linge de lit,Nettoyer les sols' &&
+        (await taskOrder()) === 'Nettoyer les sols,Changer le linge de lit',
+      `préparation : glisser-déposer à la souris par la poignée, aller et retour (${dragged})`,
+    );
     const vSettings = await axeViolations();
     check(
       !vSettings.length,

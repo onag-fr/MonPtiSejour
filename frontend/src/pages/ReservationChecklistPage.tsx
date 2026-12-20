@@ -1,16 +1,14 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   Check,
-  ChevronDown,
   CircleCheck,
   EllipsisVertical,
   FolderInput,
   Pencil,
   Plus,
   Trash2,
-  X,
 } from 'lucide-react';
 import {
   type ChecklistGroup,
@@ -26,6 +24,7 @@ import { LIMITS } from '@monptisejour/shared/limits';
 import { useSettings } from '../app/SettingsContext';
 import type { ChecklistApi } from '../api/checklistSync';
 import { BackButton } from '../components/BackButton';
+import { CategoryCard, InlineEdit } from '../components/checklistUi';
 import { ProgressBar } from '../components/PreparationSummary';
 import { useChecklist } from '../hooks/useChecklist';
 
@@ -279,30 +278,26 @@ function Category({
 }) {
   const done = group.tasks.filter((t) => t.done).length;
   const shown = hideDone ? group.tasks.filter((t) => !t.done) : group.tasks;
-  const body = `prep-group-${group.key}`;
   return (
-    <section className={'prep-cat' + (done === group.tasks.length ? ' done' : '')}>
-      <button
-        type="button"
-        className="prep-cat-head"
-        aria-expanded={open}
-        aria-controls={body}
-        onClick={onToggle}
-      >
-        <span className="prep-cat-name">{group.name}</span>
-        <span className="prep-cat-count" aria-label={`${done} sur ${group.tasks.length} réalisées`}>
+    <CategoryCard
+      bodyId={`prep-group-${group.key}`}
+      name={group.name}
+      count={
+        <>
           {done}/{group.tasks.length}
-        </span>
-        <ChevronDown size={18} className="prep-chevron" aria-hidden="true" />
-      </button>
-      <div className="prep-cat-body" id={body} hidden={!open}>
-        {shown.length ? (
-          <ul>{shown.map(children)}</ul>
-        ) : (
-          <p className="prep-all-done">Toutes les tâches sont terminées.</p>
-        )}
-      </div>
-    </section>
+        </>
+      }
+      countLabel={`${done} sur ${group.tasks.length} réalisées`}
+      done={done === group.tasks.length}
+      open={open}
+      onToggle={onToggle}
+    >
+      {shown.length ? (
+        <ul>{shown.map(children)}</ul>
+      ) : (
+        <p className="prep-all-done">Toutes les tâches sont terminées.</p>
+      )}
+    </CategoryCard>
   );
 }
 
@@ -485,45 +480,6 @@ function TaskRow({
           </ul>
         ))}
     </li>
-  );
-}
-
-/** Modification d'un libellé sur place : Entrée valide, Échap annule. */
-export function InlineEdit({
-  value,
-  label,
-  onSave,
-  onCancel,
-}: {
-  value: string;
-  label: string;
-  onSave: (v: string) => void;
-  onCancel: () => void;
-}) {
-  const [text, setText] = useState(value);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (text.trim()) onSave(text.trim());
-  };
-  return (
-    <form className="prep-inline-edit" onSubmit={submit}>
-      <input
-        autoFocus
-        value={text}
-        maxLength={LIMITS.checklistLabel}
-        aria-label={label}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onCancel();
-        }}
-      />
-      <button className="prep-icon-btn" aria-label="Valider" disabled={!text.trim()}>
-        <Check size={18} aria-hidden="true" />
-      </button>
-      <button type="button" className="prep-icon-btn" aria-label="Annuler" onClick={onCancel}>
-        <X size={18} aria-hidden="true" />
-      </button>
-    </form>
   );
 }
 

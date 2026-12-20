@@ -8,6 +8,7 @@ import {
 } from '@monptisejour/shared/checklist';
 import { ApiError } from '../api/client';
 import { type ChecklistApi, failureAction, optimistic } from '../api/checklistSync';
+import { useOnReturn } from './useOnReturn';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 /** Relecture de la checklist ouverte (modifications faites sur un autre appareil). */
@@ -16,21 +17,6 @@ export const CHECKLIST_REFRESH_MS = 30_000;
 export const CHECKLIST_RETRY_MS = 15_000;
 
 export type ChecklistStatus = 'loading' | 'ready' | 'absent' | 'error';
-
-/** Relance `run` au retour sur l'onglet (focus, page de nouveau visible). */
-function useOnReturn(run: () => void) {
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') run();
-    };
-    window.addEventListener('focus', run);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.removeEventListener('focus', run);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [run]);
-}
 
 /**
  * Checklist d'une réservation sur la page dédiée (V0.9.2.0) : initialisée à l'ouverture si

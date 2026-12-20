@@ -1,19 +1,9 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  FolderInput,
-  GripVertical,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, FolderInput, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { ChecklistTemplate, TemplateTask } from '@monptisejour/shared/checklist';
 import { newId } from '@monptisejour/shared/ids';
 import { LIMITS } from '@monptisejour/shared/limits';
-import { InlineEdit } from '../ReservationChecklistPage';
+import { AddInline, InlineEdit, MoveMenu, usePointerHandle } from '../../components/checklistUi';
 import {
   addCategory,
   addTask,
@@ -29,8 +19,6 @@ import type { RubricProps } from './types';
 
 /** Clé d'ajout : catégorie, ou tâche sans catégorie. */
 const NONE = '__none';
-/** Appui long avant de déplacer au toucher (le défilement reste possible ailleurs). */
-const LONG_PRESS_MS = 300;
 
 type Drag = { type: 'cat' | 'task'; id: string };
 type Target =
@@ -55,9 +43,6 @@ export function PreparationSettings({ s, change }: RubricProps) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const press = useRef<
-    { timer?: number; x: number; y: number; started: boolean; drag: Drag } | undefined
-  >(undefined);
 
   useEffect(() => {
     if (deleting) dialog.current?.showModal();
@@ -79,60 +64,28 @@ export function PreparationSettings({ s, change }: RubricProps) {
       return { key: 'zone:' + el.dataset.id, target: { categoryId: el.dataset.id ?? null } };
     return { key: 'task:' + el.dataset.id, target: { beforeTaskId: el.dataset.id ?? '' } };
   };
-  const startDrag = (d: Drag) => {
-    setMenu(null);
-    setDrag(d);
-  };
-  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>, d: Drag) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const p = {
-      x: e.clientX,
-      y: e.clientY,
-      started: false,
-      drag: d,
-      timer: undefined as number | undefined,
-    };
-    if (e.pointerType !== 'mouse')
-      p.timer = window.setTimeout(() => {
-        p.started = true;
-        startDrag(d);
-      }, LONG_PRESS_MS);
-    press.current = p;
-  };
-  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    const p = press.current;
-    if (!p) return;
-    if (!p.started) {
-      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
-      // Au toucher, un mouvement avant l'appui long est un défilement : pas de déplacement.
-      if (e.pointerType !== 'mouse') {
-        clearTimeout(p.timer);
-        press.current = undefined;
-        return;
-      }
-      p.started = true;
-      startDrag(p.drag);
-    }
-    setOver(targetAt(e.clientX, e.clientY, p.drag)?.key ?? null);
-  };
-  const onPointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    const p = press.current;
-    press.current = undefined;
-    if (!p) return;
-    clearTimeout(p.timer);
-    if (!p.started) {
-      // Simple clic : menu de la poignée.
-      setMenu((m) => (m === p.drag.id ? null : p.drag.id));
-      return;
-    }
-    const found = targetAt(e.clientX, e.clientY, p.drag);
-    setDrag(null);
-    setOver(null);
-    if (!found) return;
-    const { target } = found;
-    if ('beforeCategoryId' in target) set(dropCategory(t, p.drag.id, target.beforeCategoryId));
-    else set(dropTask(t, p.drag.id, target));
-  };
+  const handleProps = usePointerHandle<Drag>({
+    // Simple clic : menu de la poignée.
+    onTap: (d) => setMenu((m) => (m === d.id ? null : d.id)),
+    onStart: (d) => {
+      setMenu(null);
+      setDrag(d);
+    },
+    onMove: (x, y, d) => setOver(targetAt(x, y, d)?.key ?? null),
+    onDrop: (x, y, d) => {
+      const found = targetAt(x, y, d);
+      setDrag(null);
+      setOver(null);
+      if (!found) return;
+      const { target } = found;
+      if ('beforeCategoryId' in target) set(dropCategory(t, d.id, target.beforeCategoryId));
+      else set(dropTask(t, d.id, target));
+    },
+    onCancel: () => {
+      setDrag(null);
+      setOver(null);
+    },
+  });
 
   const handle = (d: Drag, name: string) => (
     <button
@@ -142,21 +95,7 @@ export function PreparationSettings({ s, change }: RubricProps) {
       aria-expanded={menu === d.id}
       aria-label={`Déplacer « ${name} »`}
       title="Glisser pour déplacer, ou toucher pour les options"
-      onPointerDown={(e) => onPointerDown(e, d)}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => {
-        clearTimeout(press.current?.timer);
-        press.current = undefined;
-        setDrag(null);
-        setOver(null);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          setMenu((m) => (m === d.id ? null : d.id));
-        }
-      }}
+      {...handleProps(d)}
     >
       <GripVertical size={18} aria-hidden="true" />
     </button>
@@ -438,95 +377,5 @@ export function PreparationSettings({ s, change }: RubricProps) {
         )}
       </dialog>
     </>
-  );
-}
-
-/** Saisie rapide : Entrée ajoute et garde le champ ouvert pour la suivante ; Échap ferme. */
-function AddInline({
-  onAdd,
-  onClose,
-  placeholder = 'Nouvelle tâche',
-}: {
-  onAdd: (text: string) => void;
-  onClose: () => void;
-  placeholder?: string;
-}) {
-  const [text, setText] = useState('');
-  return (
-    <form
-      className="prep-inline-edit prep-tpl-add"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!text.trim()) return;
-        onAdd(text.trim());
-        setText('');
-      }}
-    >
-      <input
-        autoFocus
-        autoComplete="off"
-        value={text}
-        maxLength={LIMITS.checklistLabel}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onClose();
-        }}
-      />
-      <button className="prep-icon-btn" aria-label="Ajouter" disabled={!text.trim()}>
-        <Check size={18} aria-hidden="true" />
-      </button>
-      <button type="button" className="prep-icon-btn" aria-label="Fermer" onClick={onClose}>
-        <X size={18} aria-hidden="true" />
-      </button>
-    </form>
-  );
-}
-
-/** Menu de la poignée : alternative accessible au glisser-déposer (clavier, lecteurs d'écran). */
-function MoveMenu({
-  items,
-  onClose,
-}: {
-  items: { label: string; Icon: typeof ArrowUp; run: () => void }[];
-  onClose: () => void;
-}) {
-  const ref = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    ref.current?.querySelector('button')?.focus();
-    const close = (e: Event) => {
-      if (
-        e instanceof KeyboardEvent
-          ? e.key === 'Escape'
-          : !ref.current?.parentElement?.contains(e.target as Node)
-      )
-        onClose();
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', close);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', close);
-    };
-  }, [onClose]);
-  return (
-    <ul ref={ref} className="prep-menu" role="menu" aria-label="Déplacer">
-      {items.map(({ label, Icon, run }) => (
-        <li key={label} role="none">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              run();
-              onClose();
-            }}
-          >
-            <Icon size={16} aria-hidden="true" />
-            {label}
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }
