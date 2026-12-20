@@ -1,6 +1,6 @@
 # Operations
 
-Mise à jour : 18 décembre 2026 (V0.9.0.0 : inventaire).
+Mise à jour : 20 décembre 2026 (smartphones : ne pas installer l'application).
 
 ## Contrôles courants
 
@@ -13,6 +13,14 @@ Santé (`/api/v1/health`), erreurs, sauvegarde récente, exécution de l'anonymi
 - Échec de déploiement : redéployer le paquet précédent compatible avec le schéma ; une restauration de données est une opération distincte et confirmée.
 - Application restée en maintenance (restauration interrompue) : la reprise est automatique à chaque tour de la planification (15 minutes) et au redémarrage ; après trois échecs, la sauvegarde préalable est restaurée. Si `restore_failed` persiste en phase `fallback`, corriger la cause (stockage, identité, réseau) puis redémarrer l'application ; ne jamais lever la maintenance à la main sans contrôle d'intégrité (BACKUP_RESTORE.md).
 - Événements à suivre (journaux JSON, V0.3.6.0) : `backup_succeeded`, `backup_failed`, `backup_storage_error`, `restore_started`, `restore_resumed`, `restore_succeeded`, `restore_failed`, `maintenance_enabled`, `maintenance_disabled`, `anonymization_completed`, `job_failed` ; aucune donnée personnelle ni montant (nombres et identifiants techniques seuls).
+
+## Smartphones : ne pas « installer » l'application
+
+L'application ne déclare pas de manifeste d'application web : elle n'est pas prévue pour être installée. Le 18 décembre 2026, « Installer l'application » dans Chrome sur un Redmi Note 9 Pro (Android 12, MIUI) a pourtant généré une application web (`org.chromium.webapk.<identifiant>`) que le lanceur Xiaomi (`com.miui.home`) n'a pas su lire : icônes disparues, plantage en boucle (`DeadSystemException`, `AllAppsList.updatePackage`), téléphone normal en mode sans échec. Aucune donnée n'était en cause (elles restent sur le serveur).
+
+- Consigne : ouvrir `https://monptisejour.fr` dans le navigateur ; pour l'écran d'accueil, widget « Favoris » de Chrome ou « Ajouter à l'écran d'accueil » → « Créer un raccourci », jamais « Installer ».
+- Diagnostic : si le mode sans échec fonctionne, une application installée est en cause ; l'application web n'apparaissait pas dans la liste des applications du téléphone.
+- Réparation (20 décembre 2026, avec l'accord du propriétaire) : débogage USB activé sur le téléphone, outil officiel Android SDK Platform-Tools sur le poste ; lecture seule d'abord (`adb shell pm list packages` filtré sur `webapk`, `adb shell dumpsys package <paquet>` pour la date d'installation, comparée à l'heure de l'incident), puis `adb shell pm uninstall <paquet>` ; redémarrage ; autorisations de débogage révoquées et débogage USB désactivé ensuite.
 
 ## Règles
 
