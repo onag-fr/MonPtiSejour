@@ -4,6 +4,8 @@
  * #d5dad3, fond neutre #f0f3ef, bouton principal #244537, vert #247650 et ambre #946018 (états de
  * la carte « L'hébergement est actuellement »). Seule nouveauté : remplissage ambre de la barre
  * (#b7802a, contraste 3:1 sur blanc pour un élément graphique).
+ * Depuis V0.9.3.0, ces classes `prep-*` sont aussi le vocabulaire commun des listes à cocher de la
+ * gestion des tâches (28-taches.css) : toute modification touche les deux fonctionnalités.
  */
 .prep-state {
   display: flex;

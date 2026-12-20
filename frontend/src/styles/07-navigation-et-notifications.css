@@ -42,3 +42,26 @@ button:focus-visible {
 .toast[hidden] {
   display: none;
 }
+/*
+ * Compteur des tâches à réaliser sur l'entrée « Tâches » (V0.9.3.0, T17) : rouge existant
+ * (#a3242d, texte blanc : contraste 7,37:1), aucune animation. Sur ordinateur, la barre n'affiche
+ * pas d'icône : le badge suit le libellé (T17-a). Placement du smartphone : 08-ajustements-mobile.
+ */
+.nav-badge {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #a3242d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  vertical-align: 1px;
+  margin-left: 6px;
+}

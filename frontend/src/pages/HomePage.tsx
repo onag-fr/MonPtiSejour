@@ -15,6 +15,8 @@ import { UpcomingEvents } from '../components/UpcomingEvents';
 import type { ChecklistApi } from '../api/checklistSync';
 import { PreparationHomeBlock } from '../components/PreparationSummary';
 import { useChecklistSummary } from '../hooks/useChecklist';
+import { TasksHomeCard } from '../components/TasksHomeCard';
+import type { Task } from '@monptisejour/shared/tasks';
 
 export function HomePage({
   all,
@@ -26,6 +28,7 @@ export function HomePage({
   open,
   checklists,
   openPreparation,
+  tasks,
 }: {
   all: Booking[];
   /** Réservations triées par arrivée. */
@@ -39,6 +42,8 @@ export function HomePage({
   /** Checklists de préparation (V0.9.2.0) et accès à la page dédiée. */
   checklists: ChecklistApi;
   openPreparation: (r: Booking) => void;
+  /** Synthèse des tâches (V0.9.3.0, T8) : fiche, liste « À réaliser » et création. */
+  tasks: { open: (t: Task) => void; seeAll: () => void; create: () => void };
 }) {
   const config = useSettings();
   const row = (r: Booking) => <ReservationRow key={r.id} r={r} now={now} open={() => open(r)} />;
@@ -119,6 +124,7 @@ export function HomePage({
         )}
       </SectionCard>
       <UpcomingEvents all={all} now={now} open={open} />
+      <TasksHomeCard onOpen={tasks.open} onSeeAll={tasks.seeAll} onCreate={tasks.create} />
       <SectionCard
         title="Prochaines réservations"
         className="upcoming"

@@ -1,0 +1,202 @@
+/*
+ * Gestion des tâches (V0.9.3.0, maquettes validées : docs/analysis/maquettes-0.9.3.0/). Tout le
+ * reste vient des feuilles existantes : cartes, lignes, cases, menus, interrupteur, boîte de dialogue
+ * et formulaires de la préparation (`prep-*`, 27-preparation.css), cartes d'indicateurs
+ * (`stat-card`), boutons de filtre (`reservation-filters`), champs (`label.field`) et formulaire
+ * (`booking-form`). Aucune nouvelle couleur.
+ */
+.tasks-page {
+  max-width: 720px;
+}
+.tasks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 14px 0 14px;
+}
+.tasks-head h1 {
+  margin: 0;
+}
+.tasks-head .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.tasks-counters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+}
+.tasks-counters .stat-card {
+  gap: 2px;
+  padding: 10px 6px;
+}
+.tasks-counters .stat-card-value {
+  font-size: 26px;
+}
+.tasks-segments {
+  margin: 0 0 12px;
+}
+.tasks-segments button {
+  min-height: 44px;
+  padding: 7px 14px;
+  font-size: 14px;
+}
+.tasks-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+}
+.tasks-tools .field {
+  margin: 0;
+}
+.tasks-tools .tasks-search {
+  flex: 1 1 260px;
+}
+.tasks-tools .tasks-category {
+  flex: 0 1 240px;
+}
+.tasks-tools input,
+.tasks-tools select {
+  min-height: 44px;
+}
+.tasks-saving {
+  display: block;
+  margin-top: 2px;
+  color: #626b65;
+  font-size: 13px;
+  text-decoration: none;
+}
+.prep-task.leaving {
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prep-task.leaving {
+    transition: none;
+  }
+}
+.tasks-open-btn {
+  color: #626b65;
+}
+.tasks-alert {
+  margin: 0 0 12px;
+}
+.tasks-empty-state {
+  margin: 0 0 12px;
+}
+.tasks-empty-state .prep-state {
+  justify-content: center;
+  margin-bottom: 4px;
+}
+/* Synthèse du tableau de bord */
+.tasks-home .section-header {
+  align-items: center;
+}
+.tasks-home-count {
+  margin: 0 0 6px;
+}
+.tasks-home-count b {
+  font-variant-numeric: tabular-nums;
+}
+.tasks-home ul {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  border-top: 1px solid #ece9e1;
+}
+.tasks-home .prep-task {
+  padding-left: 0;
+}
+.tasks-cat-hint {
+  display: block;
+  margin-top: 2px;
+  color: #626b65;
+  font-size: 13px;
+}
+.tasks-home .prep-add {
+  margin: 8px 0 0;
+}
+/* Fiche d'une tâche */
+.tasks-form {
+  display: grid;
+  gap: 4px;
+}
+.tasks-form textarea {
+  min-height: 110px;
+}
+.tasks-form .prep-filter {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.tasks-dates {
+  margin: 6px 0 0;
+}
+.tasks-links {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.tasks-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+.tasks-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tasks-form-actions .tasks-delete {
+  margin-right: auto;
+}
+.tasks-form-actions button {
+  min-height: 44px;
+}
+/* Champs de la fiche */
+.tasks-field-error {
+  margin: 0;
+  color: #a3242d;
+  font-size: 14px;
+}
+.tasks-hint {
+  margin: 0;
+  font-size: 14px;
+}
+/* Paramètres : liste des catégories */
+.tasks-cat-list {
+  margin-bottom: 8px;
+}
+@media (max-width: 600px) {
+  .tasks-segments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tasks-segments button {
+    padding: 7px 4px;
+  }
+  .tasks-tools .tasks-search,
+  .tasks-tools .tasks-category {
+    flex: 1 1 100%;
+  }
+  .tasks-head .primary {
+    padding: 8px 12px;
+  }
+}
+/* Les tâches ne sont jamais imprimées avec l'Accueil : impressions existantes inchangées. */
+@media print {
+  .tasks-home {
+    display: none !important;
+  }
+}

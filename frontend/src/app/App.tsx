@@ -15,6 +15,7 @@ import {
   ChartColumn,
   House,
   List,
+  ListTodo,
   LogOut,
   Settings as SettingsIcon,
 } from 'lucide-react';
@@ -48,14 +49,29 @@ import { ReservationChecklistPage } from '../pages/ReservationChecklistPage';
 import { checklistApi, type ChecklistApi } from '../api/checklistSync';
 import { RevenuePage, revenueTabs, type RevenueFilters } from '../pages/RevenuePage';
 import { SettingsPage, rubricSlugs } from '../pages/settings/SettingsPage';
+import { tasksApi } from '../api/tasksSync';
+import {
+  badgeText,
+  DEFAULT_TASK_VIEW,
+  openLabel,
+  type Task,
+  taskCounts,
+} from '@monptisejour/shared/tasks';
+import { TasksProvider, useTasks } from './TasksContext';
+import { type TaskListState, TasksPage } from '../pages/TasksPage';
+import { TaskFormPage } from '../pages/TaskFormPage';
 
 const menu: { p: Section; I: typeof House }[] = [
   { p: 'Accueil', I: House },
   { p: 'Calendrier', I: CalendarDays },
   { p: 'Réservations', I: List },
   { p: 'Revenus', I: ChartColumn },
+  // Gestion des tâches (V0.9.3.0, T7) : avant Paramètres, seulement si elle est activée.
+  { p: 'Tâches', I: ListTodo },
   { p: 'Paramètres', I: SettingsIcon },
 ];
+/** Contexte initial de la liste des tâches (T5) : À réaliser, aucune recherche, cartes dépliées. */
+const INITIAL_TASK_LIST: TaskListState = { ...DEFAULT_TASK_VIEW, collapsed: [] };
 
 /**
  * Coque de l'application : en-tête, navigation et routes (AUD-08, AUD-11). L'état d'interface
@@ -101,6 +117,10 @@ export function App({
   const backups = useMemo(() => backupApi(server), [server]);
   // Checklists de préparation (V0.9.2.0).
   const checklists = useMemo(() => checklistApi(server), [server]);
+  // Tâches de l'hébergement (V0.9.3.0) et contexte de leur liste, conservé pendant la navigation.
+  const tasks = useMemo(() => tasksApi(server), [server]);
+  const [taskList, setTaskList] = useState<TaskListState>(INITIAL_TASK_LIST);
+  const resetTaskList = () => setTaskList(INITIAL_TASK_LIST);
   // Enregistrement refusé faute de session, rejoué par « Réessayer » après reconnexion (D6).
   const pendingRetry = useRef<(() => Promise<void>) | null>(null);
   const checkServer = useRef<(() => Promise<ServerProblem>) | null>(null);
@@ -216,238 +236,327 @@ export function App({
   };
   return (
     <SettingsContext.Provider value={config}>
-      <header>
-        <Link to={paths.home} className="brand-home" aria-label="Accueil">
-          {config.logo ? (
-            <img className="brand-logo" src={config.logo} alt="" />
-          ) : (
-            <span style={{ fontSize: 34 }} aria-hidden="true">
-              ♜
-            </span>
-          )}
-        </Link>
-        <div>
-          <b>{config.appName}</b>
-          <small>
-            {config.propertyName} · V{productManifest.version}
-          </small>
-        </div>
-        {status.user?.signOut && (
-          <button
-            type="button"
-            className="sign-out"
-            aria-label="Se déconnecter"
-            title="Se déconnecter"
-            onClick={() => {
-              // Saisie en cours : une seule confirmation, rien n'est déconnecté en cas d'annulation.
-              if (
-                (formDirty || settingsDirty) &&
-                !confirm('Des modifications ne sont pas enregistrées. Se déconnecter quand même ?')
-              )
-                return;
-              allowPageUnload();
-              void signOut();
-            }}
-          >
-            <LogOut size={18} aria-hidden="true" />
-            <span>Se déconnecter</span>
-          </button>
-        )}
-      </header>
-      <nav aria-label="Navigation principale">
-        {menu.map(({ p, I }) => (
-          <button
-            key={p}
-            className={section === p ? 'active' : ''}
-            aria-current={section === p ? 'page' : undefined}
-            onClick={() => navigate(sectionPaths[p])}
-          >
-            <I className="nav-icon" />
-            <span>{p}</span>
-          </button>
-        ))}
-      </nav>
-      <main>
-        {DEMO_MODE && (
-          <p className="notice" role="note">
-            Mode démonstration : données fictives et horloge simulée, enregistrées séparément des
-            données réelles.
-          </p>
-        )}
-        <ServerBanners
-          problem={status.problem}
-          onRetry={() => void retry()}
-          returnPath={pathname}
-        />
-        {legacyCount > 0 && (
-          <div className="notice" role="note">
-            <p>
-              Des données d’une ancienne version sont encore présentes dans ce navigateur. Elles ne
-              sont plus utilisées : téléchargez-les, importez-les sur le serveur ou supprimez-les.
-            </p>
-            <button type="button" onClick={() => navigate(paths.settings('backup'))}>
-              Gérer ces données
+      <TasksProvider api={tasks} enabled={config.tasks.enabled} signature={status.tasksSignature}>
+        <header>
+          <Link to={paths.home} className="brand-home" aria-label="Accueil">
+            {config.logo ? (
+              <img className="brand-logo" src={config.logo} alt="" />
+            ) : (
+              <span style={{ fontSize: 34 }} aria-hidden="true">
+                ♜
+              </span>
+            )}
+          </Link>
+          <div>
+            <b>{config.appName}</b>
+            <small>
+              {config.propertyName} · V{productManifest.version}
+            </small>
+          </div>
+          {status.user?.signOut && (
+            <button
+              type="button"
+              className="sign-out"
+              aria-label="Se déconnecter"
+              title="Se déconnecter"
+              onClick={() => {
+                // Saisie en cours : une seule confirmation, rien n'est déconnecté en cas d'annulation.
+                if (
+                  (formDirty || settingsDirty) &&
+                  !confirm(
+                    'Des modifications ne sont pas enregistrées. Se déconnecter quand même ?',
+                  )
+                )
+                  return;
+                allowPageUnload();
+                void signOut();
+              }}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              <span>Se déconnecter</span>
             </button>
-          </div>
-        )}
-        {stale && (
-          <div className="notice" role="alert">
-            <p>
-              Les données ont été modifiées ailleurs (autre onglet ou autre session). Rechargez la
-              page pour les afficher ; les modifications non enregistrées de cet onglet seront
-              perdues.
+          )}
+        </header>
+        <MainNav
+          section={section}
+          tasksEnabled={config.tasks.enabled}
+          onSelect={(p) => {
+            // Entrée par le menu : liste « À réaliser », recherche vide, toutes les catégories.
+            if (p === 'Tâches') resetTaskList();
+            navigate(sectionPaths[p]);
+          }}
+        />
+        <main>
+          {DEMO_MODE && (
+            <p className="notice" role="note">
+              Mode démonstration : données fictives et horloge simulée, enregistrées séparément des
+              données réelles.
             </p>
-            <button onClick={reloadPage}>Recharger</button>
-          </div>
-        )}
-        <Routes>
-          <Route
-            path={paths.home}
-            element={
-              <HomePage
-                all={all}
-                sorted={sorted}
-                now={now}
-                date={date}
-                time={time}
-                adjustClock={DEMO_MODE ? (c) => void adjustDemoClock(c) : undefined}
-                open={open}
-                checklists={checklists}
-                openPreparation={(r) => navigate(paths.reservationPreparation(r.id))}
-              />
-            }
+          )}
+          <ServerBanners
+            problem={status.problem}
+            onRetry={() => void retry()}
+            returnPath={pathname}
           />
-          <Route
-            path={paths.calendar}
-            element={
-              <CalendarPage
-                all={all}
-                sorted={sorted}
-                now={now}
-                date={date}
-                month={month}
-                setMonth={setMonth}
-                platform={cf}
-                setPlatform={setCf}
-                open={open}
-                create={(k) => navigate(paths.newReservation(k))}
-              />
-            }
-          />
-          <Route
-            path={paths.reservations}
-            element={
-              <ReservationsPage
-                sorted={sorted}
-                now={now}
-                filter={filter}
-                setFilter={setFilter}
-                query={query}
-                setQuery={setQuery}
-                platform={lf}
-                setPlatform={setLf}
-                open={open}
-                create={() => navigate(paths.newReservation())}
-              />
-            }
-          />
-          {['/revenue', '/revenue/:tab'].map((path) => (
+          {legacyCount > 0 && (
+            <div className="notice" role="note">
+              <p>
+                Des données d’une ancienne version sont encore présentes dans ce navigateur. Elles
+                ne sont plus utilisées : téléchargez-les, importez-les sur le serveur ou
+                supprimez-les.
+              </p>
+              <button type="button" onClick={() => navigate(paths.settings('backup'))}>
+                Gérer ces données
+              </button>
+            </div>
+          )}
+          {stale && (
+            <div className="notice" role="alert">
+              <p>
+                Les données ont été modifiées ailleurs (autre onglet ou autre session). Rechargez la
+                page pour les afficher ; les modifications non enregistrées de cet onglet seront
+                perdues.
+              </p>
+              <button onClick={reloadPage}>Recharger</button>
+            </div>
+          )}
+          <Routes>
             <Route
-              key={path}
-              path={path}
+              path={paths.home}
               element={
-                <RevenueRoute
-                  bookings={all}
-                  filters={revenueFilters}
-                  setFilters={setRevenueFilters}
-                  remote={revenueSource}
+                <HomePage
+                  all={all}
+                  sorted={sorted}
+                  now={now}
+                  date={date}
+                  time={time}
+                  adjustClock={DEMO_MODE ? (c) => void adjustDemoClock(c) : undefined}
+                  open={open}
+                  checklists={checklists}
+                  openPreparation={(r) => navigate(paths.reservationPreparation(r.id))}
+                  tasks={{
+                    open: (task) => navigate(paths.task(task.id), { state: { from: 'home' } }),
+                    seeAll: () => {
+                      resetTaskList();
+                      navigate(paths.tasks);
+                    },
+                    create: () => navigate(paths.newTask, { state: { from: 'home' } }),
+                  }}
                 />
               }
             />
-          ))}
-          {['/reservations/new', '/reservations/:id/edit'].map((path) => (
             <Route
-              key={path}
-              path={path}
+              path={paths.calendar}
               element={
-                <ReservationFormPage
+                <CalendarPage
                   all={all}
-                  defaultDate={date}
+                  sorted={sorted}
+                  now={now}
+                  date={date}
+                  month={month}
+                  setMonth={setMonth}
+                  platform={cf}
+                  setPlatform={setCf}
+                  open={open}
+                  create={(k) => navigate(paths.newReservation(k))}
+                />
+              }
+            />
+            <Route
+              path={paths.reservations}
+              element={
+                <ReservationsPage
+                  sorted={sorted}
+                  now={now}
+                  filter={filter}
+                  setFilter={setFilter}
+                  query={query}
+                  setQuery={setQuery}
+                  platform={lf}
+                  setPlatform={setLf}
+                  open={open}
+                  create={() => navigate(paths.newReservation())}
+                />
+              }
+            />
+            {['/revenue', '/revenue/:tab'].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <RevenueRoute
+                    bookings={all}
+                    filters={revenueFilters}
+                    setFilters={setRevenueFilters}
+                    remote={revenueSource}
+                  />
+                }
+              />
+            ))}
+            {['/reservations/new', '/reservations/:id/edit'].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <ReservationFormPage
+                    all={all}
+                    defaultDate={date}
+                    save={saveReservation}
+                    onDirtyChange={setFormDirty}
+                  />
+                }
+              />
+            ))}
+            <Route
+              path="/reservations/:id/pricing"
+              element={
+                <ReservationPricingPage
+                  all={all}
+                  today={date}
                   save={saveReservation}
                   onDirtyChange={setFormDirty}
                 />
               }
             />
-          ))}
-          <Route
-            path="/reservations/:id/pricing"
-            element={
-              <ReservationPricingPage
-                all={all}
-                today={date}
-                save={saveReservation}
-                onDirtyChange={setFormDirty}
-              />
-            }
-          />
-          <Route
-            path="/reservations/:id/preparation"
-            element={<PreparationRoute all={all} now={now} api={checklists} />}
-          />
-          <Route
-            path="/reservations/:id"
-            element={
-              <DetailRoute
-                all={all}
-                now={now}
-                checklists={checklists}
-                remove={(r) =>
-                  setAll(
-                    all.filter((x) => x.id !== r.id),
-                    'Réservation supprimée.',
-                  )
-                }
-              />
-            }
-          />
-          {['/settings', '/settings/:rubric'].map((path) => (
             <Route
-              key={path}
-              path={path}
+              path="/reservations/:id/preparation"
+              element={<PreparationRoute all={all} now={now} api={checklists} />}
+            />
+            <Route
+              path="/reservations/:id"
               element={
-                <SettingsRoute
-                  externalVersion={externalVersion}
-                  data={{ settings: config, bookings: all }}
-                  save={saveConfig}
-                  onDirtyChange={setSettingsDirty}
-                  server={{
-                    api: backups,
-                    // Restauration ou import : état du serveur (fin de maintenance), puis
-                    // relecture complète des données (D6 de V0.4.5.0).
-                    onRestored: async (message) => {
-                      await checkServer.current?.();
-                      refresh(message);
-                    },
-                    onLegacyChanged: () => setLegacyCount(legacyEntries().length),
-                  }}
+                <DetailRoute
+                  all={all}
+                  now={now}
+                  checklists={checklists}
+                  remove={(r) =>
+                    setAll(
+                      all.filter((x) => x.id !== r.id),
+                      'Réservation supprimée.',
+                    )
+                  }
                 />
               }
             />
-          ))}
-          <Route path="*" element={<Navigate to={paths.home} replace />} />
-        </Routes>
-      </main>
-      <footer>
-        Données enregistrées sur le serveur
-        {status.user ? ` · Connecté : ${status.user.name}` : ''}
-      </footer>
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
+            <Route
+              path={paths.tasks}
+              element={
+                <TasksPage
+                  view={taskList}
+                  setView={setTaskList}
+                  onCreate={() => navigate(paths.newTask)}
+                  onOpen={(task: Task) => navigate(paths.task(task.id))}
+                />
+              }
+            />
+            <Route path={paths.newTask} element={<NewTaskRoute onCreated={resetTaskList} />} />
+            <Route path="/tasks/:id" element={<TaskRoute />} />
+            {['/settings', '/settings/:rubric'].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <SettingsRoute
+                    externalVersion={externalVersion}
+                    data={{ settings: config, bookings: all }}
+                    save={saveConfig}
+                    onDirtyChange={setSettingsDirty}
+                    server={{
+                      api: backups,
+                      // Restauration ou import : état du serveur (fin de maintenance), puis
+                      // relecture complète des données (D6 de V0.4.5.0).
+                      onRestored: async (message) => {
+                        await checkServer.current?.();
+                        refresh(message);
+                      },
+                      onLegacyChanged: () => setLegacyCount(legacyEntries().length),
+                    }}
+                  />
+                }
+              />
+            ))}
+            <Route path="*" element={<Navigate to={paths.home} replace />} />
+          </Routes>
+        </main>
+        <footer>
+          Données enregistrées sur le serveur
+          {status.user ? ` · Connecté : ${status.user.name}` : ''}
+        </footer>
+        {toast && (
+          <div className="toast" role="status">
+            {toast}
+          </div>
+        )}
+      </TasksProvider>
     </SettingsContext.Provider>
   );
+}
+
+/**
+ * Navigation principale : l'entrée « Tâches » (seulement si activée) porte le nombre de tâches à
+ * réaliser (T17) : badge absent à zéro ou avant le premier chargement, « 99+ » au-delà de 99,
+ * nombre réel pour les lecteurs d'écran ; même liste que la page Tâches et le tableau de bord.
+ */
+function MainNav({
+  section,
+  tasksEnabled,
+  onSelect,
+}: {
+  section: Section | undefined;
+  tasksEnabled: boolean;
+  onSelect: (p: Section) => void;
+}) {
+  const store = useTasks();
+  const open = store.status === 'ready' ? taskCounts(store.tasks).open : 0;
+  const badge = badgeText(open);
+  return (
+    <nav aria-label="Navigation principale">
+      {menu
+        .filter(({ p }) => p !== 'Tâches' || tasksEnabled)
+        .map(({ p, I }) => (
+          <button
+            key={p}
+            className={section === p ? 'active' : ''}
+            aria-current={section === p ? 'page' : undefined}
+            onClick={() => onSelect(p)}
+          >
+            <I className="nav-icon" />
+            <span>{p}</span>
+            {p === 'Tâches' && badge && (
+              <>
+                <span className="nav-badge" aria-hidden="true">
+                  {badge}
+                </span>
+                <span className="visually-hidden">, {openLabel(open)}</span>
+              </>
+            )}
+          </button>
+        ))}
+    </nav>
+  );
+}
+
+/** Création d'une tâche : retour à l'origine (liste, filtres réinitialisés, ou tableau de bord). */
+function NewTaskRoute({ onCreated }: { onCreated: () => void }) {
+  const location = useLocation();
+  const fromHome = (location.state as { from?: string } | null)?.from === 'home';
+  const back = useBack(fromHome ? paths.home : paths.tasks);
+  return (
+    <TaskFormPage
+      onBack={back}
+      onSaved={() => {
+        if (!fromHome) onCreated();
+        back();
+      }}
+    />
+  );
+}
+
+/** Fiche d'une tâche : retour à l'origine, contexte de la liste conservé. */
+function TaskRoute() {
+  const { id = '' } = useParams();
+  const back = useBack(paths.tasks);
+  return <TaskFormPage key={id} id={id} onBack={back} onSaved={back} />;
 }
 
 /** Onglet des revenus d'après l'adresse ; onglet inconnu → synthèse. */

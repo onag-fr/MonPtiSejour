@@ -2,6 +2,7 @@
  * État de la connexion au serveur (V0.4.1.0, décisions D4 à D6) : fonctions pures de décision,
  * testées sans navigateur ; le crochet `useServerStatus` les applique.
  */
+import type { TasksSignature } from '@monptisejour/shared/tasks';
 import type { Versions } from '../repositories/dataSource';
 import { ApiError } from './client';
 
@@ -20,6 +21,11 @@ export type ServerState = {
   versions: Versions | null;
   /** Date et heure de l'hébergement selon le serveur (démonstration, V0.4.6.1). */
   propertyClock: { date: string; time: string } | null;
+  /**
+   * Empreinte des tâches lue au dernier contrôle (V0.9.3.0, T17-c) ; null : inconnue ou gestion
+   * désactivée. Sert à relire les tâches seulement après une modification faite ailleurs.
+   */
+  tasksSignature: TasksSignature | null;
 };
 
 export const INITIAL_STATE: ServerState = {
@@ -28,6 +34,7 @@ export const INITIAL_STATE: ServerState = {
   maintenanceReason: null,
   versions: null,
   propertyClock: null,
+  tasksSignature: null,
 };
 
 /** Intervalles de vérification (D5, D6). */

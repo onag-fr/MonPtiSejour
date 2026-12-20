@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Versions } from '../repositories/dataSource';
+import type { TasksSignature } from '@monptisejour/shared/tasks';
 import type { ApiClient } from './client';
 import {
   INITIAL_STATE,
@@ -18,6 +19,8 @@ type Bootstrap = {
   propertyClock: { date: string; time: string };
   maintenance: boolean;
   maintenanceReason: string | null;
+  /** Empreinte des tâches (V0.9.3.0) ; null : gestion désactivée. */
+  tasksSignature?: TasksSignature | null;
 };
 
 /**
@@ -66,6 +69,7 @@ export function useServerStatus({
         maintenanceReason: data.maintenance ? data.maintenanceReason : null,
         versions,
         propertyClock: { date: data.propertyClock.date, time: data.propertyClock.time },
+        tasksSignature: data.tasksSignature ?? null,
       });
       return data.maintenance ? 'maintenance' : null;
     } catch (err) {

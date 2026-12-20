@@ -8,6 +8,7 @@ import {
   Globe,
   House,
   ListChecks,
+  ListTodo,
   Palette,
 } from 'lucide-react';
 import { validSettings, type Settings } from '@monptisejour/shared/settings';
@@ -24,6 +25,7 @@ import { AppearanceSettings } from './AppearanceSettings';
 import { BackupSettings, type ServerBackupsAccess } from './BackupSettings';
 import { PricingSettings } from './PricingSettings';
 import { PreparationSettings } from './PreparationSettings';
+import { TasksSettings } from './TasksSettings';
 
 type Rubric = {
   title: string;
@@ -91,6 +93,13 @@ const rubrics: Rubric[] = [
     Icon: ClipboardCheck,
     description: 'Checklist des tâches avant l’arrivée des voyageurs',
     Editor: PreparationSettings,
+  },
+  {
+    title: 'Gestion des tâches',
+    slug: 'tasks',
+    Icon: ListTodo,
+    description: 'Activation et catégories des tâches',
+    Editor: TasksSettings,
   },
   { title: BACKUP, slug: 'backup', Icon: Database, description: 'Sauvegarde et récupération' },
   {

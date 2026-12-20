@@ -46,6 +46,37 @@
   nav button:not(.active):not(.primary) {
     border-color: transparent;
   }
+  /*
+   * Gestion des tâches (V0.9.3.0) : barre à six entrées resserrée seulement lorsque l'entrée
+   * « Tâches » est présente (rendu à cinq entrées inchangé) ; badge en bas à droite de l'icône,
+   * détaché par un liseré blanc, sans toucher le libellé (T17).
+   */
+  nav:has(> button:nth-child(6)) {
+    gap: 2px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  nav:has(> button:nth-child(6)) button {
+    font-size: 10px;
+    padding: 4px 0;
+    letter-spacing: -0.1px;
+  }
+  nav button:has(> .nav-badge) {
+    position: relative;
+  }
+  nav .nav-badge {
+    position: absolute;
+    top: calc(50% - 13px);
+    left: calc(50% + 2px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    font-size: 10px;
+    line-height: 16px;
+    margin: 0;
+    box-shadow: 0 0 0 2px #fff;
+  }
   .toast {
     bottom: calc(84px + env(safe-area-inset-bottom));
     right: 16px;

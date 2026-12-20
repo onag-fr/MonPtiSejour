@@ -36,16 +36,25 @@ describe('adresses (AUD-11)', () => {
       expect(sectionOf(p)).toBe('Réservations');
     expect(sectionOf('/settings/backup')).toBe('Paramètres');
     expect(sectionOf('/revenue/details')).toBe('Revenus');
+    // Gestion des tâches (V0.9.3.0) : liste, création et fiche.
+    expect([paths.tasks, paths.newTask, paths.task('a b')]).toEqual([
+      '/tasks',
+      '/tasks/new',
+      '/tasks/a%20b',
+    ]);
+    for (const p of [paths.tasks, paths.newTask, paths.task('x')])
+      expect(sectionOf(p)).toBe('Tâches');
     expect(sectionOf('/unknown')).toBeUndefined();
     for (const [section, path] of Object.entries(sectionPaths))
       expect(sectionOf(path)).toBe(section);
   });
 });
 
-describe('rubriques des paramètres (V0.9.1.0, décision E5 ; V0.9.2.0)', () => {
-  it('huit rubriques dont « Préparation de l’hébergement » ; Identité visuelle fusionnée', () => {
-    expect(rubricSlugs).toHaveLength(8);
+describe('rubriques des paramètres (V0.9.1.0, décision E5 ; V0.9.2.0 ; V0.9.3.0)', () => {
+  it('neuf rubriques dont « Préparation » et « Gestion des tâches » ; Identité visuelle fusionnée', () => {
+    expect(rubricSlugs).toHaveLength(9);
     expect(rubricSlugs).toContain('preparation');
+    expect(rubricSlugs).toContain('tasks');
     expect(rubricSlugs).not.toContain('branding');
     expect(legacyRubrics).toEqual({ branding: 'appearance' });
   });
