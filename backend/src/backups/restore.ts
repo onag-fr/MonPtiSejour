@@ -226,7 +226,14 @@ export class RestoreService {
   /** Étape 4 : écriture idempotente du contenu ; renvoie la version de configuration écrite. */
   private async apply(content: BackupContent): Promise<number> {
     const at = this.at();
-    const { platforms, options, logo: _logo, preparation, ...general } = content.data.settings;
+    const {
+      platforms,
+      options,
+      logo: _logo,
+      preparation,
+      tasks: taskSettings,
+      ...general
+    } = content.data.settings;
     let logoBlob: string | null = null;
     if (content.logo) {
       logoBlob = LOGO_PREFIX + randomUUID();
@@ -255,7 +262,13 @@ export class RestoreService {
       })),
     ].map((o, position) => ({ ...o, position, ...stamp }));
     const version = await this.o.configuration.replaceAll(
-      { settings, platforms: platformRecords, options: optionRecords, preparation },
+      {
+        settings,
+        platforms: platformRecords,
+        options: optionRecords,
+        preparation,
+        tasks: taskSettings,
+      },
       at,
     );
     const current = new Map(
@@ -288,6 +301,7 @@ export class RestoreService {
       config.platforms.filter(visible),
       config.options.filter(visible),
       config.preparation,
+      config.tasks,
     );
     // Adresse de gestion vide : non stockée (comme à l'enregistrement d'une plateforme).
     const expected = {

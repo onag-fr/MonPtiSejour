@@ -16,6 +16,11 @@ import {
   pickTemplate,
   templateErrors,
 } from '@monptisejour/shared/checklist';
+import {
+  pickTaskSettings,
+  type TaskSettings,
+  taskSettingsErrors,
+} from '@monptisejour/shared/tasks';
 import type {
   Bootstrap,
   GeneralSettings,
@@ -57,12 +62,21 @@ type Draft = {
   platforms: PlatformRecord[];
   options: OptionRecord[];
   preparation: ChecklistTemplate;
+  tasks: TaskSettings;
 };
 
-/** Paramètres publics avec la checklist par défaut (V0.9.2.0). */
-const withPreparation = (s: SettingsRecord, preparation: ChecklistTemplate) => ({
+/**
+ * Paramètres publics avec la checklist par défaut (V0.9.2.0) et la gestion des tâches (V0.9.3.0),
+ * rangées dans des entités distinctes.
+ */
+const withPreparation = (
+  s: SettingsRecord,
+  preparation: ChecklistTemplate,
+  tasks: TaskSettings,
+) => ({
   ...publicSettings(s),
   preparation,
+  tasks,
 });
 
 export type ConfigurationServiceOptions = {
@@ -111,7 +125,7 @@ export class ConfigurationService {
     const s = await this.read();
     return {
       version: s.version,
-      settings: withPreparation(s.settings, s.preparation),
+      settings: withPreparation(s.settings, s.preparation, s.tasks),
       platforms: notDeleted(s.platforms).map(toPlatformConfig),
       options: notDeleted(s.options).map(toOption),
       user: { objectId: user.objectId, name: user.name, signOut: !!this.o.signOut },
@@ -125,7 +139,10 @@ export class ConfigurationService {
 
   async settings() {
     const s = await this.read();
-    return { version: s.version, settings: withPreparation(s.settings, s.preparation) };
+    return {
+      version: s.version,
+      settings: withPreparation(s.settings, s.preparation, s.tasks),
+    };
   }
 
   /**
@@ -165,6 +182,7 @@ export class ConfigurationService {
       platforms: merge(s.platforms, change.platforms),
       options: merge(s.options, change.options),
       preparation: change.preparation ?? s.preparation,
+      tasks: change.tasks ?? s.tasks,
     };
     if (
       notDeleted(next.platforms).length > LIMITS.platforms ||
@@ -174,16 +192,27 @@ export class ConfigurationService {
     )
       throw new HttpProblem(409, 'LIMIT_REACHED');
     if (templateErrors(next.preparation).length) throw new HttpProblem(400, 'INVALID_SETTINGS');
-    if (!validSettings(toSettings(next.settings, next.platforms, next.options, next.preparation)))
+    if (taskSettingsErrors(next.tasks).length) throw new HttpProblem(400, 'INVALID_SETTINGS');
+    if (
+      !validSettings(
+        toSettings(next.settings, next.platforms, next.options, next.preparation, next.tasks),
+      )
+    )
       throw new HttpProblem(400, 'INVALID_SETTINGS');
   }
 
   async updateSettings(expectedVersion: number, input: GeneralSettings) {
     const { version, result } = await this.write(expectedVersion, async (s, at) => {
       const settings: SettingsRecord = { ...s.settings, ...input, updatedAt: at };
-      return { change: { settings }, result: { settings, preparation: s.preparation } };
+      return {
+        change: { settings },
+        result: { settings, preparation: s.preparation, tasks: s.tasks },
+      };
     });
-    return { version, settings: withPreparation(result.settings, result.preparation) };
+    return {
+      version,
+      settings: withPreparation(result.settings, result.preparation, result.tasks),
+    };
   }
 
   /**
@@ -196,6 +225,19 @@ export class ConfigurationService {
       return { change: { preparation }, result: preparation };
     });
     return { version, preparation: result };
+  }
+
+  /**
+   * Gestion des tâches (V0.9.3.0, rubrique « Gestion des tâches », T2) : activation et catégories
+   * en une transaction. Une catégorie supprimée n'est retirée d'aucune tâche : ses tâches valent
+   * « Sans catégorie » (réaffectation logique, T3).
+   */
+  async updateTasks(expectedVersion: number, input: TaskSettings) {
+    const { version, result } = await this.write(expectedVersion, async () => {
+      const tasks = pickTaskSettings(input);
+      return { change: { tasks }, result: tasks };
+    });
+    return { version, tasks: result };
   }
 
   async updatePricing(expectedVersion: number, input: PricingUpdate) {
@@ -217,12 +259,12 @@ export class ConfigurationService {
       const all = s.platforms.map((p) => platforms.find((c) => c.record.id === p.id)?.record ?? p);
       return {
         change: { settings, platforms },
-        result: { settings, platforms: all, preparation: s.preparation },
+        result: { settings, platforms: all, preparation: s.preparation, tasks: s.tasks },
       };
     });
     return {
       version,
-      settings: withPreparation(result.settings, result.preparation),
+      settings: withPreparation(result.settings, result.preparation, result.tasks),
       platforms: notDeleted(result.platforms).map(toPlatformConfig),
     };
   }

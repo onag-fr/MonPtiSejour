@@ -18,11 +18,14 @@ import {
   pickTemplate,
   type ReservationChecklist,
 } from './checklist';
+import { normalizeTask, pickTask, pickTaskSettings, type Task, taskErrors } from './tasks';
 
 export type ValidatedData = {
   settings: Settings;
   bookings: Booking[];
   checklists: ReservationChecklist[];
+  /** Tâches de l'hébergement (format 9), catégories supprimées ramenées à « Sans catégorie ». */
+  tasks: Task[];
 };
 export type ValidationReport = {
   /** Données nettoyées (champs connus uniquement), présentes seulement sans erreur. */
@@ -75,6 +78,7 @@ function pickSettings(s: Settings): Settings {
     ),
     touristTaxRules: pickRules(s.touristTaxRules),
     preparation: pickTemplate(s.preparation),
+    tasks: pickTaskSettings(s.tasks),
     options: s.options.map(
       (o): AccommodationOption => ({ id: o.id, name: o.name, active: o.active }),
     ),
@@ -383,18 +387,44 @@ export function validateData(input: unknown): ValidationReport {
     if (e.length) errors.push(`Checklist de préparation n° ${i + 1} : ${e.join(', ')}.`);
   });
   if (errors.length) return { errors, warnings: [] };
+  const rawTasks = input.tasks === undefined ? [] : input.tasks;
+  if (!Array.isArray(rawTasks)) return { errors: ['Liste des tâches invalide.'], warnings: [] };
+  if (rawTasks.length > LIMITS.tasks)
+    return {
+      errors: [`Trop de tâches : ${rawTasks.length} (${LIMITS.tasks} maximum).`],
+      warnings: [],
+    };
+  const taskIds = new Set<unknown>();
+  rawTasks.forEach((x, i) => {
+    const e = taskErrors(x);
+    const id = isRecord(x) ? x.id : undefined;
+    if (!e.length && taskIds.has(id)) e.push('identifiant en double');
+    taskIds.add(id);
+    if (e.length) errors.push(`Tâche n° ${i + 1} : ${e.join(', ')}.`);
+  });
+  if (errors.length) return { errors, warnings: [] };
+  const tasks = (rawTasks as Task[]).map((x) => normalizeTask(pickTask(x), s.tasks));
+  const orphans = tasks.filter(
+    (x, i) => x.categoryId !== (rawTasks as Task[])[i].categoryId,
+  ).length;
   const warnings = [
     ...bookings.flatMap((r, i) => {
       const w = bookingWarnings(r, s);
       return w.length ? [`${label(i, r)} : ${w.join(', ')}.`] : [];
     }),
     ...overlapWarnings(bookings),
+    ...(orphans
+      ? [
+          `${orphans} ${orphans > 1 ? 'tâches rattachées à une catégorie absente seront classées' : 'tâche rattachée à une catégorie absente sera classée'} « Sans catégorie ».`,
+        ]
+      : []),
   ];
   return {
     data: {
       settings: pickSettings(s),
       bookings,
       checklists: (checklists as ReservationChecklist[]).map(pickChecklist),
+      tasks,
     },
     errors,
     warnings,

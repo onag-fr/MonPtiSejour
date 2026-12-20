@@ -11,6 +11,7 @@ import {
   type Settings,
 } from '@monptisejour/shared/settings';
 import { type ChecklistTemplate, EMPTY_TEMPLATE } from '@monptisejour/shared/checklist';
+import { EMPTY_TASK_SETTINGS, type TaskSettings } from '@monptisejour/shared/tasks';
 
 /** Version du schéma des entités du serveur : prolonge les formats de données 1 à 7 (ADR-025). */
 export const STORAGE_SCHEMA_VERSION = 8;
@@ -26,9 +27,13 @@ export type Timestamps = { createdAt: string; updatedAt: string };
 
 /**
  * Paramètres de l'entité SETTINGS : `Settings` sans plateformes, options, logo (Blob Storage) ni
- * checklist par défaut (entité CHECKLIST_TEMPLATE, V0.9.2.0).
+ * checklist par défaut (entité CHECKLIST_TEMPLATE, V0.9.2.0) ni gestion des tâches (entité
+ * TASK_SETTINGS, V0.9.3.0).
  */
-export type SettingsRecord = Omit<Settings, 'platforms' | 'options' | 'logo' | 'preparation'> & {
+export type SettingsRecord = Omit<
+  Settings,
+  'platforms' | 'options' | 'logo' | 'preparation' | 'tasks'
+> & {
   /** Type du logo stocké dans Blob Storage (V0.3.5.0) ; null : aucun logo. */
   logoContentType: string | null;
   /**
@@ -85,6 +90,8 @@ export type ConfigurationSnapshot = {
   options: OptionRecord[];
   /** Checklist par défaut (V0.9.2.0) ; entité absente : modèle vide et désactivé. */
   preparation: ChecklistTemplate;
+  /** Gestion des tâches (V0.9.3.0) ; entité absente : désactivée, sans catégorie. */
+  tasks: TaskSettings;
   system: SystemRecord;
 };
 
@@ -130,6 +137,7 @@ export function toSettings(
   platforms: PlatformRecord[],
   options: OptionRecord[],
   preparation: ChecklistTemplate = EMPTY_TEMPLATE,
+  tasks: TaskSettings = EMPTY_TASK_SETTINGS,
 ): Settings {
   const s = publicSettings(settings);
   const { logoContentType: _logo, ...rest } = s;
@@ -139,6 +147,7 @@ export function toSettings(
     platforms: visible(platforms).map(toPlatformConfig),
     options: visible(options).map(toOption),
     preparation: structuredClone(preparation),
+    tasks: structuredClone(tasks),
   };
 }
 
@@ -149,6 +158,7 @@ export function initialConfiguration(now: string) {
     options: _options,
     logo: _logo,
     preparation: _preparation,
+    tasks: _tasks,
     ...settings
   } = structuredClone(defaults) as Settings;
   return {

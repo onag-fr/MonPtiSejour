@@ -79,6 +79,7 @@ function backupAt(format: number) {
       { id: 'versement-1', date: '2026-11-30', amountCents: 20154, taxCents: 0, label: 'Solde' },
     ];
   let settings: Record<string, unknown> = structuredClone(defaults);
+  if (format < 9) settings = omit(settings, ['tasks']);
   if (format < 8) settings = omit(settings, ['preparation']);
   if (format < 7) settings = omit(settings, ['trackPayments']);
   else settings.trackPayments = true;
@@ -90,8 +91,26 @@ function backupAt(format: number) {
       ...(format < 4 ? ['commissionVatBp'] : []),
     ]),
   );
-  return JSON.stringify({ schemaVersion: format, settings, bookings: [booking] });
+  return JSON.stringify({
+    schemaVersion: format,
+    settings,
+    bookings: [booking],
+    ...(format >= 9 ? { tasks: [TASK] } : {}),
+  });
 }
+
+/** Tâche fictive des sauvegardes au format 9 (V0.9.3.0), sans catégorie. */
+const TASK = {
+  id: 'tache-fictive',
+  categoryId: null,
+  title: 'Tâche fictive',
+  description: 'Description fictive',
+  done: true,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-02T10:00:00.000Z',
+  completedAt: '2026-12-02T10:00:00.000Z',
+  revision: 2,
+};
 
 describe('restauration des sauvegardes de chaque format (V0.2.9.7)', () => {
   for (let format = 1; format <= SCHEMA_VERSION; format++) {
@@ -112,6 +131,9 @@ describe('restauration des sauvegardes de chaque format (V0.2.9.7)', () => {
       expect(data.settings.trackPayments).toBe(format >= 7);
       expect(data.settings.preparation).toEqual({ enabled: false, categories: [], tasks: [] });
       expect(data.checklists).toEqual([]);
+      // Gestion des tâches (format 9) : désactivée par défaut, tâches conservées.
+      expect(data.settings.tasks).toEqual({ enabled: false, categories: [] });
+      expect(data.tasks).toEqual(format >= 9 ? [TASK] : []);
       expect(data.settings.platforms.find((p) => p.id === 'Airbnb')).toMatchObject({
         commissionRateBp: 1550,
         commissionVatBp: 2000,
@@ -161,7 +183,7 @@ describe('restauration des sauvegardes de chaque format (V0.2.9.7)', () => {
 });
 
 /**
- * Fichiers des formats 1 à 8 importés par les tests navigateur en mode serveur (V0.4.5.0,
+ * Fichiers des formats 1 à 9 importés par les tests navigateur en mode serveur (V0.4.5.0,
  * décision D8), versionnés dans `frontend/scripts/fixtures/` : identiques au générateur ci-dessus,
  * données fictives uniquement.
  */
@@ -170,7 +192,7 @@ const FIXTURES = import.meta.glob<string>('../scripts/fixtures/sauvegarde-format
   import: 'default',
   eager: true,
 });
-describe('fichiers de sauvegarde des formats 1 à 8 (tests navigateur, V0.4.5.0)', () => {
+describe('fichiers de sauvegarde des formats 1 à 9 (tests navigateur, V0.4.5.0)', () => {
   it('un fichier par format, identique au générateur', () => {
     expect(Object.keys(FIXTURES)).toHaveLength(SCHEMA_VERSION);
     for (let format = 1; format <= SCHEMA_VERSION; format++)

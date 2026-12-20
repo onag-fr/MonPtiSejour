@@ -11,6 +11,7 @@ import {
   type TransactionOperation,
 } from '../storage/partitionStore';
 import { type ChecklistTemplate, EMPTY_TEMPLATE } from '@monptisejour/shared/checklist';
+import { EMPTY_TASK_SETTINGS, type TaskSettings } from '@monptisejour/shared/tasks';
 import {
   CHECKLIST_TEMPLATE_KEY,
   CONFIG_VERSION_KEY,
@@ -28,6 +29,9 @@ import {
   SYSTEM_KEY,
   systemFromEntity,
   systemToEntity,
+  TASK_SETTINGS_KEY,
+  taskSettingsFromEntity,
+  taskSettingsToEntity,
   templateFromEntity,
   templateToEntity,
 } from './entities';
@@ -62,6 +66,8 @@ export type ConfigurationChange = {
   options?: { record: OptionRecord; create: boolean }[];
   /** Checklist par défaut (V0.9.2.0), écrite en entier. */
   preparation?: ChecklistTemplate;
+  /** Gestion des tâches (V0.9.3.0), écrite en entier. */
+  tasks?: TaskSettings;
   updatedAt: string;
 };
 
@@ -108,6 +114,7 @@ export class ConfigurationRepository {
     const system = row(SYSTEM_KEY);
     if (!marker || !settings || !system) throw new NotInitializedError();
     const template = row(CHECKLIST_TEMPLATE_KEY);
+    const taskSettings = row(TASK_SETTINGS_KEY);
     return {
       version: markerVersion(marker.properties),
       markerEtag: marker.etag,
@@ -123,6 +130,9 @@ export class ConfigurationRepository {
       preparation: template
         ? templateFromEntity(template.properties)
         : structuredClone(EMPTY_TEMPLATE),
+      tasks: taskSettings
+        ? taskSettingsFromEntity(taskSettings.properties)
+        : structuredClone(EMPTY_TASK_SETTINGS),
       system: systemFromEntity(system.properties),
     };
   }
@@ -160,6 +170,12 @@ export class ConfigurationRepository {
         rowKey: CHECKLIST_TEMPLATE_KEY,
         properties: templateToEntity(change.preparation, change.updatedAt),
       });
+    if (change.tasks)
+      operations.push({
+        kind: 'replace',
+        rowKey: TASK_SETTINGS_KEY,
+        properties: taskSettingsToEntity(change.tasks, change.updatedAt),
+      });
     operations.push({
       kind: 'replace',
       rowKey: CONFIG_VERSION_KEY,
@@ -187,6 +203,7 @@ export class ConfigurationRepository {
       platforms: PlatformRecord[];
       options: OptionRecord[];
       preparation: ChecklistTemplate;
+      tasks: TaskSettings;
     },
     at: string,
   ): Promise<number> {
@@ -199,6 +216,11 @@ export class ConfigurationRepository {
         kind: 'replace',
         rowKey: CHECKLIST_TEMPLATE_KEY,
         properties: templateToEntity(content.preparation, at),
+      },
+      {
+        kind: 'replace',
+        rowKey: TASK_SETTINGS_KEY,
+        properties: taskSettingsToEntity(content.tasks, at),
       },
       ...content.platforms.map(
         (p): TransactionOperation => ({

@@ -95,6 +95,7 @@ try {
     'trackPayments',
     'logoContentType',
     'preparation',
+    'tasks',
   ])
     delete general[key];
   for (let round = 0; round < 5; round++) {

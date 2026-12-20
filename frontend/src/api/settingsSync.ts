@@ -188,6 +188,16 @@ export function planSettings(before: Settings, after: Settings): PlannedOperatio
       apply: (s) => ({ ...s, preparation: after.preparation }),
     });
 
+  // Gestion des tâches (V0.9.3.0, T2) : activation et catégories, en une requête.
+  if (!same(before.tasks, after.tasks))
+    ops.push({
+      kind: 'json',
+      method: 'PUT',
+      path: '/settings/tasks',
+      body: after.tasks,
+      apply: (s) => ({ ...s, tasks: after.tasks }),
+    });
+
   if (before.logo !== after.logo)
     ops.push(
       after.logo

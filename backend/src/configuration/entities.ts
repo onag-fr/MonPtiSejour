@@ -10,6 +10,11 @@ import {
   pickTemplate,
   templateErrors,
 } from '@monptisejour/shared/checklist';
+import {
+  pickTaskSettings,
+  type TaskSettings,
+  taskSettingsErrors,
+} from '@monptisejour/shared/tasks';
 import type { EntityProperties, EntityValue } from '../storage/partitionStore';
 import {
   ITEM_STATES,
@@ -31,6 +36,8 @@ export const PLATFORM_PREFIX = 'PLATFORM_';
 export const OPTION_PREFIX = 'OPTION_';
 /** Checklist par défaut de la préparation de l'hébergement (V0.9.2.0) ; créée à la première écriture. */
 export const CHECKLIST_TEMPLATE_KEY = 'CHECKLIST_TEMPLATE';
+/** Gestion des tâches : activation et catégories (V0.9.3.0, T2) ; créée à la première écriture. */
+export const TASK_SETTINGS_KEY = 'TASK_SETTINGS';
 
 type Props = Record<string, EntityValue>;
 
@@ -156,6 +163,31 @@ export function templateFromEntity(p: Props): ChecklistTemplate {
   }
   if (templateErrors(t).length) throw new EntityFormatError(k, 'contenu');
   return pickTemplate(t);
+}
+
+export function taskSettingsToEntity(s: TaskSettings, updatedAt: string): EntityProperties {
+  return {
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    enabled: s.enabled,
+    categoriesJson: JSON.stringify(s.categories),
+    updatedAt,
+  };
+}
+
+export function taskSettingsFromEntity(p: Props): TaskSettings {
+  const k = TASK_SETTINGS_KEY;
+  let s: TaskSettings;
+  try {
+    s = {
+      enabled: bool(k, p, 'enabled'),
+      categories: JSON.parse(str(k, p, 'categoriesJson')) as TaskSettings['categories'],
+    };
+  } catch (err) {
+    if (err instanceof EntityFormatError) throw err;
+    throw new EntityFormatError(k, 'categoriesJson');
+  }
+  if (taskSettingsErrors(s).length) throw new EntityFormatError(k, 'contenu');
+  return pickTaskSettings(s);
 }
 
 export function platformToEntity(r: PlatformRecord): EntityProperties {

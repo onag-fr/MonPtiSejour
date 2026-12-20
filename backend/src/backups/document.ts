@@ -102,6 +102,7 @@ function backupSettings(config: ConfigurationSnapshot, logo: StoredBlob | null) 
     config.platforms.filter((p) => p.state !== 'deleted'),
     config.options.filter((o) => o.state !== 'deleted'),
     config.preparation,
+    config.tasks,
   );
   return {
     ...settings,

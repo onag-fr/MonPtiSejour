@@ -4012,6 +4012,42 @@
                   "tasks"
                 ],
                 "additionalProperties": false
+              },
+              "tasks": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "categories": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 150
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "categories"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -4032,7 +4068,8 @@
               "touristTaxRules",
               "trackPayments",
               "logoContentType",
-              "preparation"
+              "preparation",
+              "tasks"
             ],
             "additionalProperties": false
           },
@@ -4547,6 +4584,42 @@
                   "tasks"
                 ],
                 "additionalProperties": false
+              },
+              "tasks": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "categories": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 150
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "categories"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -4567,7 +4640,8 @@
               "touristTaxRules",
               "trackPayments",
               "logoContentType",
-              "preparation"
+              "preparation",
+              "tasks"
             ],
             "additionalProperties": false
           }
@@ -5012,6 +5086,42 @@
                   "tasks"
                 ],
                 "additionalProperties": false
+              },
+              "tasks": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "categories": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 150
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "categories"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -5032,7 +5142,8 @@
               "touristTaxRules",
               "trackPayments",
               "logoContentType",
-              "preparation"
+              "preparation",
+              "tasks"
             ],
             "additionalProperties": false
           },

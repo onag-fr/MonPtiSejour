@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "settings": {
     "appName": "MonPtiSéjour",
     "options": [],
@@ -158,6 +158,31 @@
           "id": "demo-aerer",
           "categoryId": null,
           "label": "Aérer l’hébergement"
+        }
+      ]
+    },
+    "tasks": {
+      "enabled": true,
+      "categories": [
+        {
+          "id": "demo-t-achats",
+          "name": "Achats"
+        },
+        {
+          "id": "demo-t-entretien",
+          "name": "Entretien et réparations"
+        },
+        {
+          "id": "demo-t-deco",
+          "name": "Décoration"
+        },
+        {
+          "id": "demo-t-travaux",
+          "name": "Travaux et améliorations"
+        },
+        {
+          "id": "demo-t-ext",
+          "name": "Extérieurs"
         }
       ]
     }
@@ -439,6 +464,96 @@
           "updatedAt": "2026-12-03T14:00:00.000Z"
         }
       ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "demo-tache-1",
+      "categoryId": "demo-t-achats",
+      "title": "Acheter un thermomètre connecté",
+      "description": "Modèle Wi-Fi, consultable à distance.\nExemple : https://www.example.com/thermometre",
+      "done": false,
+      "createdAt": "2026-12-02T09:00:00.000Z",
+      "updatedAt": "2026-12-02T09:00:00.000Z",
+      "completedAt": null,
+      "revision": 1
+    },
+    {
+      "id": "demo-tache-2",
+      "categoryId": "demo-t-achats",
+      "title": "Acheter des serviettes supplémentaires",
+      "description": "Six serviettes de bain, 70 × 140 cm.",
+      "done": false,
+      "createdAt": "2026-11-28T08:00:00.000Z",
+      "updatedAt": "2026-11-28T08:00:00.000Z",
+      "completedAt": null,
+      "revision": 1
+    },
+    {
+      "id": "demo-tache-3",
+      "categoryId": "demo-t-entretien",
+      "title": "Vérifier le fonctionnement du chauffage",
+      "description": null,
+      "done": false,
+      "createdAt": "2026-12-01T17:00:00.000Z",
+      "updatedAt": "2026-12-01T17:00:00.000Z",
+      "completedAt": null,
+      "revision": 1
+    },
+    {
+      "id": "demo-tache-4",
+      "categoryId": "demo-t-entretien",
+      "title": "Réparer la serrure de la porte",
+      "description": "Porte de la chambre du rez-de-chaussée : le pêne accroche.",
+      "done": false,
+      "createdAt": "2026-11-25T10:00:00.000Z",
+      "updatedAt": "2026-11-25T10:00:00.000Z",
+      "completedAt": null,
+      "revision": 1
+    },
+    {
+      "id": "demo-tache-5",
+      "categoryId": "demo-t-deco",
+      "title": "Finaliser la décoration de la chambre wagon",
+      "description": null,
+      "done": false,
+      "createdAt": "2026-11-22T10:00:00.000Z",
+      "updatedAt": "2026-11-22T10:00:00.000Z",
+      "completedAt": null,
+      "revision": 1
+    },
+    {
+      "id": "demo-tache-6",
+      "categoryId": "demo-t-ext",
+      "title": "Aménager les places de stationnement",
+      "description": "Marquage au sol pour trois véhicules.",
+      "done": false,
+      "createdAt": "2026-11-18T10:00:00.000Z",
+      "updatedAt": "2026-11-18T10:00:00.000Z",
+      "completedAt": null,
+      "revision": 1
+    },
+    {
+      "id": "demo-tache-7",
+      "categoryId": "demo-t-entretien",
+      "title": "Remplacer l’ampoule de l’entrée",
+      "description": null,
+      "done": true,
+      "createdAt": "2026-11-15T10:00:00.000Z",
+      "updatedAt": "2026-11-27T16:30:00.000Z",
+      "completedAt": "2026-11-27T16:30:00.000Z",
+      "revision": 2
+    },
+    {
+      "id": "demo-tache-8",
+      "categoryId": null,
+      "title": "Renouveler l’assurance de l’hébergement",
+      "description": "Comparer deux devis.",
+      "done": true,
+      "createdAt": "2026-11-10T10:00:00.000Z",
+      "updatedAt": "2026-11-30T11:00:00.000Z",
+      "completedAt": "2026-11-30T11:00:00.000Z",
+      "revision": 2
     }
   ]
 }

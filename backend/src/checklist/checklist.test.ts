@@ -335,7 +335,7 @@ describe('sauvegarde et restauration (format 8)', () => {
       createdAt: '2026-12-20T10:00:00.000Z',
     });
     const parsed = JSON.parse(raw);
-    expect(parsed.schemaVersion).toBe(8);
+    expect(parsed.schemaVersion).toBe(9);
     expect(parsed.checklists).toHaveLength(1);
     expect(parsed.settings.preparation).toEqual(template());
     const analysis = analyzeBackup(raw);

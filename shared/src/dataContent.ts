@@ -1,6 +1,7 @@
 import type { Booking } from './domain';
 import type { Settings } from './settings';
 import type { ReservationChecklist } from './checklist';
+import type { Task } from './tasks';
 import { migrate } from './migrations';
 import { validateData } from './validation';
 import { LIMITS } from './limits';
@@ -10,6 +11,8 @@ export type Data = {
   bookings: Booking[];
   /** Checklists de préparation des réservations (format 8, V0.9.2.0) ; absentes : aucune. */
   checklists?: ReservationChecklist[];
+  /** Tâches de l'hébergement (format 9, V0.9.3.0) ; absentes : aucune. */
+  tasks?: Task[];
 };
 
 /** Erreur de lecture détaillée : sauvegarde refusée ou données locales illisibles. */

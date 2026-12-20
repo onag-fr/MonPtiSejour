@@ -50,6 +50,7 @@ describe('migrate', () => {
       settings,
       bookings: [{ ...booking, id: '7' }],
       checklists: [],
+      tasks: [],
     });
   });
 
@@ -70,6 +71,7 @@ describe('migrate', () => {
       settings: null,
       bookings: [null, { id: -1 }],
       checklists: [],
+      tasks: [],
     });
   });
 

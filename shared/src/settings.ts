@@ -1,6 +1,7 @@
 import { LIMITS } from './limits';
 import type { TaxCollector, TouristTaxRule } from './finance';
 import { EMPTY_TEMPLATE, validTemplate, type ChecklistTemplate } from './checklist';
+import { EMPTY_TASK_SETTINGS, validTaskSettings, type TaskSettings } from './tasks';
 export type PlatformConfig = {
   id: string;
   name: string;
@@ -99,6 +100,8 @@ export const defaults = {
   // Préparation de l'hébergement (V0.9.2.0, P8) : désactivée, checklist par défaut vide ; aucune
   // donnée métier préremplie.
   preparation: structuredClone(EMPTY_TEMPLATE) as ChecklistTemplate,
+  // Gestion des tâches (V0.9.3.0, T6) : désactivée, sans catégorie ; aucune donnée préremplie.
+  tasks: structuredClone(EMPTY_TASK_SETTINGS) as TaskSettings,
   platforms: [
     {
       id: 'Airbnb',
@@ -172,6 +175,7 @@ export function validSettings(s: Settings) {
     validTouristTaxRules(s.touristTaxRules) &&
     typeof s.trackPayments === 'boolean' &&
     validTemplate(s.preparation) &&
+    validTaskSettings(s.tasks) &&
     Array.isArray(s.platforms) &&
     s.platforms.length <= LIMITS.platforms &&
     s.platforms.every(

@@ -102,6 +102,14 @@ export const ChecklistTemplateSchema = z.strictObject({
     .max(LIMITS.checklistTasks),
 });
 
+/** Activation et catégories de la gestion des tâches (V0.9.3.0, T2) ; règles : `shared`. */
+export const TaskSettingsSchema = z.strictObject({
+  enabled: z.boolean(),
+  categories: z
+    .array(z.strictObject({ id: IdSchema, name: z.string().max(LIMITS.taskTitle) }))
+    .max(LIMITS.taskCategories),
+});
+
 export const SettingsSchema = GeneralSettingsSchema.extend({
   pricing: PricingDefaultsSchema,
   touristTaxRules: z.array(TouristTaxRuleSchema),
@@ -110,6 +118,8 @@ export const SettingsSchema = GeneralSettingsSchema.extend({
   logoContentType: z.string().nullable(),
   /** Checklist par défaut et activation (V0.9.2.0). */
   preparation: ChecklistTemplateSchema,
+  /** Gestion des tâches : activation et catégories (V0.9.3.0). */
+  tasks: TaskSettingsSchema,
 });
 
 export const PlatformSchema = z.object({
@@ -217,6 +227,7 @@ export type OptionCreate = z.infer<typeof OptionCreateSchema>;
 export type OptionUpdate = z.infer<typeof OptionUpdateSchema>;
 export type Bootstrap = z.infer<typeof BootstrapSchema>;
 export type ChecklistTemplateInput = z.infer<typeof ChecklistTemplateSchema>;
+export type TaskSettingsInput = z.infer<typeof TaskSettingsSchema>;
 
 // --- Checklists de préparation des réservations (V0.9.2.0) : structure ; règles de `shared`.
 

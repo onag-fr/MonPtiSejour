@@ -192,7 +192,7 @@ describe('validateData — nettoyage', () => {
     d.bookings[0] = { ...d.bookings[0], optionIds: ['bed'], vehicleCount: 2 };
     delete d.bookings[1].vehicleCount;
     delete d.bookings[1].optionIds;
-    expect(validateData(d).data).toEqual({ ...d, checklists: [] });
+    expect(validateData(d).data).toEqual({ ...d, checklists: [], tasks: [] });
   });
 });
 

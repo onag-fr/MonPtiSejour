@@ -38,6 +38,14 @@ export const LIMITS = {
   checklistCategories: 30,
   checklistTasks: 100,
   checklistLabel: 150,
+  /**
+   * Gestion des tâches (V0.9.3.0, arbitrage T14) : tâches (à réaliser et terminées), catégories,
+   * intitulé (et nom de catégorie), description. Une tâche par entité du service de tables.
+   */
+  tasks: 1000,
+  taskCategories: 30,
+  taskTitle: 150,
+  taskDescription: 5000,
 } as const;
 
 /** Versements au plus par réservation (AB21, ADR-062) : saisie, import et serveur (V0.4.6.0). */

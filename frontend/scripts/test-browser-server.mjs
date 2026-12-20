@@ -916,9 +916,14 @@ try {
   const general = Object.fromEntries(
     Object.entries(remote.settings).filter(
       ([k]) =>
-        !['logoContentType', 'pricing', 'touristTaxRules', 'trackPayments', 'preparation'].includes(
-          k,
-        ),
+        ![
+          'logoContentType',
+          'pricing',
+          'touristTaxRules',
+          'trackPayments',
+          'preparation',
+          'tasks',
+        ].includes(k),
     ),
   );
   await api('PUT', '/settings', { ...general, minNights: 3 }, remote.version);

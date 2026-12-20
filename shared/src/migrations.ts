@@ -6,6 +6,7 @@ import {
   type Settings,
 } from './settings';
 import { EMPTY_TEMPLATE } from './checklist';
+import { EMPTY_TASK_SETTINGS } from './tasks';
 
 /**
  * Version du format des données (LocalStorage et sauvegardes JSON), indépendante de la
@@ -26,8 +27,10 @@ import { EMPTY_TEMPLATE } from './checklist';
  * - 7 : réglage « Suivre les versements » (V0.2.9.6, E1, E2), désactivé ; versements conservés.
  * - 8 : préparation de l'hébergement (V0.9.2.0) : checklist par défaut vide et désactivée dans les
  *   paramètres, checklists des réservations (`checklists`, aucune pour les données existantes).
+ * - 9 : gestion des tâches (V0.9.3.0) : désactivée et sans catégorie dans les paramètres, tâches
+ *   (`tasks`, aucune pour les données existantes).
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 type Rec = Record<string, unknown>;
 export const isRecord = (v: unknown): v is Rec =>
@@ -107,6 +110,14 @@ const steps: Record<number, (d: Rec) => Rec> = {
             : b,
         )
       : d.bookings,
+  }),
+  8: (d) => ({
+    ...d,
+    settings:
+      isRecord(d.settings) && d.settings.tasks === undefined
+        ? { ...d.settings, tasks: structuredClone(EMPTY_TASK_SETTINGS) }
+        : d.settings,
+    tasks: d.tasks === undefined ? [] : d.tasks,
   }),
   7: (d) => ({
     ...d,
