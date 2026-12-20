@@ -1,0 +1,562 @@
+/*
+ * Préparation de l'hébergement (V0.9.2.0, maquettes validées : docs/analysis/maquettes-0.9.2.0/).
+ * Couleurs existantes réutilisées : texte #24332c (thème), atténué #626b65, bordures #e2ded3 et
+ * #d5dad3, fond neutre #f0f3ef, bouton principal #244537, vert #247650 et ambre #946018 (états de
+ * la carte « L'hébergement est actuellement »). Seule nouveauté : remplissage ambre de la barre
+ * (#b7802a, contraste 3:1 sur blanc pour un élément graphique).
+ */
+.prep-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+}
+.prep-state svg {
+  flex: none;
+}
+.prep-state.neutral {
+  color: #626b65;
+}
+.prep-state.amber {
+  color: #946018;
+}
+.prep-state.green {
+  color: #247650;
+}
+.prep-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #e5e8e3;
+  overflow: hidden;
+}
+.prep-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #9aa39d;
+  transition: width 0.2s ease-out;
+}
+.prep-bar.amber > span {
+  background: #b7802a;
+}
+.prep-bar.green > span {
+  background: #247650;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prep-bar > span {
+    transition: none;
+  }
+}
+.prep-count {
+  font-variant-numeric: tabular-nums;
+}
+.prep-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #626b65;
+  flex: none;
+}
+.prep-icon-btn:hover {
+  background: #f0f3ef;
+  color: var(--brand-nav, #24332c);
+}
+.prep-outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border: 1px solid #244537;
+  color: #244537;
+  background: #fff;
+  font-weight: 600;
+}
+.prep-outline:hover {
+  background: #f0f3ef;
+}
+.prep-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 10px 2px;
+  color: #244537;
+  font-weight: 600;
+}
+.prep-link-btn:hover {
+  text-decoration: underline;
+}
+.prep-danger {
+  color: #a3242d;
+  border-color: #e7c3c5;
+}
+
+/* ---- Résumé (fiche de réservation et tableau de bord) ---- */
+.prep-summary {
+  display: grid;
+  gap: 10px;
+}
+.prep-summary-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.prep-summary-line b {
+  font-variant-numeric: tabular-nums;
+}
+.prep-open {
+  width: 100%;
+}
+.prep-home {
+  padding-top: 12px;
+}
+.prep-home-action {
+  margin-top: 12px;
+}
+.prep-home-divider {
+  border: 0;
+  border-top: 1px solid #e2ded3;
+  margin: 0 0 12px;
+}
+.prep-home-ready {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  min-height: 48px;
+}
+.prep-home-ready:hover .prep-state {
+  text-decoration: underline;
+}
+.prep-home-ready small {
+  display: block;
+  color: #626b65;
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.prep-home-ready .prep-chevron {
+  margin-left: auto;
+  color: #626b65;
+}
+
+/* ---- Page dédiée ---- */
+.prep-page {
+  max-width: 720px;
+}
+.prep-back {
+  margin-top: 8px;
+}
+.prep-page h1 {
+  margin: 14px 0 6px;
+}
+.prep-guest {
+  margin: 0 0 14px;
+}
+.prep-guest .guest-name {
+  font-size: 17px;
+}
+.prep-progress {
+  background: #fff;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 0 0 14px;
+}
+.prep-progress-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.prep-pct {
+  font:
+    bold 30px Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.prep-progress p {
+  margin: 10px 0 0;
+}
+.prep-readonly {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #f0f3ef;
+  border: 1px solid #d5dad3;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.prep-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0 0 6px;
+  cursor: pointer;
+}
+.prep-filter input,
+.prep-task input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #244537;
+  flex: none;
+}
+.prep-cat {
+  background: #fff;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+  margin: 0 0 12px;
+}
+.prep-cat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  font-weight: 600;
+  font-size: 16px;
+}
+.prep-cat-head:hover {
+  background: #faf9f5;
+}
+.prep-cat-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prep-cat-count {
+  color: #626b65;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.prep-cat.done .prep-cat-count {
+  color: #247650;
+}
+.prep-chevron {
+  flex: none;
+  transition: transform 0.15s;
+}
+.prep-cat-head[aria-expanded='false'] .prep-chevron {
+  transform: rotate(-90deg);
+}
+.prep-cat-body {
+  border-top: 1px solid #ece9e1;
+  padding: 4px 0;
+}
+.prep-cat-body ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.prep-task {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0 6px 0 16px;
+}
+.prep-task + .prep-task {
+  border-top: 1px solid #f2f0ea;
+}
+.prep-task label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 0;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.prep-task label input {
+  margin-top: 1px;
+}
+.prep-task.done label span {
+  text-decoration: line-through;
+  color: #8a918c;
+}
+.prep-task .prep-icon-btn {
+  height: 44px;
+}
+.prep-all-done {
+  margin: 0;
+  padding: 10px 16px 12px;
+  color: #247650;
+  font-size: 14px;
+}
+.prep-menu {
+  position: absolute;
+  right: 6px;
+  top: 40px;
+  z-index: 20;
+  min-width: 220px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d5dad3;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(21, 29, 25, 0.12);
+}
+.prep-menu button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+}
+.prep-menu button:hover,
+.prep-menu button:focus-visible {
+  background: #f0f3ef;
+}
+.prep-inline-edit {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 0;
+}
+.prep-inline-edit input,
+.prep-form input,
+.prep-form select {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9cfc8;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  min-height: 44px;
+}
+.prep-add {
+  margin: 4px 0 24px;
+}
+.prep-add > .prep-outline {
+  width: 100%;
+}
+.prep-form {
+  background: #fff;
+  border: 1px solid #e2ded3;
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.prep-form label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.prep-form select,
+.prep-form input {
+  width: 100%;
+}
+.prep-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.prep-empty {
+  background: #fff;
+  border: 1px dashed #c9cfc8;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.prep-empty p {
+  margin: 0 0 12px;
+}
+.prep-empty .bar {
+  justify-content: center;
+}
+
+/* ---- Paramètres ---- */
+.prep-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ece9e1;
+  margin-bottom: 14px;
+}
+.prep-switch-row label {
+  font-weight: 600;
+}
+.prep-switch-row p {
+  margin: 4px 0 0;
+}
+input.prep-switch {
+  appearance: none;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  max-width: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: #c9cfc8;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+input.prep-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+input.prep-switch:checked {
+  background: #244537;
+}
+input.prep-switch:checked::after {
+  transform: translateX(20px);
+}
+.prep-switch:focus-visible {
+  outline: 2px solid #244537;
+  outline-offset: 3px;
+}
+.prep-template-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 10px;
+}
+.prep-template-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.prep-tpl-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 2px 6px 2px 4px;
+}
+.prep-tpl-row + .prep-tpl-row {
+  border-top: 1px solid #f2f0ea;
+}
+.prep-tpl-row.cat-row {
+  font-weight: 600;
+  font-size: 16px;
+  border-bottom: 1px solid #ece9e1;
+}
+.prep-tpl-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 8px 4px;
+  line-height: 1.4;
+}
+.prep-handle {
+  cursor: grab;
+  touch-action: none;
+}
+.prep-tpl-row.dragging {
+  opacity: 0.4;
+}
+.prep-tpl-row.drop-before {
+  box-shadow: inset 0 2px 0 #244537;
+}
+.prep-tpl-uncat {
+  padding-left: 12px;
+}
+.prep-cat.drop-before {
+  box-shadow: 0 -3px 0 #244537;
+}
+.prep-tpl-add {
+  padding: 2px 10px 8px;
+}
+.prep-uncat {
+  margin: 4px 0 8px;
+}
+.prep-dialog {
+  border: 1px solid #d5dad3;
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 440px;
+  width: calc(100% - 32px);
+  color: inherit;
+}
+.prep-dialog::backdrop {
+  background: rgba(21, 29, 25, 0.35);
+}
+.prep-dialog h2 {
+  margin-top: 0;
+}
+.prep-dialog-actions {
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .prep-progress {
+    padding: 14px;
+  }
+  .prep-switch-row {
+    align-items: flex-start;
+  }
+}
+@media (min-width: 601px) {
+  .prep-open,
+  .prep-add > .prep-outline {
+    width: auto;
+    min-width: 280px;
+  }
+  .prep-add {
+    display: flex;
+    justify-content: center;
+  }
+  .prep-add .prep-form {
+    width: 100%;
+  }
+}
+
+/* Préparation jamais imprimée avec la fiche ou l'Accueil : impressions existantes inchangées. */
+@media print {
+  .prep-no-print {
+    display: none !important;
+  }
+}

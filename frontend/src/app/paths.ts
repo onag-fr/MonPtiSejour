@@ -16,6 +16,8 @@ export const paths = {
   editReservation: (id: string) => `/reservations/${encodeURIComponent(id)}/edit`,
   /** Tarification et versements d'une réservation (A12, V0.2.9.2). */
   reservationPricing: (id: string) => `/reservations/${encodeURIComponent(id)}/pricing`,
+  /** Checklist de préparation d'une réservation (V0.9.2.0). */
+  reservationPreparation: (id: string) => `/reservations/${encodeURIComponent(id)}/preparation`,
   /** Revenus (V0.2.9.4) : synthèse, ou onglet « details » / « platforms ». */
   revenue: (tab?: string) => '/revenue' + (tab ? '/' + encodeURIComponent(tab) : ''),
   settings: (rubric?: string) => '/settings' + (rubric ? '/' + encodeURIComponent(rubric) : ''),

@@ -1,6 +1,15 @@
 import { type ComponentType, useEffect, useState } from 'react';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
-import { Clock, Database, Euro, Globe, House, ListChecks, Palette } from 'lucide-react';
+import {
+  ClipboardCheck,
+  Clock,
+  Database,
+  Euro,
+  Globe,
+  House,
+  ListChecks,
+  Palette,
+} from 'lucide-react';
 import { validSettings, type Settings } from '@monptisejour/shared/settings';
 import type { Data } from '../../backup';
 import { SectionCard } from '../../components/SectionCard';
@@ -14,6 +23,7 @@ import { PlatformsSettings } from './PlatformsSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { BackupSettings, type ServerBackupsAccess } from './BackupSettings';
 import { PricingSettings } from './PricingSettings';
+import { PreparationSettings } from './PreparationSettings';
 
 type Rubric = {
   title: string;
@@ -74,6 +84,13 @@ const rubrics: Rubric[] = [
     Icon: Palette,
     description: 'Nom, logo, thèmes et couleurs',
     Editor: AppearanceIdentitySettings,
+  },
+  {
+    title: 'Préparation de l’hébergement',
+    slug: 'preparation',
+    Icon: ClipboardCheck,
+    description: 'Checklist des tâches avant l’arrivée des voyageurs',
+    Editor: PreparationSettings,
   },
   { title: BACKUP, slug: 'backup', Icon: Database, description: 'Sauvegarde et récupération' },
   {

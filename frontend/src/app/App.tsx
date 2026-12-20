@@ -44,6 +44,8 @@ import { ReservationsPage } from '../pages/ReservationsPage';
 import { ReservationDetailPage } from '../pages/ReservationDetailPage';
 import { ReservationFormPage } from '../pages/ReservationFormPage';
 import { ReservationPricingPage } from '../pages/ReservationPricingPage';
+import { ReservationChecklistPage } from '../pages/ReservationChecklistPage';
+import { checklistApi, type ChecklistApi } from '../api/checklistSync';
 import { RevenuePage, revenueTabs, type RevenueFilters } from '../pages/RevenuePage';
 import { SettingsPage, rubricSlugs } from '../pages/settings/SettingsPage';
 
@@ -97,6 +99,8 @@ export function App({
   const [legacyCount, setLegacyCount] = useState(() => legacyEntries().length);
   // Sauvegardes du serveur en mode `api` (V0.4.5.0).
   const backups = useMemo(() => backupApi(server), [server]);
+  // Checklists de préparation (V0.9.2.0).
+  const checklists = useMemo(() => checklistApi(server), [server]);
   // Enregistrement refusé faute de session, rejoué par « Réessayer » après reconnexion (D6).
   const pendingRetry = useRef<(() => Promise<void>) | null>(null);
   const checkServer = useRef<(() => Promise<ServerProblem>) | null>(null);
@@ -308,6 +312,8 @@ export function App({
                 time={time}
                 adjustClock={DEMO_MODE ? (c) => void adjustDemoClock(c) : undefined}
                 open={open}
+                checklists={checklists}
+                openPreparation={(r) => navigate(paths.reservationPreparation(r.id))}
               />
             }
           />
@@ -385,11 +391,16 @@ export function App({
             }
           />
           <Route
+            path="/reservations/:id/preparation"
+            element={<PreparationRoute all={all} now={now} api={checklists} />}
+          />
+          <Route
             path="/reservations/:id"
             element={
               <DetailRoute
                 all={all}
                 now={now}
+                checklists={checklists}
                 remove={(r) =>
                   setAll(
                     all.filter((x) => x.id !== r.id),
@@ -447,13 +458,28 @@ function RevenueRoute(props: Omit<Parameters<typeof RevenuePage>[0], 'tab'>) {
   return <RevenuePage tab={found?.tab ?? 'summary'} {...props} />;
 }
 
+function PreparationRoute({ all, now, api }: { all: Booking[]; now: string; api: ChecklistApi }) {
+  const { id = '' } = useParams();
+  const back = useBack(paths.reservation(id));
+  return (
+    <ReservationChecklistPage
+      booking={all.find((r) => r.id === id)}
+      now={now}
+      api={api}
+      onBack={back}
+    />
+  );
+}
+
 function DetailRoute({
   all,
   now,
+  checklists,
   remove,
 }: {
   all: Booking[];
   now: string;
+  checklists: ChecklistApi;
   remove: (r: Booking) => Promise<boolean>;
 }) {
   const navigate = useNavigate();
@@ -465,6 +491,8 @@ function DetailRoute({
       now={now}
       onEdit={(r) => navigate(paths.editReservation(r.id))}
       onEditPricing={(r) => navigate(paths.reservationPricing(r.id))}
+      checklists={checklists}
+      onPreparation={(r) => navigate(paths.reservationPreparation(r.id))}
       onBack={back}
       onDelete={(r) => {
         void remove(r).then((removed) => {

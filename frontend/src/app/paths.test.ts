@@ -10,6 +10,7 @@ describe('adresses (AUD-11)', () => {
     expect(paths.newReservation('2027-01-10')).toBe('/reservations/new?date=2027-01-10');
     expect(paths.reservation('1796463324415')).toBe('/reservations/1796463324415');
     expect(paths.editReservation('a-b_c')).toBe('/reservations/a-b_c/edit');
+    expect(paths.reservationPreparation('a b')).toBe('/reservations/a%20b/preparation');
     expect(paths.reservationPricing('a-b_c')).toBe('/reservations/a-b_c/pricing');
     expect(paths.revenue()).toBe('/revenue');
     expect(paths.revenue('details')).toBe('/revenue/details');
@@ -41,9 +42,10 @@ describe('adresses (AUD-11)', () => {
   });
 });
 
-describe('rubriques des paramètres (V0.9.1.0, décision E5)', () => {
-  it('sept rubriques ; Identité visuelle fusionnée dans « Apparence et identité »', () => {
-    expect(rubricSlugs).toHaveLength(7);
+describe('rubriques des paramètres (V0.9.1.0, décision E5 ; V0.9.2.0)', () => {
+  it('huit rubriques dont « Préparation de l’hébergement » ; Identité visuelle fusionnée', () => {
+    expect(rubricSlugs).toHaveLength(8);
+    expect(rubricSlugs).toContain('preparation');
     expect(rubricSlugs).not.toContain('branding');
     expect(legacyRubrics).toEqual({ branding: 'appearance' });
   });

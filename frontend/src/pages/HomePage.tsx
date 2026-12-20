@@ -12,6 +12,9 @@ import { InfoPanel } from '../components/InfoPanel';
 import { SectionCard } from '../components/SectionCard';
 import { ReservationRow } from '../components/Reservation';
 import { UpcomingEvents } from '../components/UpcomingEvents';
+import type { ChecklistApi } from '../api/checklistSync';
+import { PreparationHomeBlock } from '../components/PreparationSummary';
+import { useChecklistSummary } from '../hooks/useChecklist';
 
 export function HomePage({
   all,
@@ -21,6 +24,8 @@ export function HomePage({
   time,
   adjustClock,
   open,
+  checklists,
+  openPreparation,
 }: {
   all: Booking[];
   /** Réservations triées par arrivée. */
@@ -31,12 +36,18 @@ export function HomePage({
   /** Réglage de l'heure de démonstration (mode démonstration uniquement, V0.4.6.1). */
   adjustClock?: (c: Partial<WallClock>) => void;
   open: (r: Booking) => void;
+  /** Checklists de préparation (V0.9.2.0) et accès à la page dédiée. */
+  checklists: ChecklistApi;
+  openPreparation: (r: Booking) => void;
 }) {
   const config = useSettings();
   const row = (r: Booking) => <ReservationRow key={r.id} r={r} now={now} open={() => open(r)} />;
   const { current, next, turn, remainingMinutes } = staySituation(all, now),
     situationStay = current ?? turn?.s ?? next;
   const future = sorted.filter((r) => status(r, now) === 'future');
+  // Préparation (V0.9.2.0, P7) : seulement lorsque la carte montre la prochaine arrivée.
+  const preparationStay = config.preparation.enabled && !current ? situationStay : undefined;
+  const preparation = useChecklistSummary(checklists, preparationStay?.id, config.preparation);
   const situationLabel = current ? 'Occupé' : turn ? 'En préparation' : 'Disponible';
   const situationData = bookingData(
     'L’hébergement est actuellement',
@@ -96,6 +107,12 @@ export function HomePage({
               </p>
             )}
             <ReservationRow r={situationStay} now={now} open={() => open(situationStay)} summary />
+            {preparationStay && (
+              <PreparationHomeBlock
+                summary={preparation}
+                onOpen={() => openPreparation(preparationStay)}
+              />
+            )}
           </InfoPanel>
         ) : (
           <p>Aucune réservation à venir.</p>

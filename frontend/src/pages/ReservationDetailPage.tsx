@@ -11,6 +11,9 @@ import { PricingSummary } from '../components/PricingSummary';
 import { computeStay, paymentSummary } from '@monptisejour/shared/finance';
 import { PaymentTotals } from '../components/PaymentsEditor';
 import { formatEuros } from '@monptisejour/shared/money';
+import type { ChecklistApi } from '../api/checklistSync';
+import { PreparationPanel } from '../components/PreparationSummary';
+import { useChecklistSummary } from '../hooks/useChecklist';
 
 export function ReservationDetailPage({
   booking: selected,
@@ -19,6 +22,8 @@ export function ReservationDetailPage({
   onEditPricing,
   onBack,
   onDelete,
+  checklists,
+  onPreparation,
 }: {
   /** Réservation affichée ; absente si elle a été supprimée dans un autre onglet. */
   booking: Booking | undefined;
@@ -27,8 +32,12 @@ export function ReservationDetailPage({
   onEditPricing: (r: Booking) => void;
   onBack: () => void;
   onDelete: (r: Booking) => void;
+  /** Checklists de préparation (V0.9.2.0) et accès à la page dédiée. */
+  checklists: ChecklistApi;
+  onPreparation: (r: Booking) => void;
 }) {
   const config = useSettings();
+  const preparation = useChecklistSummary(checklists, selected?.id, config.preparation);
   const finance = selected?.pricing ? computeStay(selected, selected.pricing) : null;
   const payments = selected?.payments ?? [];
   const summary = selected ? paymentSummary(selected, selected.pricing, payments) : null;
@@ -98,6 +107,14 @@ export function ReservationDetailPage({
             ))}
           {!selected.optionIds?.length && <p className="muted">Aucune option sélectionnée.</p>}
         </InfoPanel>
+        {/* Préparation de l'hébergement (V0.9.2.0) : résumé compact, masqué si désactivée. */}
+        {config.preparation.enabled && (
+          <PreparationPanel
+            summary={preparation}
+            ended={status(selected, now) === 'past'}
+            onOpen={() => onPreparation(selected)}
+          />
+        )}
         {/* Tarification et versements en lecture seule (V0.2.9.2) ; modification sur la page dédiée. */}
         <InfoPanel
           title={config.trackPayments ? 'Tarification et versements' : 'Tarification'}
