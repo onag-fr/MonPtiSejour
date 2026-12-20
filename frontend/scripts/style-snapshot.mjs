@@ -98,6 +98,8 @@ const VIEWS = [
     path: '/reservations/1',
     click: 'document.querySelector(\'[aria-label="Partager les informations"]\')',
   },
+  // Préparation de l'hébergement (V0.9.2.0) : checklist en cours de la démonstration.
+  { name: 'préparation', path: '/reservations/1/preparation' },
   { name: 'formulaire', path: '/reservations/new' },
   {
     name: 'formulaire-dates',
@@ -107,9 +109,16 @@ const VIEWS = [
   { name: 'revenus', path: '/revenue' },
   { name: 'revenus-détail', path: '/revenue/details' },
   { name: 'paramètres', path: '/settings' },
-  ...['accommodation', 'schedule', 'platforms', 'appearance', 'backup', 'options', 'pricing'].map(
-    (r) => ({ name: 'paramètres-' + r, path: '/settings/' + r }),
-  ),
+  ...[
+    'accommodation',
+    'schedule',
+    'platforms',
+    'appearance',
+    'backup',
+    'options',
+    'pricing',
+    'preparation',
+  ].map((r) => ({ name: 'paramètres-' + r, path: '/settings/' + r })),
 ];
 const PRINT_VIEWS = ['détail', 'calendrier', 'accueil'];
 const VIEWPORTS = [

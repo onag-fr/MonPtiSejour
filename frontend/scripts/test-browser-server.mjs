@@ -13,7 +13,7 @@
 // Booking, filtres, onglets, encaissements, réservation sans tarification), échec puis
 // « Réessayer », réservation ajoutée par une autre session, Accueil. Depuis V0.4.5.0 : sauvegardes
 // du serveur (liste, sauvegarde manuelle, téléchargement précédé de l'avertissement AB22,
-// restauration, import des formats 1 à 7, fichier refusé, avertissements avant confirmation,
+// restauration, import des formats 1 à 8, fichier refusé, avertissements avant confirmation,
 // maintenance). Depuis V0.4.6.0 : anciennes données du navigateur (bandeau, téléchargement, import,
 // suppression).
 // Prérequis : `npm run test:browser:server` (construit le backend et le frontend).
@@ -888,7 +888,10 @@ try {
   // Champs de PUT /settings : paramètres généraux sans tarification ni logo.
   const general = Object.fromEntries(
     Object.entries(remote.settings).filter(
-      ([k]) => !['logoContentType', 'pricing', 'touristTaxRules', 'trackPayments'].includes(k),
+      ([k]) =>
+        !['logoContentType', 'pricing', 'touristTaxRules', 'trackPayments', 'preparation'].includes(
+          k,
+        ),
     ),
   );
   await api('PUT', '/settings', { ...general, minNights: 3 }, remote.version);
@@ -948,6 +951,214 @@ try {
   await setMaintenance(false);
   await goto(base + '/');
 
+  // --- Préparation de l'hébergement (V0.9.2.0) : rubrique, résumé de la fiche, checklist
+  // (initialisation à l'ouverture, cases enregistrées, ajout, filtre, catégories repliables), deux
+  // sessions sans perte, maintenance puis nouvel essai, tableau de bord, désactivation.
+  {
+    const typeIn = async (selector, value) => {
+      await evaluate(`(() => {
+        const i = document.querySelector(${JSON.stringify(selector)});
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)});
+        i.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`);
+      await sleep(150);
+      await evaluate(
+        `document.querySelector(${JSON.stringify(selector)}).closest('form').requestSubmit()`,
+      );
+      await sleep(300);
+    };
+    const checklistOf = async (id) => (await api('GET', `/reservations/${id}/checklist`)).body;
+    await goto(base + '/settings');
+    check(
+      (await pageText()).includes('Préparation de l’hébergement'),
+      'préparation : rubrique présente dans le menu des paramètres',
+    );
+    await goto(base + '/settings/preparation');
+    check(
+      (await pageText()).includes('Votre checklist de préparation est vide'),
+      'préparation : état vide de la checklist par défaut',
+    );
+    await pageButton('Ajouter une catégorie');
+    await typeIn('input[aria-label="Nom de la catégorie"]', 'Chambres');
+    await pageButton('Ajouter une tâche');
+    await typeIn('input[aria-label="Nouvelle tâche"]', 'Changer le linge de lit');
+    await typeIn('input[aria-label="Nouvelle tâche"]', 'Nettoyer les sols');
+    await evaluate(`document.getElementById('prep-enabled').click()`);
+    await sleep(200);
+    // Réorganisation au clavier : menu de la poignée, « Monter ».
+    await evaluate(`(() => {
+      const h = document.querySelector('button[aria-label="Déplacer « Nettoyer les sols »"]');
+      h.focus();
+      h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    })()`);
+    await sleep(200);
+    await pageButton('Monter');
+    const vSettings = await axeViolations();
+    check(
+      !vSettings.length,
+      `préparation : rubrique sans violation axe-core (${vSettings.join(', ')})`,
+    );
+    version = (await serverSettings()).version;
+    await pageButton('Enregistrer');
+    remote = await serverSettings();
+    const prep = remote.settings.preparation;
+    check(
+      prep.enabled &&
+        prep.categories.map((x) => x.name).join() === 'Chambres' &&
+        prep.tasks.map((x) => x.label).join() === 'Nettoyer les sols,Changer le linge de lit' &&
+        remote.version === version + 1,
+      `préparation : checklist par défaut activée, enregistrée et réordonnée en une requête (${prep.tasks.map((x) => x.label).join(' / ')})`,
+    );
+
+    // Cinq nuits : la durée minimale a été portée à 4 nuits plus haut (autre session).
+    const createdPrep = await otherCreate(
+      'prep-r1',
+      'Voyageur préparation',
+      '2027-06-10',
+      '2027-06-15',
+    );
+    check(
+      createdPrep.status === 201,
+      `préparation : réservation de test créée (${createdPrep.status})`,
+    );
+    await goto(base + '/reservations/prep-r1');
+    await sleep(600);
+    let text = await pageText();
+    check(
+      text.includes('À préparer') &&
+        text.includes('0 tâche réalisée sur 2') &&
+        !(await checklistOf('prep-r1')).initialized,
+      'préparation : résumé de la fiche calculé sur le modèle, sans créer de checklist',
+    );
+    await pageButton('Accéder à la checklist');
+    await sleep(600);
+    const opened = await checklistOf('prep-r1');
+    check(
+      (await evaluate('location.pathname')) === '/reservations/prep-r1/preparation' &&
+        opened.initialized &&
+        opened.checklist.tasks.length === 2,
+      'préparation : checklist créée à l’ouverture de la page dédiée (copie du modèle)',
+    );
+    await evaluate(`document.querySelector('.prep-task input[type=checkbox]').click()`);
+    await sleep(800);
+    await goto(base + '/reservations/prep-r1/preparation');
+    await sleep(800);
+    check(
+      (await checklistOf('prep-r1')).checklist.tasks.filter((t) => t.done).length === 1 &&
+        (await evaluate(`document.querySelectorAll('.prep-task input:checked').length`)) === 1 &&
+        (await evaluate(`document.querySelector('.prep-pct').innerText`)) === '50 %',
+      'préparation : case cochée enregistrée automatiquement et retrouvée après rechargement',
+    );
+    await pageButton('Ajouter une tâche');
+    await typeIn('#prep-new-label', 'Installer le lit bébé');
+    let saved = (await checklistOf('prep-r1')).checklist;
+    check(
+      saved.tasks.length === 3 &&
+        saved.tasks.at(-1).custom &&
+        saved.tasks.at(-1).section === 'specific' &&
+        (await pageText()).includes('Tâches spécifiques'),
+      'préparation : tâche spécifique ajoutée par le formulaire intégré (Tâches spécifiques)',
+    );
+    // Autre session : une autre tâche cochée ailleurs, puis une troisième ici, sans perte.
+    const second = saved.tasks.find((t) => !t.done && !t.custom);
+    await api('PATCH', `/reservations/prep-r1/checklist/tasks/${second.id}`, { done: true });
+    await recheck();
+    await evaluate(
+      `[...document.querySelectorAll('.prep-task input[type=checkbox]')].find((b) => !b.checked).click()`,
+    );
+    await sleep(800);
+    saved = (await checklistOf('prep-r1')).checklist;
+    check(
+      saved.tasks.every((t) => t.done) && (await pageText()).includes('L’hébergement est prêt !'),
+      'préparation : deux sessions cochant des tâches différentes, aucune perte ; « prêt » à 100 %',
+    );
+    await evaluate(
+      `[...document.querySelectorAll('.prep-task input[type=checkbox]')].at(-1).click()`,
+    );
+    await sleep(600);
+    await evaluate(`document.querySelector('.prep-filter input').click()`);
+    await sleep(200);
+    check(
+      (await evaluate(`document.querySelectorAll('.prep-task').length`)) === 1 &&
+        (await evaluate(`document.querySelector('.prep-count').innerText`)).startsWith('2/3') &&
+        (await pageText()).includes('Toutes les tâches sont terminées.'),
+      'préparation : tâches terminées masquées sans changer les compteurs',
+    );
+    await evaluate(`document.querySelector('.prep-cat-head').click()`);
+    await sleep(150);
+    check(
+      (await evaluate(`document.querySelector('.prep-cat-head').getAttribute('aria-expanded')`)) ===
+        'false',
+      'préparation : catégorie repliée',
+    );
+    const vChecklist = await axeViolations();
+    check(
+      !vChecklist.length,
+      `préparation : checklist sans violation axe-core (${vChecklist.join(', ')})`,
+    );
+    // Maintenance : case conservée sur la page, bandeau, puis nouvel essai réussi.
+    await setMaintenance(true);
+    await evaluate(`document.querySelector('.prep-filter input').click()`);
+    await sleep(150);
+    await evaluate(
+      `[...document.querySelectorAll('.prep-task input[type=checkbox]')].find((b) => !b.checked).click()`,
+    );
+    await sleep(900);
+    const during = await banner();
+    await setMaintenance(false);
+    await clickButton('Réessayer');
+    await sleep(900);
+    check(
+      during.includes('maintenance') &&
+        (await checklistOf('prep-r1')).checklist.tasks.every((t) => t.done),
+      `préparation : maintenance, modification conservée puis renvoyée (« ${during.slice(0, 60)} »)`,
+    );
+    // Smartphone : aucun défilement horizontal.
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await goto(base + '/reservations/prep-r1/preparation');
+    await sleep(800);
+    check(
+      !(await evaluate('document.documentElement.scrollWidth > window.innerWidth')),
+      'préparation : checklist sur smartphone sans défilement horizontal',
+    );
+    await send('Emulation.clearDeviceMetricsOverride');
+    // Tableau de bord : bloc de préparation dans la carte du prochain séjour.
+    await goto(base + '/');
+    await sleep(900);
+    check(
+      await evaluate(`!!document.querySelector('.situation .prep-home')`),
+      'préparation : bloc dans la carte « Prochain séjour » du tableau de bord',
+    );
+    // Désactivation : aucune section, données conservées.
+    remote = await serverSettings();
+    await api(
+      'PUT',
+      '/settings/preparation',
+      { ...remote.settings.preparation, enabled: false },
+      remote.version,
+    );
+    await goto(base + '/reservations/prep-r1');
+    await sleep(800);
+    text = await pageText();
+    check(
+      !text.includes('Préparation de l’hébergement') &&
+        (await checklistOf('prep-r1')).checklist.tasks.length === 3,
+      'préparation : désactivée, section masquée, checklist conservée',
+    );
+    // Suppression de la réservation : checklist supprimée avec elle (aucun orphelin).
+    const prepResa = await api('GET', '/reservations/prep-r1');
+    await api('DELETE', '/reservations/prep-r1', undefined, prepResa.body.version);
+    check(
+      (await api('GET', '/reservations/prep-r1/checklist')).status === 404,
+      'préparation : réservation supprimée avec sa checklist',
+    );
+  }
+
   // --- Sauvegardes du serveur (V0.4.5.0).
   await send('Browser.setDownloadBehavior', { behavior: 'deny' });
   const backupList = async () => (await api('GET', '/backups')).body.backups;
@@ -972,9 +1183,22 @@ try {
   const waitText = async (needle, tries = 80) => {
     for (let i = 0; i < tries && !(await mainText()).includes(needle); i++) await sleep(150);
   };
+  // Messages affichés depuis le chargement de la page, relevés à chaque changement : un message
+  // remplacé aussitôt par un autre (relecture après une modification) n'est pas manqué.
+  const recordToasts = () =>
+    evaluate(`(() => {
+      window.__toasts = [];
+      new MutationObserver(() => {
+        const m = document.querySelector('.toast')?.innerText;
+        if (m && window.__toasts.at(-1) !== m) window.__toasts.push(m);
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    })()`);
   const waitToast = async (needle, tries = 80) => {
-    for (let i = 0; i < tries && !(await toastText()).includes(needle); i++) await sleep(150);
-    return toastText();
+    const seen = () =>
+      evaluate(`(window.__toasts ?? []).find((m) => m.includes(${JSON.stringify(needle)})) ?? ''`);
+    for (let i = 0; i < tries && !(await toastText()).includes(needle) && !(await seen()); i++)
+      await sleep(150);
+    return (await toastText()).includes(needle) ? toastText() : (await seen()) || toastText();
   };
 
   await goto(base + '/settings/backup');
@@ -1047,11 +1271,12 @@ try {
     `restauration d’une sauvegarde du serveur : résumé, confirmation, données rétablies, sauvegarde préalable (« ${restoredToast} »)`,
   );
 
-  // Import des fichiers des formats 1 à 7 (fichiers fictifs, D8).
+  // Import des fichiers des formats 1 à 8 (fichiers fictifs, D8 ; format 8 depuis V0.9.2.0).
   const imported = [];
-  for (let format = 1; format <= 7; format++) {
+  for (let format = 1; format <= 8; format++) {
     await goto(base + '/settings/backup');
     await waitText('Prochaine sauvegarde automatique');
+    await recordToasts();
     await setBackupFile(resolve(`scripts/fixtures/sauvegarde-format-${format}.json`));
     await waitText('Confirmer l’import');
     const shown = await mainText();
@@ -1067,8 +1292,8 @@ try {
       imported.push(format);
   }
   check(
-    imported.length === 7,
-    `import des formats 1 à 7 par l’interface : formats importés ${imported.join(', ') || 'aucun'}`,
+    imported.length === 8,
+    `import des formats 1 à 8 par l’interface : formats importés ${imported.join(', ') || 'aucun'}`,
   );
 
   // Fichier refusé (illisible) et avertissements métier présentés avant confirmation.
@@ -1146,6 +1371,7 @@ try {
     ) && (await mainText()).includes('Téléchargement des anciennes données lancé'),
     'anciennes données : téléchargement précédé de l’avertissement AB22',
   );
+  await recordToasts();
   await clickAnswering('Importer sur le serveur : Données de l’application');
   await waitText('Confirmer l’import');
   await clickAnswering('Confirmer l’import');
