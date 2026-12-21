@@ -42,7 +42,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | 0.9.1.0 | Déconnexion, rubrique « Apparence et identité », icône par défaut | — | Validée le 2026-12-18 |
 | — | **Mise en service de fait** : données réelles saisies par le propriétaire (prénoms seulement) | 06 (ouvert) | Constatée le 2026-12-18 |
 | 0.9.2.0 | Préparation de l’hébergement (checklists des réservations) | — | Validée le 2026-12-20 |
-| 0.9.3.0 | Gestion des tâches de l’hébergement | — | Réalisée, recette locale en attente (analyse validée le 2026-12-20) |
+| 0.9.3.0 | Gestion des tâches de l’hébergement | — | Déployée le 2026-12-21, recette sur Azure en attente |
 | 1.0.0.0 | General Availability | — | Planifiée |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
@@ -277,7 +277,9 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - [x] Contrôles : `npm run quality` (742 tests, couverture ≥ 90 % par fichier, concurrence sur Azurite), `npm run test:browser` 56/56 et 118/118 (axe-core sans violation), comparaison des styles (vues existantes identiques une fois retirées la carte et l’entrée « Tâches », impression comprise), mesures à 1 000 tâches (QUALITE.md), `npm audit` inchangé.
 - [x] Écarts de réalisation par rapport à l’analyse : la case d’une tâche est inactive pendant son enregistrement (quelques dixièmes de seconde) au lieu de mettre un second clic en attente ; l’interface n’utilise pas `GET /tasks/:id` (la fiche lit la liste partagée), conservé pour l’API ; l’impression et le badge n’ont pas exigé de modification de `17-exports-et-impression.css`.
 - [x] Recette locale, première remarque du propriétaire (2026-12-20) : seule la case à cocher doit changer l’état d’une tâche, pas l’intitulé ; corrigé (zone tactile de 44 px autour de la case, intitulé inerte, contrôle navigateur ajouté, maquettes, cahier des charges et analyse mis à jour) ; préparation de l’hébergement inchangée.
-- [ ] Suite et fin de la recette locale par le propriétaire (RECETTE.md, section V0.9.3.0), puis déploiement sur autorisation et recette sur Azure.
+- [x] Recette locale réussie selon le propriétaire (« tout fonctionne correctement », 2026-12-21).
+- [x] Déploiement autorisé et réalisé le 2026-12-21 : session de `mps-id-deploy-001` ouverte par le propriétaire (abonnement et locataire de production vérifiés) ; sauvegarde quotidienne du jour (02:00 UTC, 7 réservations) vérifiée dans les journaux à la place d'une sauvegarde manuelle, le déploiement ne modifiant aucune donnée existante ; paquet 0.9.3.0 construit depuis cccc955, `Deploy-Application.ps1` (plateforme alignée), nouvelle version servie à 08:24 UTC (fichier propre au build), tests de fumée réussis sur `monptisejour.fr` et l'adresse `azurewebsites.net` après le redémarrage, démarrage sans erreur ni avertissement dans les journaux (`started` 0.9.3.0, `storage_ready` au premier essai). En production, la gestion des tâches arrive désactivée, sans catégorie ni tâche.
+- [ ] Recette sur Azure et sur smartphone réel par le propriétaire, validation du lot.
 
 ## Lot terminé : V0.9.2.0 — Préparation de l’hébergement
 - [x] Cahier des charges du propriétaire (`SPEC_PREPARATION_HEBERGEMENT.md`) analysé : `docs/analysis/ANALYSE_0.9.2.0.md` et maquettes autonomes `docs/analysis/maquettes-0.9.2.0/` (CSS réel, rendu capturé de la démonstration, données fictives, aperçu ordinateur et smartphone).
@@ -768,6 +770,7 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
 | 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.1 | Recette conforme selon le propriétaire (« je valide le tout »). Phase 0.9.x : plan soumis avant tout travail |
+| 2026-12-21 | Recette locale et déploiement de V0.9.3.0 | Remarque de recette corrigée (seule la case change l’état) ; recette locale réussie ; déployée en production (désactivée par défaut) ; recette sur Azure en attente |
 | 2026-12-20 | Réalisation de V0.9.3.0 | Sept commits ; 742 tests unitaires, 56 + 118 contrôles navigateur, concurrence sur Azurite, styles identiques hors ajouts ; recette locale en attente, aucun déploiement |
 | 2026-12-20 | Analyse de V0.9.3.0 (gestion des tâches) | Cahier des charges analysé, maquettes HTML autonomes ; écarts signalés (filtres en listes déroulantes, barre du smartphone à six entrées, restauration d’une sauvegarde sans tâches, absence d’icônes sur ordinateur) ; arbitrages T1 à T16 et exigence T17 (compteur du menu) validés ; implémentation lancée |
 | 2026-12-20 | Validation de V0.9.2.0 | Recette en production réussie selon le propriétaire (« tout fonctionne parfaitement ») ; lot validé |
