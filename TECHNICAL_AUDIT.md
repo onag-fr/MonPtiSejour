@@ -110,4 +110,6 @@ Preuves réunies en production (V0.9.0.0, 18 décembre 2026, sans donnée réell
 - Dépendances : exception GHSA-3v2p-hm54-8qcq renouvelée (décision C1, QUALITE.md), aucune version corrigée publiée.
 - Restent, avant 1.0.0.0 : contrat de sous-traitance avec Microsoft, registre des traitements et information des voyageurs (propriétaires, CONFIDENTIALITE.md) ; vérification de bout en bout des alertes (reprise par le propriétaire).
 
+Mise en production actée en 1.0.0.0 (21 décembre 2026, décision G1 du propriétaire) : **AUD-06 reste ouvert** ; ses actions restantes (contrat de sous-traitance avec Microsoft, registre des traitements, information des voyageurs, vérification des alertes) sont suivies dans ROADMAP.md comme actions après la mise en production. Les obligations de confidentialité s’appliquent depuis la saisie de données réelles (18 décembre 2026), indépendamment du numéro de version.
+
 Pour chaque clôture, ajouter date, commit, tests exécutés et résultat, éventuelles limites et validation utilisateur. Ne pas modifier les identifiants AUD.

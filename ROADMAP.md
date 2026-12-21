@@ -43,7 +43,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | — | **Mise en service de fait** : données réelles saisies par le propriétaire (prénoms seulement) | 06 (ouvert) | Constatée le 2026-12-18 |
 | 0.9.2.0 | Préparation de l’hébergement (checklists des réservations) | — | Validée le 2026-12-20 |
 | 0.9.3.0 | Gestion des tâches de l’hébergement | — | Validée le 2026-12-21 |
-| 1.0.0.0 | General Availability | — | Planifiée |
+| 1.0.0.0 | General Availability : mise en production actée | 06 (ouvert, actions des propriétaires) | En cours (décidée le 2026-12-21) |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
 
@@ -262,6 +262,18 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 ### 1.0.0.0 — General Availability
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
+
+## Lot en cours : 1.0.0.0 — Mise en production actée
+- [x] Demande du propriétaire (2026-12-21) : passer en 1.0.0.0 pour acter la mise en production (données réelles en service depuis le 18 décembre 2026, prénoms seulement). Écart signalé : prérequis encore ouverts. Décisions du propriétaire (« Allons-y », recommandations retenues) : G1 passage en 1.0.0.0 maintenant, prérequis reclassés en actions à suivre après la mise en production (AUD-06 reste ouvert) ; G2 déploiement de la version ; G3 tag Git `v1.0.0.0` sur le commit déployé ; G4 revue des coûts le 18 janvier 2027 (un mois après la mise en service réelle). Aucun changement fonctionnel.
+- [x] 952d57f — version 1.0.0.0 (manifeste ; paquets npm en 1.0.0).
+- [ ] Déploiement, tag `v1.0.0.0`, `az logout`.
+
+**Actions à suivre après la mise en production** (anciens prérequis de 1.0.0.0, décision G1) :
+- Propriétaires, confidentialité (AUD-06, CONFIDENTIALITE.md) : contrat de sous-traitance avec Microsoft (DPA), registre des traitements, information des voyageurs.
+- Alertes : vérification de bout en bout (notification de test refusée par Azure le 18 décembre 2026), activation de l’alerte « sauvegarde absente ».
+- Sécurité : suppression du secret de `mps-id-deploy-001` dans Entra après chaque déploiement (propriétaire).
+- Exploitation : revue des coûts le 18 janvier 2027 (budget cible 20 € HT par mois) ; réexamen des exceptions de sécurité (QUALITE.md).
+- Retiré : `www.monptisejour.fr` (non souhaité par le propriétaire le 18 décembre 2026 ; enregistrement DNS à supprimer s’il le souhaite).
 
 ## Lot terminé : V0.9.3.0 — Gestion des tâches de l’hébergement
 - [x] Cahier des charges du propriétaire (`TACHES.MD`) analysé : `docs/analysis/ANALYSE_0.9.3.0.md` et maquettes autonomes `docs/analysis/maquettes-0.9.3.0/` (CSS réel, rendu capturé de la démonstration, données fictives, aperçu ordinateur et smartphone, interactions simulées).
@@ -770,6 +782,7 @@ Le tableau indicatif d'origine (0.3.x backend, 0.4.x intégration et « migratio
 | 2026-12-17 | Validation 0.4.6.0 | Recette conforme selon le propriétaire (« Tout semble ok ») ; fin de l'intégration du frontend. Question sur le choix de l'heure de démonstration ; 0.9.x : plan soumis avant tout travail |
 | 2026-12-17 | Réalisation 0.4.6.1 | Option (b) et décisions D1 à D5 validées ; heure de démonstration réglable sur l'Accueil, déplaçant l'heure du serveur (`/demo/clock`, absent hors démonstration) ; 632 tests, 53 + 63 contrôles navigateur. Recette et validation propriétaire en attente |
 | 2026-12-17 | Validation 0.4.6.1 | Recette conforme selon le propriétaire (« je valide le tout »). Phase 0.9.x : plan soumis avant tout travail |
+| 2026-12-21 | Passage en 1.0.0.0 | Mise en production actée par le propriétaire ; prérequis restants reclassés en actions à suivre (AUD-06 ouvert, alertes, secret, revue des coûts le 18 janvier 2027) ; version 1.0.0.0 ; déploiement et tag `v1.0.0.0` |
 | 2026-12-21 | Validation de V0.9.3.0 | Recette sur Azure réussie selon le propriétaire ; lot validé ; `az logout` ; passage en 1.0.0.0 demandé, plan soumis |
 | 2026-12-21 | Recette locale et déploiement de V0.9.3.0 | Remarque de recette corrigée (seule la case change l’état) ; recette locale réussie ; déployée en production (désactivée par défaut) ; recette sur Azure en attente |
 | 2026-12-20 | Réalisation de V0.9.3.0 | Sept commits ; 742 tests unitaires, 56 + 118 contrôles navigateur, concurrence sur Azurite, styles identiques hors ajouts ; recette locale en attente, aucun déploiement |
