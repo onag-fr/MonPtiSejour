@@ -66,6 +66,43 @@
 .tasks-tools select {
   min-height: 44px;
 }
+/* Ligne d'une tâche : seule la case change l'état, avec une zone tactile de 44 px (même
+   alignement que les lignes de la préparation). */
+.tasks-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+/* Plus précis que `.prep-task label` (27-preparation.css), qui étirerait la zone de la case. */
+.prep-task .tasks-check {
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  cursor: pointer;
+}
+.prep-task .tasks-check input {
+  margin: 0;
+  cursor: pointer;
+}
+.tasks-row-text {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+}
+.prep-task.done .tasks-row-text {
+  text-decoration: line-through;
+  color: #8a918c;
+}
 .tasks-saving {
   display: block;
   margin-top: 2px;

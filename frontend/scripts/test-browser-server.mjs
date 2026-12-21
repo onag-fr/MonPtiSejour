@@ -1238,7 +1238,7 @@ try {
       );
     const rowTitles = () =>
       evaluate(
-        `[...document.querySelectorAll('.tasks-page .prep-task label span')].map((s) => s.firstChild.textContent)`,
+        `[...document.querySelectorAll('.tasks-page .prep-task .tasks-row-text')].map((s) => s.firstChild.textContent)`,
       );
     const serverTasks = async () => (await api('GET', '/tasks')).body.tasks;
     const clickNav = async (label) => {
@@ -1249,12 +1249,12 @@ try {
     };
     const checkRow = async (title) => {
       await evaluate(
-        `[...document.querySelectorAll('.prep-task')].find((li) => li.querySelector('label span').firstChild.textContent === ${JSON.stringify(title)})?.querySelector('input').click()`,
+        `[...document.querySelectorAll('.prep-task')].find((li) => li.querySelector('.tasks-row-text').firstChild.textContent === ${JSON.stringify(title)})?.querySelector('input').click()`,
       );
     };
     const openRow = async (title) => {
       await evaluate(
-        `[...document.querySelectorAll('.prep-task')].find((li) => li.querySelector('label span').firstChild.textContent === ${JSON.stringify(title)})?.querySelector('.tasks-open-btn').click()`,
+        `[...document.querySelectorAll('.prep-task')].find((li) => li.querySelector('.tasks-row-text').firstChild.textContent === ${JSON.stringify(title)})?.querySelector('.tasks-open-btn').click()`,
       );
       await sleep(700);
     };
@@ -1390,6 +1390,19 @@ try {
     const vList = await axeViolations();
     check(!vList.length, `tâches : liste sans violation axe-core (${vList.join(', ')})`);
 
+    // Seule la case change l'état (décision du propriétaire, recette) : clic sur l'intitulé sans effet.
+    await evaluate(
+      `[...document.querySelectorAll('.tasks-page .prep-task')].find((li) => li.querySelector('.tasks-row-text').firstChild.textContent === 'Réparer la serrure de la porte').querySelector('.tasks-row-text').click()`,
+    );
+    await sleep(900);
+    check(
+      !(await serverTasks()).find((t) => t.title === 'Réparer la serrure de la porte').done &&
+        (await rowTitles()).includes('Réparer la serrure de la porte') &&
+        (await evaluate(
+          `document.querySelector('.tasks-page .tasks-check').getBoundingClientRect().height`,
+        )) >= 44,
+      'tâches : clic sur l’intitulé sans effet, seule la case change l’état (zone tactile de 44 px)',
+    );
     // Coche dans « À réaliser » : « Enregistrement… », puis retirée après confirmation.
     await checkRow('Réparer la serrure de la porte');
     await sleep(60);
@@ -1559,7 +1572,7 @@ try {
     check(
       (await evaluate('location.pathname')) === '/' &&
         (await evaluate(
-          `document.querySelector('.tasks-home .prep-task span').firstChild.textContent`,
+          `document.querySelector('.tasks-home .prep-task .tasks-row-text').firstChild.textContent`,
         )) === 'Tester la nouvelle bouilloire' &&
         (await badge()) === '2' &&
         !vHome.length,

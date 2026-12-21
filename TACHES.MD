@@ -116,7 +116,7 @@ Tâches                 + Nouvelle tâche
 
 ## 5. Réalisation des tâches
 
-Chaque ligne comporte une case à cocher, un intitulé et un chevron ouvrant la fiche. Cliquer sur la case ou le libellé change l'état ; le chevron est une action distincte. Ne pas afficher systématiquement la description, les dates ou les actions de suppression dans la liste.
+Chaque ligne comporte une case à cocher, un intitulé et un chevron ouvrant la fiche. Seule la case à cocher change l'état : l'intitulé ne réagit pas au clic (décision du propriétaire lors de la recette du 20 décembre 2026, qui remplace « cliquer sur la case ou le libellé ») ; le chevron est une action distincte. Ne pas afficher systématiquement la description, les dates ou les actions de suppression dans la liste.
 
 Une tâche cochée devient Terminée, avec date de réalisation automatique. Elle disparaît de la vue À réaliser après confirmation de l'enregistrement. Les compteurs sont actualisés. Dans Toutes et Terminées, son texte est barré et légèrement atténué.
 

@@ -97,8 +97,9 @@ export function useTaskToggle(store: TasksStore, stays: (task: Task) => boolean)
 }
 
 /**
- * Ligne d'une tâche (classes de la préparation, 27-preparation.css) : case et intitulé changent
- * l'état ; le chevron, action distincte, ouvre la fiche. `category` : nom affiché sous l'intitulé
+ * Ligne d'une tâche (classes de la préparation, 27-preparation.css) : seule la case change l'état
+ * (zone tactile de 44 px) ; l'intitulé ne réagit pas au clic ; le chevron, action distincte, ouvre
+ * la fiche. `category` : nom affiché sous l'intitulé
  * (tableau de bord).
  */
 export function TaskRow({
@@ -120,19 +121,24 @@ export function TaskRow({
         'prep-task' + (done ? ' done' : '') + (toggle.leaving.has(task.id) ? ' leaving' : '')
       }
     >
-      <label>
-        <input
-          type="checkbox"
-          checked={done}
-          aria-busy={saving || undefined}
-          onChange={(e) => toggle.toggle(task, e.target.checked)}
-        />
-        <span>
+      <div className="tasks-row-main">
+        {/* Seule la case change l'état (décision du propriétaire, recette du 20 décembre 2026) ;
+            zone tactile de 44 px autour d'elle, l'intitulé ne réagit pas au clic. */}
+        <label className="tasks-check">
+          <input
+            type="checkbox"
+            checked={done}
+            aria-label={`Tâche terminée : ${task.title}`}
+            aria-busy={saving || undefined}
+            onChange={(e) => toggle.toggle(task, e.target.checked)}
+          />
+        </label>
+        <span className="tasks-row-text">
           {task.title}
           {category && <small className="tasks-cat-hint">{category}</small>}
           {saving && <small className="tasks-saving">Enregistrement…</small>}
         </span>
-      </label>
+      </div>
       <button
         type="button"
         className="prep-icon-btn tasks-open-btn"

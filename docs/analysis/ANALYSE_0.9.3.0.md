@@ -306,6 +306,8 @@ Les actions `complete` et `reopen` suivent la forme des actions existantes (`POS
 
 Zones tactiles de 44 px, libellés sur plusieurs lignes, clavier et focus visible [Exigence]. Le chevron est un bouton distinct (« Ouvrir la tâche « … » »).
 
+**Décision du propriétaire (recette locale, 20 décembre 2026)** : seule la case à cocher change l'état ; l'intitulé ne réagit plus au clic (le cahier des charges prévoyait « la case ou le libellé »). Une zone tactile de 44 px entoure la case, nommée « Tâche terminée : <intitulé> » pour les lecteurs d'écran ; la préparation de l'hébergement n'est pas concernée. Maquettes mises à jour.
+
 ## 11. Impacts sur l’existant
 
 ### 11.1 Fonctionnalités
