@@ -43,7 +43,7 @@ Référence fonctionnelle V0.2.7.10. V0.2.8.0 validée (commits 3c22bcc et a350d
 | — | **Mise en service de fait** : données réelles saisies par le propriétaire (prénoms seulement) | 06 (ouvert) | Constatée le 2026-12-18 |
 | 0.9.2.0 | Préparation de l’hébergement (checklists des réservations) | — | Validée le 2026-12-20 |
 | 0.9.3.0 | Gestion des tâches de l’hébergement | — | Validée le 2026-12-21 |
-| 1.0.0.0 | General Availability : mise en production actée | 06 (ouvert, actions des propriétaires) | En cours (décidée le 2026-12-21) |
+| 1.0.0.0 | General Availability : mise en production actée | 06 (ouvert, actions des propriétaires) | Déployée et actée le 2026-12-21 (tag `v1.0.0.0`) |
 
 ## Phase backend — 0.3.0.0 à 1.0.0.0
 
@@ -263,10 +263,12 @@ Sources : `docs/analysis/ANALYSE_0.3.0.md` et `docs/analysis/ANALYSE_0.3.0.0.md`
 - **Périmètre** : mise en service à vide (greenfield), première saisie réelle, tag Git avec l'accord du propriétaire, revue des coûts à J+30.
 - **Clôture** : accord du propriétaire.
 
-## Lot en cours : 1.0.0.0 — Mise en production actée
+## Lot terminé : 1.0.0.0 — Mise en production actée
 - [x] Demande du propriétaire (2026-12-21) : passer en 1.0.0.0 pour acter la mise en production (données réelles en service depuis le 18 décembre 2026, prénoms seulement). Écart signalé : prérequis encore ouverts. Décisions du propriétaire (« Allons-y », recommandations retenues) : G1 passage en 1.0.0.0 maintenant, prérequis reclassés en actions à suivre après la mise en production (AUD-06 reste ouvert) ; G2 déploiement de la version ; G3 tag Git `v1.0.0.0` sur le commit déployé ; G4 revue des coûts le 18 janvier 2027 (un mois après la mise en service réelle). Aucun changement fonctionnel.
 - [x] 952d57f — version 1.0.0.0 (manifeste ; paquets npm en 1.0.0).
-- [ ] Déploiement, tag `v1.0.0.0`, `az logout`.
+- [x] Déploiement autorisé et réalisé le 2026-12-21 : session de `mps-id-deploy-001` ouverte par le propriétaire et vérifiée ; sauvegarde quotidienne du jour vérifiée (aucune donnée modifiée par le déploiement) ; paquet 1.0.0.0 construit depuis 24dd393, `Deploy-Application.ps1`, nouvelle version servie à 09:05 UTC (fichier propre au build, numéro 1.0.0.0), tests de fumée réussis sur `monptisejour.fr` et l'adresse `azurewebsites.net` après le redémarrage, démarrage sans erreur (`started` 1.0.0.0, `storage_ready` au premier essai).
+- [x] Tag Git `v1.0.0.0` posé sur 24dd393, le commit déployé (décision G3), et poussé ; `az logout` du principal de service (procédure de déploiement).
+- [x] Mise en production actée le 2026-12-21. Suivi : actions à mener après la mise en production (ci-dessous).
 
 **Actions à suivre après la mise en production** (anciens prérequis de 1.0.0.0, décision G1) :
 - Propriétaires, confidentialité (AUD-06, CONFIDENTIALITE.md) : contrat de sous-traitance avec Microsoft (DPA), registre des traitements, information des voyageurs.
